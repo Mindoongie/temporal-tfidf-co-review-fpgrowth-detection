@@ -144,17 +144,31 @@ Module không huấn luyện B1; TV5 ghép bảng feature với nội dung của
   control là đợt tăng review hợp lệ để đo false alarm.
 - `scripts/run_synthetic_eval.py`: chạy pipeline TV1–TV4 để tính B2/B3, ghép B0–B3, huấn luyện
   LR/LightGBM, đánh giá review-level + phục hồi nhóm Jaccard 1–1 / Top-K / P–R thành viên.
-- `configs/synthetic.yaml`: tham số injection, `τ`, Top-K.
+- `configs/synthetic.yaml`: tham số injection, lưới `τ`, tiêu chí chốt ngưỡng, Top-K.
 - Chi tiết: [`docs/tv5_synthetic_injection.md`](docs/tv5_synthetic_injection.md).
 
+**Giai đoạn 3 — chốt τ & đánh giá Synthetic Injection trên Validation**
+
+- `src/synthetic_injection.py`: `group_recovery_curve`, `select_tau`,
+  `top_k_recovery_by_score`; ghép 1–1 bằng Hungarian assignment.
+- `scripts/run_tv5_stage3.py`: đọc artifact GĐ2, quét `τ`, chốt ngưỡng và xuất
+  `stage3_tau_curve.csv`, `stage3_summary.json`, `stage3_group_recovery.json`,
+  `stage3_report.md`.
+- Tiêu chí chốt: tối đa `micro_member_f1` với `Candidate Recall ≥ 0,50`; hòa thì
+  ưu tiên recall cao hơn rồi τ lớn hơn.
+- Chi tiết & kết quả YelpZip: [`docs/tv5_giai_doan_3.md`](docs/tv5_giai_doan_3.md).
+
 ```bash
-pytest tests/test_tv5_phase1.py tests/test_tv5_phase2.py -v
+pytest tests/test_tv5_phase1.py tests/test_tv5_phase2.py tests/test_tv5_phase3.py -v
 python scripts/run_baselines.py
 python scripts/run_baselines.py --config config/config_yelpzip.yaml  # dữ liệu thật yelpzip
 
 # GĐ2: bơm synthetic + chạy B2/B3 trên Validation
 python scripts/run_synthetic_eval.py --source interim --dataset yelpzip \
   --tv5-config config/config_yelpzip.yaml --model logistic_regression
+
+# GĐ3: chốt τ + đánh giá phục hồi nhóm (dùng artifact GĐ2)
+python scripts/run_tv5_stage3.py --run-dir outputs/synthetic/yelpzip
 ```
 
 ## Tài liệu
@@ -166,7 +180,9 @@ python scripts/run_synthetic_eval.py --source interim --dataset yelpzip \
 - TV3: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md)
 - TV4: [`docs/hien_giai_doan_1.md`](docs/hien_giai_doan_1.md),
   [`docs/hien_giai_doan_2.md`](docs/hien_giai_doan_2.md)
-- TV5: [`docs/tv5_benchmark_protocol.md`](docs/tv5_benchmark_protocol.md)
+- TV5: [`docs/tv5_benchmark_protocol.md`](docs/tv5_benchmark_protocol.md),
+  [`docs/tv5_synthetic_injection.md`](docs/tv5_synthetic_injection.md),
+  [`docs/tv5_giai_doan_3.md`](docs/tv5_giai_doan_3.md)
 
 ## Raw data
 
