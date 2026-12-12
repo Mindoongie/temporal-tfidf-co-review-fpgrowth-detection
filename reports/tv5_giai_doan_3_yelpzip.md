@@ -60,6 +60,24 @@ Candidate Recall cao hơn, rồi `τ` lớn hơn.
 - Review-level (tham chiếu GĐ2): B0 Synthetic-only AP 0,1333; B1–B3 chỉ
   0,012–0,013. Đặc trưng nhóm hiện chưa bù được khoảng cách miền dữ liệu.
 
+## B4 tùy chọn — Isolation Forest / LOF novelty
+
+Fit không nhãn trên 47.249 review Train (34 đặc trưng B2/B3), chấm 10.384 review
+Validation; điểm là percentile theo phân bố Train (cao hơn = bất thường hơn).
+
+| Mô hình | Synthetic AUC | Synthetic AP | Mixed AUC | Mixed AP | Recall@mixed-threshold |
+|---|---:|---:|---:|---:|---:|
+| B3 Logistic Regression | 0,1376 | 0,0124 | **0,6690** | **0,2786** | 0,0085 |
+| B4 · Isolation Forest | **0,7567** | **0,1303** | 0,5666 | 0,2149 | 0,5362 |
+| B4 · LOF | 0,6629 | 0,0674 | 0,5561 | 0,1975 | **0,6681** |
+
+- IF vượt B3 rất rõ trên Synthetic-only nhưng thua trên Mixed: B4 không dùng nhãn
+  nên không thay thế được mô hình có giám sát.
+- Control có điểm bất thường cao nhất (IF 0,9813; LOF 0,9496), cao hơn attack và
+  promotion → B4 vẫn gắn cờ đợt tăng hợp lệ mạnh hơn nhóm thao túng.
+- LOF yếu và chậm hơn (~40–50 giây so với ~5 giây) do đặc trưng zero-inflated và
+  nhiều vector trùng; giữ làm kết quả âm tính.
+
 ## Artifact
 
 | File | Nội dung |
@@ -68,6 +86,8 @@ Candidate Recall cao hơn, rồi `τ` lớn hơn.
 | `stage3_summary.json` | Ngưỡng chốt + kết quả chi tiết |
 | `stage3_group_recovery.json` | Cặp ghép 1–1, control, Top-K, theo loại |
 | `stage3_report.md` | Báo cáo đọc nhanh |
+| `b4_scores_val.csv` | Điểm B4 từng review Validation |
+| `b4_comparison_val.csv`, `b4_summary.json`, `b4_report.md` | So sánh B4 với B3 |
 
 Các file nằm trong `outputs/synthetic/yelpzip/` (không commit vì `outputs/` bị
 gitignore); bản tóm tắt này được commit trong `reports/`.

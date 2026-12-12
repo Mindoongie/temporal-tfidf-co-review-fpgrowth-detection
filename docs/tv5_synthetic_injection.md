@@ -174,5 +174,7 @@ Các con số trên là kết quả **chạy thử**, không phải kết quả 
 3. Giai đoạn 3 đã dùng Validation để chốt `τ = 0,25` và đánh giá lại phục hồi nhóm
    (xem [`tv5_giai_doan_3.md`](tv5_giai_doan_3.md)); Giai đoạn 4 dùng
    **seed/kịch bản tách biệt** cho Synthetic Test cuối và không dò lại ngưỡng trên Test.
-4. Khi TV2/TV3/TV4 bàn giao module chính thức, chỉ cần giữ nguyên hợp đồng stage của
+4. B4 tùy chọn đã thử Isolation Forest / LOF `novelty=True` trên Validation: IF cải
+   thiện rõ phát hiện synthetic nhưng vẫn ưu tiên control; xem cùng tài liệu GĐ3.
+5. Khi TV2/TV3/TV4 bàn giao module chính thức, chỉ cần giữ nguyên hợp đồng stage của
    [`docs/pipeline.md`](pipeline.md); script này sẽ tự dùng module mới.

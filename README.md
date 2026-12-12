@@ -156,10 +156,14 @@ Module không huấn luyện B1; TV5 ghép bảng feature với nội dung của
   `stage3_report.md`.
 - Tiêu chí chốt: tối đa `micro_member_f1` với `Candidate Recall ≥ 0,50`; hòa thì
   ưu tiên recall cao hơn rồi τ lớn hơn.
+- B4 tùy chọn: `src/models/novelty.py` + `scripts/run_tv5_b4.py` — Isolation Forest
+  và LOF `novelty=True` fit không nhãn trên Train, chấm Validation, so sánh B3.
 - Chi tiết & kết quả YelpZip: [`docs/tv5_giai_doan_3.md`](docs/tv5_giai_doan_3.md).
 
 ```bash
-pytest tests/test_tv5_phase1.py tests/test_tv5_phase2.py tests/test_tv5_phase3.py -v
+pytest tests/test_tv5_phase1.py tests/test_tv5_phase2.py \
+  tests/test_tv5_phase3.py tests/test_tv5_phase3_script.py \
+  tests/test_tv5_b4_novelty.py -v
 python scripts/run_baselines.py
 python scripts/run_baselines.py --config config/config_yelpzip.yaml  # dữ liệu thật yelpzip
 
@@ -169,6 +173,9 @@ python scripts/run_synthetic_eval.py --source interim --dataset yelpzip \
 
 # GĐ3: chốt τ + đánh giá phục hồi nhóm (dùng artifact GĐ2)
 python scripts/run_tv5_stage3.py --run-dir outputs/synthetic/yelpzip
+
+# B4 tùy chọn: Isolation Forest / LOF novelty
+python scripts/run_tv5_b4.py --run-dir outputs/synthetic/yelpzip
 ```
 
 ## Tài liệu

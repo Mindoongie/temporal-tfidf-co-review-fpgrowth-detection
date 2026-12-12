@@ -134,7 +134,56 @@ dùng thêm tín hiệu hành vi/nội dung ở B3 và phân tích false alarm.
 
 ---
 
-## 4. Cách chạy lại
+## 4. B4 tùy chọn — Isolation Forest / LOF `novelty=True`
+
+Thử nghiệm mở rộng của `chốt.md`: dò bất thường **không nhãn** trên 34 đặc trưng
+B2/B3 (`pair_`, `fpg_`, `gcs_`, `tmp_`). Bộ dò fit trên **47.249 review Train**,
+chấm **10.384 review Validation**; điểm được hiệu chuẩn thành percentile theo phân
+bố Train (0–1, cao hơn = bất thường hơn). Không dùng nhãn, không chạm Test, không
+tham gia chốt τ.
+
+| Mô hình | Synthetic AUC | Synthetic AP | Mixed AUC | Mixed AP | Recall@mixed-threshold |
+|---|---:|---:|---:|---:|---:|
+| B3 Logistic Regression (tham chiếu) | 0,1376 | 0,0124 | **0,6690** | **0,2786** | 0,0085 |
+| B4 · Isolation Forest | **0,7567** | **0,1303** | 0,5666 | 0,2149 | 0,5362 |
+| B4 · LOF | 0,6629 | 0,0674 | 0,5561 | 0,1975 | **0,6681** |
+
+Điểm bất thường trung bình theo loại (percentile):
+
+| Mô hình | Nền | Attack | Promotion | Control |
+|---|---:|---:|---:|---:|
+| B4 · Isolation Forest | 0,6392 | 0,8759 | 0,8479 | **0,9813** |
+| B4 · LOF | 0,6657 | 0,8251 | 0,7603 | **0,9496** |
+
+Đọc kết quả:
+
+- **Isolation Forest vượt B3 rất rõ trên Synthetic-only** (AP 0,1303 so với 0,0124;
+  AUC 0,7567 so với 0,1376). Vì B4 học phân bố Train bình thường, các đặc trưng
+  nhóm/burst hiếm gặp của review bơm bị coi là bất thường — trong khi B3 học nhãn
+  proxy Yelp nên gần như không xếp hạng đúng review synthetic.
+- **Nhưng B4 thua B3 trên Mixed** (AP 0,2149 so với 0,2786; AUC 0,5666 so với
+  0,6690). B4 không dùng nhãn nên không học được tín hiệu nội dung/hành vi gắn với
+  nhãn proxy; hai mục tiêu không thay thế nhau.
+- **Control vẫn là điểm mù lớn nhất**: cả IF lẫn LOF cho control điểm bất thường
+  cao nhất (0,9813 / 0,9496), cao hơn attack và promotion. Nghĩa là B4 cũng gắn
+  cờ đợt tăng hợp lệ mạnh hơn nhóm thao túng — không thể dùng một mình để kết luận.
+- **LOF yếu hơn và chậm hơn** (AP 0,0674; ~40–50 giây so với ~5 giây của IF) do ma
+  trận B2/B3 zero-inflated và nhiều vector trùng khiến mật độ cục bộ mất ổn định.
+  Đây là kết quả âm tính có chủ đích, không phải lỗi cài đặt.
+
+Chạy lại:
+
+```bash
+python scripts/run_tv5_b4.py --run-dir outputs/synthetic/yelpzip
+```
+
+Artifact: `b4_scores_val.csv`, `b4_comparison_val.csv`, `b4_summary.json`,
+`b4_report.md` (nằm trong `outputs/synthetic/yelpzip/`). Cấu hình nằm ở mục `b4`
+của [`configs/synthetic.yaml`](../configs/synthetic.yaml).
+
+---
+
+## 5. Cách chạy lại
 
 ```bash
 # 1) GĐ2: bơm synthetic + tính B2/B3 + xuất group_candidates.json
@@ -144,8 +193,12 @@ python scripts/run_synthetic_eval.py --source interim --dataset yelpzip \
 # 2) GĐ3: quét τ, chốt ngưỡng, xuất báo cáo
 python scripts/run_tv5_stage3.py --run-dir outputs/synthetic/yelpzip
 
-# 3) Kiểm thử
-pytest tests/test_tv5_phase2.py tests/test_tv5_phase3.py -v
+# 3) B4 tùy chọn: Isolation Forest / LOF novelty
+python scripts/run_tv5_b4.py --run-dir outputs/synthetic/yelpzip
+
+# 4) Kiểm thử
+pytest tests/test_tv5_phase2.py tests/test_tv5_phase3.py \
+  tests/test_tv5_phase3_script.py tests/test_tv5_b4_novelty.py -v
 ```
 
 Kết quả GĐ3 nằm trong `outputs/synthetic/yelpzip/`:
@@ -156,16 +209,19 @@ Kết quả GĐ3 nằm trong `outputs/synthetic/yelpzip/`:
 | `stage3_summary.json` | Ngưỡng chốt, metric, kết quả chi tiết, review-level |
 | `stage3_group_recovery.json` | Các cặp ghép 1–1, control, Top-K, tách theo loại |
 | `stage3_report.md` | Báo cáo đọc nhanh |
+| `b4_scores_val.csv` | Điểm B4 của từng review Validation |
+| `b4_comparison_val.csv`, `b4_summary.json`, `b4_report.md` | So sánh B4 với B3 |
 
 Cấu hình lưới τ và tiêu chí chọn nằm trong mục `evaluation` của
 [`configs/synthetic.yaml`](../configs/synthetic.yaml).
 
 ---
 
-## 5. Việc tiếp theo (Giai đoạn 4)
+## 6. Việc tiếp theo (Giai đoạn 4)
 
 - Chạy **Synthetic Test** với seed/kịch bản tách biệt; áp dụng τ = 0,25 đã chốt,
   không dò lại trên Test.
 - Bổ sung heuristic/model xếp hạng nhóm để cải thiện Top-K.
 - Phân tích false alarm của control và viết phần giới hạn kết luận.
-- (Tùy chọn) thử B4 graph propagation / Isolation Forest nếu còn thời gian.
+- B4 đã thử IF/LOF; hướng còn lại (tùy chọn) là **graph propagation** kết hợp điểm
+  B3/B4 để giảm ưu tiên control, nếu còn thời gian.

@@ -44,3 +44,14 @@ evaluation:
     min_candidate_recall: 0.50
   # Top-K candidate group theo support để đo Top-K Recovery.
   top_k: [10, 20, 50]
+
+# B4 (tùy chọn) — dò bất thường không nhãn trên đặc trưng B2/B3.
+# Dùng với: python scripts/run_tv5_b4.py
+b4:
+  methods: [isolation_forest, lof]
+  feature_prefixes: [pair_, fpg_, gcs_, tmp_]
+  isolation_forest:
+    n_estimators: 300
+    max_samples: 4096
+  lof:
+    n_neighbors: 30
