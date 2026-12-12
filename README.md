@@ -1,7 +1,8 @@
-# Detecting Review Manipulation on E-Commerce Platforms
+# Detecting Review Manipulation on a Large-Scale Labeled Yelp Review Dataset using Temporal Splits, TF-IDF, Pairwise Co-Review, and FP-Growth Group Mining
 
-BTL Khai phá dữ liệu: phát hiện review và nhóm cấu kết thao túng đánh giá trên nền tảng
-thương mại điện tử (YelpChi → YelpNYC). Kế hoạch và phân công: [`chốt.md`](chốt.md).
+BTL Khai phá dữ liệu: phát hiện review và nhóm cấu kết thao túng đánh giá trên bộ dữ liệu
+Yelp quy mô lớn có nhãn (YelpZip), dùng chia tách theo thời gian, TF-IDF, đặc trưng đồng
+đánh giá theo cặp và khai phá nhóm bằng FP-Growth. Kế hoạch và phân công: [`chốt.md`](chốt.md).
 
 ## Cài đặt & kiểm thử
 

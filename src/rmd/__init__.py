@@ -1,1 +1,1 @@
-"""rmd — Detecting Review Manipulation on E-Commerce Platforms."""
+"""rmd — Detecting Review Manipulation on a Large-Scale Labeled Yelp Review Dataset."""

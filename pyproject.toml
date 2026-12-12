@@ -1,7 +1,7 @@
 [project]
 name = "drm"
 version = "0.1.0"
-description = "Detecting Review Manipulation on E-Commerce Platforms (BTL Data Mining)"
+description = "Detecting Review Manipulation on a Large-Scale Labeled Yelp Review Dataset using Temporal Splits, TF-IDF, Pairwise Co-Review, and FP-Growth Group Mining (BTL Data Mining)"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]

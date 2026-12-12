@@ -1,5 +1,5 @@
 {
-  "name": "review-manipulation-temporal",
+  "name": "temporal-tfidf-co-review-fpgrowth-detection",
   "private": true,
   "type": "module",
   "scripts": {
