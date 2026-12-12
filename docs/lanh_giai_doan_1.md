@@ -13,7 +13,7 @@
 | Bộ trích xuất TF-IDF / n-gram (chỉ fit trên Train) cấp cho B1 | **Đã hoàn thành trên `yelpzip`** | `TfidfB1Extractor` (`ngram_range=(1, 2)`, `max_features=20,000`), chặn lỗi nếu fit trên `val`/`test`; xuất ma trận thưa `.npz` và bảng `b1_text_features.parquet` (`(67413, 26)`, 0 null). |
 | Kiểm thử chống rò rỉ & tài liệu bàn giao | **Đã hoàn thành** | Bộ unit test `pytest` đạt **7/7**; tài liệu cập nhật tại `docs/lanh_giai_doan_1.md`. |
 
-**Nguồn dữ liệu thật đã chạy:** `data/raw/yelpzip/yelpzip_sub.csv` -> chuẩn hóa qua `scripts/ingest_raw.py` thành `data/interim/yelpzip/reviews.parquet` (`67,413` review, `32,845` user, `200` nhà hàng, `2005-02-15` -> `2015-01-10`). Các bản nhẹ (bảng EDA, từ điển/extractor TF-IDF và `b1_text_features.parquet`) được lưu để nhóm dùng trực tiếp tại `reports/yelpzip_text_stage1/`; các file nặng (`dual_text_corpus.parquet` và `tfidf_*.npz`) giữ cục bộ trong `outputs/yelpzip_text_stage1/` (gitignored). Bộ mock `data/mock/reviews_text.jsonl` tiếp tục giữ làm fixture kiểm thử tự động.
+**Nguồn dữ liệu thật đã chạy:** `data/raw/yelpzip/yelpzip_sub.csv` -> chuẩn hóa qua `scripts/ingest_raw.py` thành `data/interim/yelpzip/reviews.parquet` (`67,413` review, `32,845` user, `200` nhà hàng, `2005-02-15` -> `2015-01-10`). Các bản nhẹ (bảng EDA, từ điển/extractor TF-IDF và `b1_text_features.parquet`) được lưu để nhóm dùng trực tiếp tại `reports/yelpzip_text_stage1/`; các file nặng (`dual_text_corpus.parquet` và `tfidf_*.npz`) giữ cục bộ trong `outputs/yelpzip_text_stage1/` (gitignored). Fixture kiểm thử tự động nằm tại `tests/fixtures/reviews_text.jsonl`.
 
 ---
 
@@ -99,7 +99,7 @@ Kiểm thử bằng `pytest tests/test_text_stage1.py -v` (Python 3.14.4) đạt
 - Bảo toàn `text_raw` và giữ dấu phủ định (`not`, `never`, `no`, mở rộng `didn't`, `isn't`, `won't`) kể cả khi bật lọc stopword.
 - Kiểm thử chống rò rỉ: đảo toàn bộ `label`, sửa văn bản `val`/`test` và thêm dòng sau `snapshot_cutoff` không làm thay đổi EDA Train, từ điển TF-IDF, `tfidf_train.npz` hay các dòng Train trong `b1_text_features.csv`.
 - Chặn lỗi khi gọi `TfidfB1Extractor.fit()` trên dữ liệu có lẫn `val`/`test`.
-- Đối chiếu EDA trùng thô/sạch tính tay trên `data/mock/reviews_text.jsonl`.
+- Đối chiếu EDA trùng thô/sạch tính tay trên `tests/fixtures/reviews_text.jsonl`.
 - Chạy end-to-end định dạng `.parquet` có bật `svd_components=4`, không có NaN.
 
 ```bash

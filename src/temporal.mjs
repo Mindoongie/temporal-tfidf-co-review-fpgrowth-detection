@@ -142,11 +142,10 @@ function main() {
   const args = process.argv.slice(2), options = {};
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--mock') options.mock = true;
-    else if (['--input', '--cutoff', '--out'].includes(arg) && args[i + 1] && !args[i + 1].startsWith('--')) options[arg.slice(2)] = args[++i];
+    if (['--input', '--cutoff', '--out'].includes(arg) && args[i + 1] && !args[i + 1].startsWith('--')) options[arg.slice(2)] = args[++i];
     else throw new Error(`Unknown/incomplete argument: ${arg}`);
   }
-  if (!options.input || !options.cutoff || !options.out) throw new Error('Usage: node src/temporal.mjs --input reviews.jsonl --cutoff ISO --out directory [--mock]');
+  if (!options.input || !options.cutoff || !options.out) throw new Error('Usage: node src/temporal.mjs --input reviews.jsonl --cutoff ISO --out directory');
   const cutoff = timestamp(options.cutoff);
   const rows = normalize(fs.readFileSync(options.input, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/).filter(x => x.trim()).map((line, i) => {
     try { return JSON.parse(line); } catch { throw new Error(`Invalid JSON at line ${i + 1}`); }
@@ -156,7 +155,7 @@ function main() {
   for (const [name, table] of Object.entries({ normalized_reviews: observed.map(({ time, ...r }) => r), b1_temporal_features: extracted, daily_counts: tables.daily, weekly_counts: tables.weekly, product_daily_counts: tables.productDaily })) {
     fs.writeFileSync(path.join(options.out, `${name}.csv`), csv(table));
   }
-  const summary = { data_kind: options.mock ? 'MOCK - NOT REAL DATASET RESULTS' : 'USER PROVIDED - provenance not verified',
+  const summary = { data_kind: 'USER PROVIDED - provenance not verified',
     cutoff: iso(cutoff), input_reviews: rows.length, observed_reviews: observed.length,
     excluded_future_reviews: rows.length - observed.length, users: new Set(observed.map(r => r.user_id)).size,
     products: new Set(observed.map(r => r.product_id)).size,

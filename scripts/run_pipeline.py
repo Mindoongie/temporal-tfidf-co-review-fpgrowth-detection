@@ -1,6 +1,6 @@
 """Chạy pipeline một lệnh: dữ liệu -> B0, B1, B2, B3 trên Validation (Test giữ nguyên).
 
-    python scripts/run_pipeline.py                                  # mock, configs/pipeline.yaml
+    python scripts/run_pipeline.py                                  # YelpZip, configs/pipeline.yaml
     python scripts/run_pipeline.py --source interim --dataset yelpchi
     python scripts/run_pipeline.py --no-cache --skip-invariance
 """
@@ -17,7 +17,7 @@ from drm.pipeline import run
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="configs/pipeline.yaml")
-    ap.add_argument("--source", choices=["mock", "interim"])
+    ap.add_argument("--source", choices=["interim"])
     ap.add_argument("--dataset")
     ap.add_argument("--no-cache", action="store_true")
     ap.add_argument("--skip-invariance", action="store_true", help="bỏ kiểm tra bất biến tương lai (nhanh hơn)")

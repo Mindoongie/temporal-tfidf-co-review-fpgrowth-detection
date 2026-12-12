@@ -217,8 +217,7 @@ function readJSONL(file) {
 function main() {
   const options = {}, args = process.argv.slice(2);
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--mock') options.mock = true;
-    else if (args[i] === '--weekly') options.weekly = true;
+    if (args[i] === '--weekly') options.weekly = true;
     else if (['--input','--groups','--cutoff','--config','--out'].includes(args[i]) && args[i + 1] && !args[i + 1].startsWith('--')) options[args[i].slice(2)] = args[++i];
     else throw new Error(`Unknown/incomplete argument: ${args[i]}`);
   }
@@ -228,7 +227,7 @@ function main() {
   writeCSV(path.join(options.out, 'review_temporal_group_features.csv'), result.reviewFeatures, reviewColumns);
   writeCSV(path.join(options.out, 'group_temporal_features.csv'), result.groupFeatures, groupColumns);
   writeCSV(path.join(options.out, 'group_product_features.csv'), result.productFeatures, productColumns);
-  result.summary.data_kind = options.mock ? 'MOCK - NOT REAL DATASET RESULTS' : 'USER PROVIDED - mining provenance must be verified by TV2';
+  result.summary.data_kind = 'USER PROVIDED - mining provenance must be verified by TV2';
   fs.writeFileSync(path.join(options.out, 'summary.json'), JSON.stringify(result.summary, null, 2));
   console.log(JSON.stringify(result.summary, null, 2));
 }

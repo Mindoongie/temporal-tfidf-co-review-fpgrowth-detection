@@ -2,7 +2,7 @@
 run_baselines.py — TV5 Phase 1
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Pipeline chính của Chi (TV5 — Giai đoạn 1):
-  1. Tải dữ liệu (Unified schema / YelpChi / Realistic Mock)
+  1. Tải dữ liệu (Unified schema / YelpZip)
   2. Chia Train / Val / Test theo thời gian + khóa ranh giới & kiểm tra chống rò rỉ
   3. Xuất bảng ánh xạ split_assignments.csv cho TV1–TV4 dùng chung
   4. Trích đặc trưng B0 (thô cơ bản) và B1 (TF-IDF + hành vi + sản phẩm + thời gian, nhân quả <= T_k)
@@ -214,7 +214,7 @@ def run_pipeline(config: dict, cli_model: str = 'all') -> Dict:
     print("  TỔNG KẾT TV5 — GIAI ĐOẠN 1")
     print("█" * 64)
     print(
-        f"\n  Dữ liệu        : {'Mock (realistic)' if config['data'].get('use_mock') else config['data']['dataset']} ({len(df):,} reviews)"
+        f"\n  Dữ liệu        : {config['data']['dataset']} ({len(df):,} reviews)"
         f"\n  Temporal Split : Train {split_info['train_size']:,} / Val {split_info['val_size']:,} / Test {split_info['test_size']:,}"
         f"\n  Snapshot Freq  : {snapshot_freq} (align_boundary={align_boundary})"
         f"\n  Test Split     : GIỮ NGUYÊN CHƯA ĐỤNG TỚI (chỉ mở khóa ở GĐ 4)"
@@ -244,23 +244,16 @@ def main():
         choices=['all', 'lightgbm', 'logistic_regression'],
         help='Chọn mô hình bảng chạy (mặc định: all = cả Logistic Regression và LightGBM)',
     )
-    parser.add_argument(
-        '--real-data',
-        action='store_true',
-        help='Ghi đè use_mock=false để đọc dữ liệu thật từ data/processed hoặc data/raw',
-    )
     args = parser.parse_args()
 
     config = load_config(args.config)
-    if args.real_data:
-        config['data']['use_mock'] = False
 
     print("=" * 64)
     print("  TV5 (Chi) — Giao thức Benchmark, Baseline & Giả lập")
     print("  GIAI ĐOẠN 1: Temporal Split + Decision Point + B0/B1")
     print("=" * 64)
     print(f"  Config : {args.config}")
-    print(f"  Dataset: {config['data']['dataset']} (use_mock={config['data'].get('use_mock', False)})")
+    print(f"  Dataset: {config['data']['dataset']}")
     print(f"  Model  : {args.model}")
     print(f"  Seed   : {config.get('random_seed', 42)}")
 

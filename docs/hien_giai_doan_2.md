@@ -34,10 +34,10 @@ Từ thư mục repo, dùng Node.js >= 18, không cần cài package:
 
 ```powershell
 node --test
-node src/group-temporal.mjs --input data/mock/stage2_reviews.jsonl --groups data/mock/stage2_groups.jsonl --config configs/temporal-stage2.json --cutoff 2024-01-15 --out outputs/stage2-demo --mock
+node src/group-temporal.mjs --input tests/fixtures/stage2_reviews.jsonl --groups tests/fixtures/stage2_groups.jsonl --config configs/temporal-stage2.json --cutoff 2024-01-15 --out outputs/stage2-demo
 ```
 
-Khi có dữ liệu thật, thay đường dẫn reviews/groups, mốc cắt và bỏ `--mock`.
+Khi có dữ liệu thật, thay đường dẫn reviews/groups và mốc cắt.
 Các giá trị trong `configs/temporal-stage2.json` chỉ là cấu hình khởi đầu;
 chưa được tối ưu hay chứng minh trên Yelp. Chỉ chọn tham số trên Validation.
 
@@ -64,8 +64,8 @@ Mỗi dòng nhóm ứng viên JSONL có dạng:
 - Không được sửa nhóm từ snapshot tương lai rồi gắn mốc cũ. Module kiểm tra
   sự tồn tại của bằng chứng nhưng không thể chứng minh nguồn gốc khai phá.
 
-`data/mock/groups.jsonl` là ví dụ nhóm cho dữ liệu mẫu giai đoạn 1;
-`stage2_groups.jsonl` và `stage2_reviews.jsonl` là cặp demo riêng cho giai đoạn 2.
+`tests/fixtures/stage2_groups.jsonl` và `tests/fixtures/stage2_reviews.jsonl`
+là cặp fixture dùng cho kiểm thử giai đoạn 2.
 
 ## Chống rò rỉ và thời điểm chấm
 
@@ -133,7 +133,7 @@ tập hỗ trợ hợp lệ** của nhóm tại t. Không lan đặc trưng nhó
 | `review_temporal_group_features.csv` | `review_id`, feature burst, max/mean GTW/GD/GETF, count và cờ thiếu |
 | `group_temporal_features.csv` | `(decision_time, group_id)`, mốc khai phá, số sản phẩm hợp lệ, ba chỉ số |
 | `group_product_features.csv` | `(decision_time, group_id, product_id)`, số người trong/ngoài nhóm và ba chỉ số |
-| `summary.json` | Cấu hình thực chạy, cutoff, giao thức, số dòng, số review có nhóm/burst, nhãn mock |
+| `summary.json` | Cấu hình thực chạy, cutoff, giao thức, số dòng, số review có nhóm/burst, nguồn dữ liệu |
 
 `group_count` đếm số nhóm được gắn; `gd_valid_group_count` đếm nhóm có GD hợp lệ.
 Mean GD bỏ nhóm thiếu đối chứng; GTW/GETF lấy mean trên các nhóm được gắn.

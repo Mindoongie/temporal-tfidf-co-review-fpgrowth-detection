@@ -456,24 +456,12 @@ def generate_mock_data(
 
 
 def load_or_generate(config: dict) -> pd.DataFrame:
-    """
-    Ưu tiên tải dữ liệu thật (processed_path trước, rồi raw_path) nếu use_mock=False;
-    khi use_mock=True thì sinh mock theo config.
-    """
+    """Tải dữ liệu thật: ưu tiên processed_path, sau đó raw_path."""
     data_cfg = config['data']
-    if not data_cfg.get('use_mock', False):
-        processed_path = data_cfg.get('processed_path', '')
-        if _find_data_file(processed_path) is not None:
-            return load_yelpchi(processed_path)
-        return load_yelpchi(data_cfg['raw_path'])
-
-    mock_path = data_cfg.get('mock_path', 'data/mock/')
-    save_file = os.path.join(mock_path, 'yelpchi_mock.csv')
-    return generate_mock_data(
-        n_reviews=data_cfg.get('mock_n_reviews', 10000),
-        seed=config.get('random_seed', 42),
-        save_path=save_file,
-    )
+    processed_path = data_cfg.get('processed_path', '')
+    if _find_data_file(processed_path) is not None:
+        return load_yelpchi(processed_path)
+    return load_yelpchi(data_cfg['raw_path'])
 
 
 def print_data_summary(df: pd.DataFrame):

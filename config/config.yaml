@@ -4,13 +4,9 @@
 # ============================================================
 
 data:
-  dataset: "YelpChi"
-  processed_path: "data/processed/"
-  raw_path: "data/raw/"
-  mock_path: "data/mock/"
-  # Nếu chưa có data thật trong processed_path / raw_path, dùng realistic mock
-  use_mock: true
-  mock_n_reviews: 10000
+  dataset: "YelpZip"
+  processed_path: "data/interim/yelpzip/"
+  raw_path: "data/raw/yelpzip/"
 
 split:
   # Chia theo thời gian (chronological) — chống rò rỉ dữ liệu

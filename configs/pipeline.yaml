@@ -1,15 +1,14 @@
 # Cấu hình pipeline một lệnh (TV1 · GĐ2):  python scripts/run_pipeline.py
-# raw/mock -> kiểm schema -> chia Train/Val/Test (TV5) -> đặc trưng B0..B3 -> kiểm rò rỉ -> huấn luyện -> so sánh trên Validation
+# interim -> kiểm schema -> chia Train/Val/Test (TV5) -> đặc trưng B0..B3 -> kiểm rò rỉ -> huấn luyện -> so sánh trên Validation
 # Tập Test KHÔNG được chấm ở đây (chỉ mở ở GĐ4).
 
 seed: 42
 
 data:
-  source: mock                 # mock | interim
-  dataset: mock                # tên dataset khi source=interim (thư mục data/interim/<dataset>/)
+  source: interim              # nguồn dữ liệu đã chuẩn hóa
+  dataset: yelpzip             # thư mục data/interim/<dataset>/
   interim_dir: data/interim
   raw_dir: data/raw            # nếu chưa có interim mà có raw/<dataset>/ thì tự ingest
-  mock_config: configs/default.yaml   # tham số mock lấy ở mục `mock` của file này
 
 snapshot_freq: W               # phải trùng giữa split (TV5), B1, cặp, khai phá nhóm
 

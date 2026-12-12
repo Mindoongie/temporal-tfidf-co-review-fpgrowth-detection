@@ -6,7 +6,7 @@ Tài liệu này chốt phần việc của **TV5 (Chi)** trong **Giai đoạn 1
 
 ## 1. Schema đầu vào thống nhất
 
-Toàn bộ pipeline TV5 đọc dữ liệu theo bảng review chuẩn (từ TV1 hoặc bộ dữ liệu thô YelpChi/Mock):
+Toàn bộ pipeline TV5 đọc dữ liệu theo bảng review chuẩn từ TV1 (YelpZip):
 
 | Cột | Kiểu dữ liệu | Ý nghĩa |
 | :--- | :--- | :--- |
@@ -83,6 +83,6 @@ Thực hiện trên **cùng một mô hình bảng** (`LogisticRegression` với
 ## 6. Giới hạn hiện tại (Limitations — Giai đoạn 1)
 
 1. **Bản chất nhãn YelpChi**: Nhãn `filtered/recommended` là đầu ra từ bộ lọc tự động của Yelp, đóng vai trò nhãn ủy nhiệm (proxy label) gần đúng chứ không phải ground truth tuyệt đối do con người xác minh 100%; các kết luận cần diễn giải cẩn trọng theo góc độ *"khả năng bị bộ lọc đánh dấu / đáng ngờ"*.
-2. **Dữ liệu kiểm chứng hiện tại**: Khi `use_mock: true` trong `config/config.yaml`, pipeline chạy trên dữ liệu mô phỏng (`data/mock/yelpchi_mock.csv`) để kiểm chứng logic chống rò rỉ, thước đo và sự vượt trội của B1 so với B0; kết quả thực nghiệm chính thức đòi hỏi nạp dữ liệu YelpChi thật từ TV1 (`use_mock: false`).
+2. **Dữ liệu kiểm chứng hiện tại**: Pipeline chạy trên YelpZip thật đã chuẩn hóa tại `data/interim/yelpzip/` (Train 47.249 / Val 10.058 / Test 10.106); Test chỉ được mở ở Giai đoạn 4.
 3. **Phạm vi tín hiệu ở B1**: B1 mới chỉ mô hình hóa đặc trưng đơn lẻ theo user/product/văn bản cá nhân, **chưa có các đặc trưng cấu kết nhóm** (đồng đánh giá theo cặp ở B2, cụm FP-Growth / GCS / GTW / GD / GETF ở B3) — các thành phần này sẽ được ghép ở Giai đoạn 2.
 4. **Hành vi tài khoản lạnh (Cold-start)**: Tài khoản hoặc sản phẩm lần đầu xuất hiện trong tập Validation/Test chưa có lịch sử trước đó sẽ nhận giá trị fallback từ Train, làm giảm độ nhạy của tín hiệu hành vi cá nhân đối với tài khoản tạo mới hoàn toàn (đây cũng là lý do cần nhóm đặc trưng đồng đánh giá/nội dung ở các giai đoạn sau).

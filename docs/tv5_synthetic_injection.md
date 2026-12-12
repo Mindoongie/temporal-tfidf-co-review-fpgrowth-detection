@@ -11,7 +11,7 @@ Giai đoạn 4.
 
 | Thành phần | Quy ước |
 |---|---|
-| Dữ liệu nền | YelpZip subset (`data/interim/yelpzip/reviews.parquet`) hoặc mock |
+| Dữ liệu nền | YelpZip subset (`data/interim/yelpzip/reviews.parquet`) |
 | Nơi bơm | Chỉ **Validation**; không sửa Train, không chạm Test |
 | Thời gian | Review bơm nằm trong khoảng `[val_start, val_end]` và sau `train_end` |
 | Nhãn | Collusion `label=1`; control (hợp lệ) `label=0` |
@@ -116,10 +116,6 @@ python scripts/run_synthetic_eval.py --source interim --dataset yelpzip \
 # Chạy đủ 2 mô hình
 python scripts/run_synthetic_eval.py --source interim --dataset yelpzip
 
-# Mock nhanh để kiểm thử
-python scripts/run_synthetic_eval.py --source mock --mock-reviews 10000 \
-  --model logistic_regression
-
 # Kiểm thử đơn vị
 pytest tests/test_tv5_phase2.py -v
 ```
@@ -145,11 +141,11 @@ Thiết lập: Logistic Regression; Train 47.249 / Val 10.058 (chưa bơm) / Tes
 |---|---:|---:|---:|
 | B0 | 0,2568 | 0,1333 | 0,996 |
 | B1 | 0,2832 | 0,0129 | 0,009 |
-| B2 | 0,2821 | 0,0130 | 0,004 |
-| B3 | 0,2822 | 0,0130 | 0,013 |
+| B2 | 0,2826 | 0,0130 | 0,004 |
+| B3 | 0,2786 | 0,0124 | 0,009 |
 
 Phục hồi nhóm: Candidate Recall **0,375**; Member Precision/Recall trung bình
-**1,000 / 0,613**; Top-10/20/50 = **0,000 / 0,125 / 0,375**; control bị gắn candidate **2/2**.
+**1,000 / 0,613**; Top-10/20/50 = **0,000 / 0,000 / 0,250**; control bị gắn candidate **2/2**.
 
 Đọc kết quả:
 

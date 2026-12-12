@@ -1,4 +1,4 @@
-"""Pipeline một lệnh (TV1 · GĐ2): raw/mock -> B0, B1, B2, B3 trên Validation.
+"""Pipeline một lệnh (TV1 · GĐ2): interim -> B0, B1, B2, B3 trên Validation.
 
 Các bước:
   1. Nạp dữ liệu qua loader của TV1 (kiểm schema REVIEWS).
@@ -41,20 +41,15 @@ def log(msg: str) -> None:
 # --------------------------------------------------------------------------- dữ liệu
 def load_reviews(cfg: dict) -> pd.DataFrame:
     d = cfg["data"]
-    if d["source"] == "mock":
-        from .mock import make_mock
-        m = yaml.safe_load(open(resolve(d["mock_config"]), encoding="utf-8"))["mock"]
-        df = make_mock(seed=cfg["seed"], **m)["reviews"]
-    elif d["source"] == "interim":
-        ds_dir = resolve(d["interim_dir"]) / d["dataset"]
-        if not any((ds_dir / f"reviews.{e}").exists() for e in ("parquet", "csv")):
-            from .raw_loaders import load_raw
-            raw = resolve(d["raw_dir"]) / d["dataset"]
-            log(f"chưa có {ds_dir}/reviews.*, ingest từ {raw}")
-            write_table(load_raw(raw, d["dataset"]), ds_dir, "reviews")
-        df = read_table(ds_dir, "reviews")
-    else:
+    if d["source"] != "interim":
         raise ValueError(f"data.source không hợp lệ: {d['source']}")
+    ds_dir = resolve(d["interim_dir"]) / d["dataset"]
+    if not any((ds_dir / f"reviews.{e}").exists() for e in ("parquet", "csv")):
+        from .raw_loaders import load_raw
+        raw = resolve(d["raw_dir"]) / d["dataset"]
+        log(f"chưa có {ds_dir}/reviews.*, ingest từ {raw}")
+        write_table(load_raw(raw, d["dataset"]), ds_dir, "reviews")
+    df = read_table(ds_dir, "reviews")
     assert_valid(df, REVIEWS)
     return df.sort_values(["timestamp", "review_id"], kind="mergesort").reset_index(drop=True)
 
@@ -197,7 +192,7 @@ def run(cfg: dict) -> dict:
     from src.temporal_split import temporal_train_val_test_split, verify_no_leakage
 
     np.random.seed(cfg["seed"])
-    out_dir = resolve(cfg["output_dir"]) / (cfg["data"]["dataset"] if cfg["data"]["source"] == "interim" else "mock")
+    out_dir = resolve(cfg["output_dir"]) / cfg["data"]["dataset"]
     out_dir.mkdir(parents=True, exist_ok=True)
     t_all = time.time()
 

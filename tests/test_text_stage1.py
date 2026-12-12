@@ -22,7 +22,7 @@ from src.text_pipeline.preprocess import (
 )
 from src.text_pipeline.tfidf_features import TfidfB1Extractor, TfidfConfig
 
-MOCK_PATH = Path(__file__).resolve().parents[1] / "data" / "mock" / "reviews_text.jsonl"
+FIXTURE_PATH = Path(__file__).resolve().parent / "fixtures" / "reviews_text.jsonl"
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "text_stage1.json"
 
 
@@ -100,7 +100,7 @@ def test_clean_text_preserves_negations_and_dual_corpus() -> None:
 
 def test_anti_leakage_labels_future_and_val_test_mutations(tmp_path: Path) -> None:
     # Build two copies: baseline vs mutated labels + mutated val/test texts + extra future row.
-    base_rows = [json.loads(line) for line in MOCK_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
+    base_rows = [json.loads(line) for line in FIXTURE_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
     mutated_rows = []
     for row in base_rows:
         item = dict(row)
@@ -129,7 +129,7 @@ def test_anti_leakage_labels_future_and_val_test_mutations(tmp_path: Path) -> No
     out_b = tmp_path / "out_b"
 
     rep_a = run_stage1_pipeline(
-        MOCK_PATH,
+        FIXTURE_PATH,
         out_a,
         config_path=CONFIG_PATH,
         train_cutoff="2024-01-15T23:59:59Z",
@@ -164,7 +164,7 @@ def test_anti_leakage_labels_future_and_val_test_mutations(tmp_path: Path) -> No
 
 
 def test_fit_rejects_non_train_rows() -> None:
-    df = load_reviews(MOCK_PATH, snapshot_cutoff="2024-02-10")
+    df = load_reviews(FIXTURE_PATH, snapshot_cutoff="2024-02-10")
     df = assign_temporal_splits(df, train_cutoff="2024-01-15T23:59:59Z", val_cutoff="2024-01-25T23:59:59Z")
     corpus = build_dual_text_corpus(df)
     extractor = TfidfB1Extractor()
@@ -173,12 +173,12 @@ def test_fit_rejects_non_train_rows() -> None:
 
 
 def test_eda_duplicate_rates_hand_verified() -> None:
-    df = load_reviews(MOCK_PATH, snapshot_cutoff="2024-02-10")
+    df = load_reviews(FIXTURE_PATH, snapshot_cutoff="2024-02-10")
     df = assign_temporal_splits(df, train_cutoff="2024-01-15T23:59:59Z", val_cutoff="2024-01-25T23:59:59Z")
     corpus = build_dual_text_corpus(df)
     eda = run_text_eda(corpus)["summary"]
 
-    # Mock train has 15 reviews (tr01..tr15); tr14 is whitespace-only -> empty_clean_text_count == 1.
+    # Fixture train có 15 review (tr01..tr15); tr14 chỉ có khoảng trắng -> empty_clean_text_count == 1.
     assert eda["train_review_count"] == 15
     assert eda["empty_clean_text_count"] == 1
     # Raw exact duplicate: "Great product fast shipping!!" appears 3 times (tr01, tr02, tr11).
@@ -210,7 +210,7 @@ def test_end_to_end_parquet_and_svd(tmp_path: Path) -> None:
     )
     out_dir = tmp_path / "parquet_out"
     report = run_stage1_pipeline(
-        MOCK_PATH,
+        FIXTURE_PATH,
         out_dir,
         config_path=cfg_file,
         train_cutoff="2024-01-15T23:59:59Z",

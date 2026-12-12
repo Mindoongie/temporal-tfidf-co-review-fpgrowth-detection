@@ -1,8 +1,8 @@
 # Pipeline một lệnh & kiểm tra rò rỉ tự động (TV1, Giai đoạn 2)
 
 ```powershell
-python scripts/run_pipeline.py                                    # mock, cấu hình configs/pipeline.yaml
-python scripts/run_pipeline.py --source interim --dataset yelpzip # dữ liệu thật (tự ingest từ data/raw/yelpzip nếu cần)
+python scripts/run_pipeline.py                                    # YelpZip, cấu hình configs/pipeline.yaml
+python scripts/run_pipeline.py --source interim --dataset yelpzip # chỉ định rõ dataset (tự ingest từ data/raw/yelpzip nếu cần)
 python scripts/run_pipeline.py --skip-invariance --model lightgbm # chạy nhanh khi đang phát triển
 ```
 
@@ -72,17 +72,18 @@ tra nhóm cùng lô và bất biến khi thêm tuần tương lai. Báo cáo ch�
 
 TV1/TV5 chấm **theo lô** (quyết định tại cuối kỳ `T_k`, được dùng dữ liệu `<= T_k`). Module TV4 chấm **từng review**
 tại đúng thời điểm `t` của nó, chỉ dùng lịch sử `< t` và nhóm có `mined_through < t`. Cả hai đều không rò rỉ, nhưng
-với cách TV4, một nhóm chỉ có tác dụng với review **đăng sau** khi nhóm được khai phá. Trên mock, các nhóm cấu kết
+với cách TV4, một nhóm chỉ có tác dụng với review **đăng sau** khi nhóm được khai phá. Trên YelpZip, các nhóm cấu kết
 đăng xong rồi mới bị phát hiện, nên `tmp_gtw/gd/getf` gần như luôn bằng 0 và chỉ phần burst có tín hiệu.
 `fpg_*` và `gcs_*` dùng giao thức theo lô nên chấm được chính lô vừa khai phá.
 
 Chế độ tuần mới khắc phục hạn chế trên; không so sánh hoặc ghép nhầm bảng xuất
 của hai giao thức khi đánh giá B3.
 
-## Hiệu năng (mock 19k review, máy cá nhân)
+## Hiệu năng (YelpZip 67.413 review, máy cá nhân)
 
-Lần chạy đầu: cặp 11s, khai phá nhóm hằng tuần 108s (315 phiên bản nhóm), TV4 17s, kiểm bất biến tương lai 153s,
-tổng 338s. Lần sau dùng cache nên nhanh hơn nhiều; thêm `--skip-invariance` khi đang phát triển.
+Lần chạy đầy đủ: cặp 95s, khai phá nhóm hằng tuần 581s (404 phiên bản nhóm), TV4 49s,
+kiểm bất biến tương lai 936s, ma trận B0–B3 117s, tổng 1.881s (~31 phút). Lần sau dùng cache
+nên nhanh hơn nhiều; thêm `--skip-invariance` khi đang phát triển.
 
 Khai phá nhóm hằng tuần là bước chậm nhất (FP-Max chạy lại ở mỗi mốc trên toàn bộ dữ liệu đã quan sát).
 Module TV4 quét lịch sử gần bậc hai. Với YelpNYC nên khai phá tăng dần hoặc đặt `mining_freq: M`

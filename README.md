@@ -20,25 +20,24 @@ npm test                          # test Node (node --test)
 ### TV1 — Dữ liệu, schema & snapshot (nhánh `thaoanh`)
 
 ```
-configs/default.yaml      cấu hình chung (seed, dataset, snapshot, mock, tham số TV2)
+configs/default.yaml      cấu hình chung (seed, dataset, snapshot, tham số TV2)
 src/drm/
   schema.py               hợp đồng dữ liệu: reviews, snapshots, groups*, features
   io.py                   read_table / write_table (Parquet mặc định, CSV dự phòng) + kiểm schema
   snapshot.py             cắt snapshot theo mốc thời gian + kiểm tra rò rỉ (compute_by_snapshot)
   raw_loaders.py          đọc raw Yelp (SQLite YelpChi / metadata+reviewContent / CSV)
   quality.py              báo cáo chất lượng dữ liệu
-  mock.py                 sinh dữ liệu mock đúng schema
+  mock.py                 sinh fixture test trong bộ nhớ (chỉ dùng cho test)
 scripts/
-  make_mock.py            -> data/mock/
   ingest_raw.py           raw -> data/interim/<dataset>/ + reports/data_quality_<dataset>.md
 docs/                     tài liệu schema, snapshot, nguồn dữ liệu
-data/{raw,interim}/       KHÔNG commit (đã .gitignore); mock fixtures nhỏ được commit
+data/{raw,interim}/       KHÔNG commit (đã .gitignore); fixtures test ở tests/fixtures/
 ```
 
-Bắt đầu nhanh cho TV2–TV5 (chưa cần raw data):
+Bắt đầu nhanh cho TV2–TV5 với dữ liệu thật:
 
 ```bash
-python scripts/make_mock.py
+python scripts/ingest_raw.py      # data/raw/yelpzip -> data/interim/yelpzip
 ```
 
 ```python
@@ -47,7 +46,7 @@ import pandas as pd
 from drm.io import read_table
 from drm.snapshot import compute_by_snapshot
 
-reviews = read_table("data/mock", "reviews")
+reviews = read_table("data/interim/yelpzip", "reviews")
 
 def my_features(snap):            # snap.observed: mọi review <= cutoff, KHÔNG có nhãn
     cnt = snap.observed.groupby("user_id").size()
@@ -57,14 +56,14 @@ def my_features(snap):            # snap.observed: mọi review <= cutoff, KHÔN
 feats = compute_by_snapshot(reviews, my_features, freq="W")   # tự kiểm tra rò rỉ
 ```
 
-`data/mock/` còn có `groups`, `group_members`, `group_products`, `group_reviews` chứa các nhóm cấu kết
-"thật" đã cài sẵn (`method='synthetic'`) để TV2–TV4 tự kiểm module của mình.
+Các fixture nhỏ dùng cho kiểm thử tự động nằm ở `tests/fixtures/`; dữ liệu thật
+được nạp từ `data/raw/yelpzip/` vào `data/interim/yelpzip/`.
 
 ### TV1 · GĐ2 — Pipeline một lệnh & kiểm rò rỉ tự động
 
 ```powershell
-python scripts/run_pipeline.py                                    # mock -> B0, B1, B2, B3 trên Validation
-python scripts/run_pipeline.py --source interim --dataset yelpzip # dữ liệu thật yelpzip
+python scripts/run_pipeline.py                                    # YelpZip -> B0, B1, B2, B3 trên Validation
+python scripts/run_pipeline.py --source interim --dataset yelpzip # chỉ định rõ dataset
 ```
 
 - `src/drm/pipeline.py`: nạp + kiểm schema → split TV5 → stage B2/B3 → kiểm rò rỉ → B0/B1 TV5 → huấn luyện.
@@ -96,11 +95,11 @@ tx = build_transactions(df, TxConfig.from_dict(cfg["mining"]))
   bảo toàn từ phủ định.
 - `src/text_pipeline/eda.py`: EDA văn bản chỉ trên Train.
 - `src/text_pipeline/tfidf_features.py`: TF-IDF/n-gram fit Train-only, chặn rò rỉ Val/Test.
-- Cấu hình: `configs/text_stage1.json`; dữ liệu mẫu: `data/mock/reviews_text.jsonl`.
+- Cấu hình: `configs/text_stage1.json`; fixture test: `tests/fixtures/reviews_text.jsonl`.
 - Chi tiết: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md).
 
 ```bash
-python -m src.text_pipeline.cli --input data/mock/reviews_text.jsonl \
+python -m src.text_pipeline.cli --input tests/fixtures/reviews_text.jsonl \
   --config configs/text_stage1.json --train-cutoff 2024-01-10 \
   --val-cutoff 2024-01-20 --out outputs/demo_text_stage1
 ```
@@ -109,14 +108,12 @@ python -m src.text_pipeline.cli --input data/mock/reviews_text.jsonl \
 
 - `src/temporal.mjs`: chuẩn hóa thời gian, EDA ngày/tuần, đặc trưng hành vi cá nhân cho B1.
 - `src/group-temporal.mjs`: burst cửa sổ quá khứ, GTW/GD/GETF, gộp nhóm về review, cờ thiếu bằng chứng nhóm.
-- Cấu hình: `configs/temporal-stage2.json`; mock: `data/mock/*.jsonl`.
+- Cấu hình: `configs/temporal-stage2.json`; fixture test: `tests/fixtures/stage2_reviews.jsonl`.
 - Chi tiết: [`docs/hien_giai_doan_1.md`](docs/hien_giai_doan_1.md),
   [`docs/hien_giai_doan_2.md`](docs/hien_giai_doan_2.md).
 
 ```powershell
 npm test
-npm run demo
-npm run demo:stage2
 ```
 
 Lưu ý: mốc `--cutoff 2024-01-15` chỉ là ví dụ; mốc chia tập chính thức do TV5 chốt.
@@ -129,7 +126,7 @@ Module không huấn luyện B1; TV5 ghép bảng feature với nội dung của
 - `config/config.yaml`: cấu hình split theo thời gian, snapshot `W`, đặc trưng B0/B1,
   `LogisticRegression` & `LightGBM`, thước đo.
 - `src/data_loader.py`: tải dữ liệu chuẩn hóa schema
-  (`review_id, user_id, product_id, rating, text, timestamp, label`) hoặc sinh mock.
+  (`review_id, user_id, product_id, rating, text, timestamp, label`).
 - `src/temporal_split.py`: chia Train/Val/Test 70/15/15 theo thời gian, căn ranh giới snapshot,
   `verify_no_leakage`, xuất `split_assignments.csv`.
 - `src/metrics.py`: AUC-ROC, Average Precision, F1 (chốt ngưỡng trên Validation), Precision@K, Recall@K.
@@ -157,8 +154,6 @@ python scripts/run_baselines.py --config config/config_yelpzip.yaml  # dữ li�
 # GĐ2: bơm synthetic + chạy B2/B3 trên Validation
 python scripts/run_synthetic_eval.py --source interim --dataset yelpzip \
   --tv5-config config/config_yelpzip.yaml --model logistic_regression
-python scripts/run_synthetic_eval.py --source mock --mock-reviews 10000 \
-  --model logistic_regression
 ```
 
 ## Tài liệu

@@ -1,7 +1,7 @@
 """TV5 (Chi) — Giai đoạn 2: Synthetic Collusion Injection + B2/B3 trên Validation.
 
 Quy trình:
-  1. Nạp dữ liệu nền (YelpZip interim hoặc mock), chia Train/Val/Test theo thời gian.
+  1. Nạp dữ liệu nền YelpZip interim, chia Train/Val/Test theo thời gian.
   2. Bơm nhóm cấu kết + đợt tăng hợp lệ vào Validation (không sửa Train/Test).
   3. Tính đặc trưng B2/B3 bằng các stage chuẩn của pipeline TV1–TV4.
   4. Trích B0/B1 của TV5 trên Train, ghép B2/B3, huấn luyện LR/LightGBM.
@@ -13,8 +13,6 @@ Quy trình:
 Ví dụ:
     python scripts/run_synthetic_eval.py --source interim --dataset yelpzip \
         --tv5-config config/config_yelpzip.yaml --model logistic_regression
-    python scripts/run_synthetic_eval.py --source mock --mock-reviews 10000 \
-        --model logistic_regression
 """
 from __future__ import annotations
 
@@ -101,14 +99,7 @@ def _matrix(base: pd.DataFrame, ids: pd.Series, tables: dict, prefixes: list[str
     return out
 
 
-def _load_reviews(cfg: dict, source: str, mock_reviews: int) -> pd.DataFrame:
-    if source == "mock":
-        from src.data_loader import generate_mock_data
-        return generate_mock_data(
-            n_reviews=mock_reviews,
-            fake_ratio=0.13,
-            seed=int(cfg.get("seed", 42)),
-        )
+def _load_reviews(cfg: dict) -> pd.DataFrame:
     return load_reviews(cfg)
 
 
@@ -122,7 +113,7 @@ def run(args) -> dict:
     t_all = time.time()
     pipeline_cfg = _load_yaml(args.config)
     source = args.source or pipeline_cfg["data"]["source"]
-    dataset = args.dataset or ("mock" if source == "mock" else pipeline_cfg["data"]["dataset"])
+    dataset = args.dataset or pipeline_cfg["data"]["dataset"]
     pipeline_cfg["data"]["source"] = source
     pipeline_cfg["data"]["dataset"] = dataset
     pipeline_cfg["cache"] = not args.no_cache
@@ -159,7 +150,7 @@ def run(args) -> dict:
 
     # 1) Nạp + chia tập -----------------------------------------------------
     _print_title("1/6 NẠP DỮ LIỆU VÀ CHIA TRAIN/VAL/TEST")
-    reviews = _load_reviews(pipeline_cfg, source, args.mock_reviews)
+    reviews = _load_reviews(pipeline_cfg)
     reviews = reviews.sort_values(["timestamp", "review_id"], kind="mergesort").reset_index(drop=True)
     sp = pipeline_cfg["split"]
     train, val, test, split_info = temporal_train_val_test_split(
@@ -430,9 +421,8 @@ def main():
                     help="config TV5 (mặc định config/config_yelpzip.yaml nếu interim/yelpzip, "
                          "ngược lại config/config.yaml)")
     ap.add_argument("--synthetic-config", default="configs/synthetic.yaml")
-    ap.add_argument("--source", choices=["interim", "mock"], default=None)
+    ap.add_argument("--source", choices=["interim"], default=None)
     ap.add_argument("--dataset", default=None)
-    ap.add_argument("--mock-reviews", type=int, default=10000)
     ap.add_argument("--model", choices=["all", "logistic_regression", "lightgbm"], default="all")
     ap.add_argument("--output-dir", default="outputs/synthetic")
     ap.add_argument("--no-cache", action="store_true")

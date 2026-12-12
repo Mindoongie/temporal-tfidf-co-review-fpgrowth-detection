@@ -123,12 +123,12 @@ test('empty groups and no observed reviews return clean results', () => {
   assert.ok(stage2(base, [], '2024-01-15').reviewFeatures.every(r => r.no_group_evidence && r.gd_missing));
   assert.equal(stage2(base, [], '2023-01-01').reviewFeatures.length, 0);
 });
-test('CLI produces mock-tagged summary and header-only tables when groups are empty', () => {
+test('CLI produces provenance-tagged summary and header-only tables when groups are empty', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stage2-test-'));
   fs.writeFileSync(path.join(dir, 'groups.jsonl'), '');
-  execFileSync(process.execPath, ['src/group-temporal.mjs', '--input', 'data/mock/stage2_reviews.jsonl', '--groups', path.join(dir, 'groups.jsonl'), '--cutoff', '2024-01-15', '--out', dir, '--mock']);
+  execFileSync(process.execPath, ['src/group-temporal.mjs', '--input', 'tests/fixtures/stage2_reviews.jsonl', '--groups', path.join(dir, 'groups.jsonl'), '--cutoff', '2024-01-15', '--out', dir]);
   const summary = JSON.parse(fs.readFileSync(path.join(dir, 'summary.json'), 'utf8'));
-  assert.match(summary.data_kind, /MOCK/);
+  assert.match(summary.data_kind, /USER PROVIDED/);
   assert.equal(summary.observed_reviews, 6);
   assert.equal(fs.readFileSync(path.join(dir, 'group_temporal_features.csv'), 'utf8').trim().split('\n').length, 1);
   // Remove only the exact files created by this test, without recursive deletion.

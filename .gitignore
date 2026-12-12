@@ -25,6 +25,5 @@ node_modules/
 # Dữ liệu & đầu ra sinh tự động (không commit dữ liệu lớn/raw)
 data/raw/*
 data/interim/*
-data/mock/*
 !data/**/.gitkeep
 outputs/
