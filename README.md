@@ -90,19 +90,22 @@ eda = run_degree_eda(df, cfg["eda"]["low_activity_threshold"])
 tx = build_transactions(df, TxConfig.from_dict(cfg["mining"]))
 ```
 
-### TV3 — Tiền xử lý văn bản, EDA & TF-IDF cho B1 (nhánh `lanh`)
+### TV3 — Tiền xử lý văn bản, EDA, TF-IDF, MinHash/LSH & Tinh chỉnh Validation (nhánh `lanh`)
 
-- `src/text_pipeline/preprocess.py`: chuẩn hóa timestamp UTC, giữ song song `text_raw`/`text_clean`,
-  bảo toàn từ phủ định.
-- `src/text_pipeline/eda.py`: EDA văn bản chỉ trên Train.
-- `src/text_pipeline/tfidf_features.py`: TF-IDF/n-gram fit Train-only, chặn rò rỉ Val/Test.
-- Cấu hình: `configs/text_stage1.json`; fixture test: `tests/fixtures/reviews_text.jsonl`.
-- Chi tiết: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md).
+- **GĐ1:** `src/text_pipeline/preprocess.py` (UTC, song song `text_raw`/`text_clean`, giữ từ phủ định),
+  `eda.py` (Train-only), `tfidf_features.py` (TF-IDF/n-gram fit Train-only).
+  Cấu hình: `configs/text_stage1.json`; báo cáo: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md).
+- **GĐ2–GĐ3:** `src/text_pipeline/lsh_similarity.py` (MinHash + Banded LSH + rescore chính xác Jaccard/Cosine & GCS nhân quả),
+  `lsh_audit.py` (kiểm định LSH vs Exact All-Pairs: Recall, Candidate FP, S-curve, Scaling),
+  `text_tuning.py` (tinh chỉnh n-gram/biểu diễn văn bản trên Validation, giữ nguyên Test).
+  Cấu hình: `configs/text_stage3.json`; kết quả: `reports/yelpzip_text_stage3/`; báo cáo: [`docs/lanh_giai_doan_3.md`](docs/lanh_giai_doan_3.md).
 
 ```bash
+python -m pytest tests/test_text_stage1.py tests/test_text_stage3.py -v
 python -m src.text_pipeline.cli --input tests/fixtures/reviews_text.jsonl \
   --config configs/text_stage1.json --train-cutoff 2024-01-10 \
   --val-cutoff 2024-01-20 --out outputs/demo_text_stage1
+python scripts/run_tv3_stage3.py --config configs/text_stage3.json
 ```
 
 ### TV4 — Thời gian, hành vi nhóm & GTW/GD/GETF (nhánh `hien`)
@@ -163,7 +166,8 @@ python scripts/run_synthetic_eval.py --source interim --dataset yelpzip \
 - Snapshot chống rò rỉ: [`docs/snapshot.md`](docs/snapshot.md)
 - Pipeline một lệnh & kiểm rò rỉ tự động (TV1 GĐ2): [`docs/pipeline.md`](docs/pipeline.md)
 - TV2: [`docs/tv2_transaction_definition.md`](docs/tv2_transaction_definition.md)
-- TV3: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md)
+- TV3: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md),
+  [`docs/lanh_giai_doan_3.md`](docs/lanh_giai_doan_3.md)
 - TV4: [`docs/hien_giai_doan_1.md`](docs/hien_giai_doan_1.md),
   [`docs/hien_giai_doan_2.md`](docs/hien_giai_doan_2.md)
 - TV5: [`docs/tv5_benchmark_protocol.md`](docs/tv5_benchmark_protocol.md)
