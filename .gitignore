@@ -27,3 +27,4 @@ data/raw/*
 data/interim/*
 !data/**/.gitkeep
 outputs/
+runs/*
