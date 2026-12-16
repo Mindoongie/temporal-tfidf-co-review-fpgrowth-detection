@@ -8,10 +8,10 @@
 
 | Yêu cầu TV3 (theo `chốt.md`) | Tình trạng | Mã nguồn & Đầu ra |
 | :--- | :--- | :--- |
-| MinHash + LSH + rescore chính xác (Jaccard / TF-IDF Cosine) & GCS nhân quả | **Hoàn thành** | `src/text_pipeline/lsh_similarity.py` (không phụ thuộc thư viện ngoài, đạt đủ 3 lớp kiểm tra rò rỉ của TV1) |
+| MinHash + LSH + rescore chính xác (Jaccard / TF-IDF Cosine) & GCS nhân quả | **Hoàn thành & đã nối pipeline** | `src/text_pipeline/lsh_similarity.py`, đã nối chính thức vào `src/drm/stages/group_features.py`; xuất `reports/yelpzip_text_stage3/lsh_near_dup_pairs_train.csv` (**83 cặp gần trùng thật** trên Train kèm cả Jaccard & TF-IDF Cosine) |
 | Kiểm định LSH so với Exact All-Pairs (đo Recall, tỷ lệ bỏ sót, Candidate FP, S-curve, Runtime & RAM) | **Hoàn thành** | `src/text_pipeline/lsh_audit.py` -> `reports/yelpzip_text_stage3/lsh_audit_primary.csv`, `lsh_audit_chronological.csv`, `lsh_scurve_primary.csv`, `lsh_scaling.csv` |
 | Tinh chỉnh lựa chọn n-gram / biểu diễn văn bản tối ưu trên **Validation** (kèm kiểm chứng tích hợp vào B1) | **Hoàn thành** | `src/text_pipeline/text_tuning.py` -> `reports/yelpzip_text_stage3/text_tuning_val.csv`, `b1_text_integration_val.csv` |
-| Script chạy một lệnh & kiểm thử chống rò rỉ | **Hoàn thành** | `configs/text_stage3.json`, `scripts/run_tv3_stage3.py`, `tests/test_text_stage3.py` (**12/12** unit test pass cùng Stage 1) |
+| Script chạy một lệnh & kiểm thử chống rò rỉ | **Hoàn thành** | `configs/text_stage3.json`, `scripts/run_tv3_stage3.py`, `tests/test_text_stage3.py` (**22/22** unit test pass cùng Stage 1 & TV1 Stage 2) |
 
 ---
 
@@ -39,19 +39,19 @@ Ground truth $E(\tau)$ được tính bằng **Exact All-Pairs** trên ma trận
 
 | Cấu hình (`shingle`, `p`, `b`, `r`) | $\tau_{\text{inf}}$ lý thuyết | Exact Pairs ($\ge 0.5$) | LSH Candidates | TP sau rescore | Bỏ sót (FN) | **Recall** | **Miss Rate** | Candidate FP trước rescore | Giảm ứng viên | Exact (s) | LSH+Rescore (s) | Speedup | Peak RAM Exact / LSH (MB) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`word3_p256_b64_r4`** | `0.3536` | 60 | 72 | 60 | 0 | **100.00%** | **0.00%** | 16.67% | 99.9984% | 0.59 | 1.47 | 0.40x | 55.6 / **6.7** |
-| `word3_p128_b64_r2` | `0.1250` | 60 | 2,106 | 60 | 0 | **100.00%** | **0.00%** | 97.15% | 99.9532% | 0.59 | 1.51 | 0.39x | 55.6 / **3.4** |
-| **`word3_p128_b32_r4` (đề xuất)** | `0.4204` | 60 | 68 | 59 | 1 | **98.33%** | **1.67%** | **13.24%** | **99.9985%** | 0.59 | 0.95 | 0.62x | 55.6 / **3.4** |
-| `word2_p128_b32_r4` | `0.4204` | 64 | 101 | 63 | 1 | **98.44%** | **1.56%** | 37.62% | 99.9978% | 0.48 | 0.82 | 0.59x | 60.9 / **3.3** |
-| `char_wb5_p128_b32_r4` | `0.4204` | 115 | 4,349 | 110 | 5 | **95.65%** | **4.35%** | **97.47%** | 99.9033% | **4.93** | **1.02** | **4.84x** | 152.4 / **4.2** |
-| `word3_p64_b16_r4` | `0.5000` | 60 | 60 | 55 | 5 | 91.67% | 8.33% | 8.33% | 99.9987% | 0.59 | 0.69 | 0.86x | 55.6 / **1.7** |
-| `word3_p256_b32_r8` | `0.6484` | 60 | 50 | 50 | 10 | 83.33% | 16.67% | 0.00% | 99.9989% | 0.59 | 1.14 | 0.52x | 55.6 / **6.7** |
-| `word3_p128_b16_r8` | `0.7071` | 60 | 45 | 45 | 15 | 75.00% | 25.00% | 0.00% | 99.9990% | 0.59 | 0.72 | 0.82x | 55.6 / **3.4** |
-| `char_wb5_p128_b16_r8` | `0.7071` | 115 | 73 | 72 | 43 | 62.61% | 37.39% | 1.37% | 99.9984% | **4.93** | **0.84** | **5.87x** | 152.4 / **4.2** |
+| **`word3_p256_b64_r4`** | `0.3536` | 60 | 72 | 60 | 0 | **100.00%** | **0.00%** | 16.67% | 99.9984% | 0.68 | 1.44 | 0.47x | 101.5 / **6.7** |
+| `word3_p128_b64_r2` | `0.1250` | 60 | 2,106 | 60 | 0 | **100.00%** | **0.00%** | 97.15% | 99.9532% | 0.68 | 1.33 | 0.51x | 101.5 / **3.4** |
+| **`word3_p128_b32_r4` (đề xuất)** | `0.4204` | 60 | 68 | 59 | 1 | **98.33%** | **1.67%** | **13.24%** | **99.9985%** | 0.68 | 0.92 | 0.74x | 101.5 / **3.4** |
+| `word2_p128_b32_r4` | `0.4204` | 64 | 101 | 63 | 1 | **98.44%** | **1.56%** | 37.62% | 99.9978% | 0.58 | 1.01 | 0.58x | 101.4 / **3.3** |
+| `char_wb5_p128_b32_r4` | `0.4204` | 115 | 4,349 | 110 | 5 | **95.65%** | **4.35%** | **97.47%** | 99.9033% | **11.88** | **2.67** | **4.45x** | 186.8 / **4.2** |
+| `word3_p64_b16_r4` | `0.5000` | 60 | 60 | 55 | 5 | 91.67% | 8.33% | 8.33% | 99.9987% | 0.68 | 0.66 | 1.03x | 101.5 / **1.7** |
+| `word3_p256_b32_r8` | `0.6484` | 60 | 50 | 50 | 10 | 83.33% | 16.67% | 0.00% | 99.9989% | 0.68 | 1.15 | 0.59x | 101.5 / **6.7** |
+| `word3_p128_b16_r8` | `0.7071` | 60 | 45 | 45 | 15 | 75.00% | 25.00% | 0.00% | 99.9990% | 0.68 | 0.73 | 0.93x | 101.5 / **3.4** |
+| `char_wb5_p128_b16_r8` | `0.7071` | 115 | 73 | 72 | 43 | 62.61% | 37.39% | 1.37% | 99.9984% | **11.88** | **1.83** | **6.48x** | 186.8 / **4.2** |
 
 * **Độ ổn định trên mẫu cửa sổ thời gian (`chronological_window`, $N = 2,500$):** `word3_p128_b32_r4` đạt **Recall = 100.0%** trên mọi ngưỡng $\tau \in [0.3, 0.7]$ (chỉ sinh đúng **6 ứng viên** trên `3,123,750` cặp, giảm **99.9998%**); trong khi `word3_p128_b16_r8` bị sót nặng (`Recall = 33.3%` tại $\tau = 0.5$).
 * **Kiểm chứng đường cong S-curve (`lsh_scurve_primary.csv`):** Tỷ lệ bắt ứng viên thực nghiệm của tất cả các cấu hình bám sát công thức lý thuyết $P(s) = 1 - (1 - s^r)^b$ (ví dụ với `word3_p128_b32_r4`: bin `[0.1, 0.2)` bắt `0.0%` vs lý thuyết `1.6%`; `[0.5, 0.6)` bắt `91.7%` vs `95.4%`; $\ge 0.6$ bắt **`100.0%`** vs `99.8%–100.0%`).
-* **Vai trò bắt buộc của Exact Rescoring:** Với `char_wb5_p128_b32_r4` hoặc `word3_p128_b64_r2`, tỷ lệ Candidate FP trước rescore lên tới **97.1%–97.5%**, nhưng bước rescore chính xác chỉ tốn `0.01s–0.04s` để loại sạch 100% cặp nhiễu.
+* **Vai trò bắt buộc của Exact Rescoring:** Với `char_wb5_p128_b32_r4` hoặc `word3_p128_b64_r2`, tỷ lệ Candidate FP trước rescore lên tới **97.1%–97.5%**, nhưng bước rescore chính xác loại sạch **100% cặp nhiễu** (`fp_after_rescore = 0`, `precision_after_rescore = 1.0` trên toàn bộ 45/45 dòng kiểm định).
 
 ### 3.3. Đánh đổi khả năng mở rộng (Scaling: `word3_p128_b32_r4`, $\tau = 0.5$)
 
@@ -66,7 +66,14 @@ Ground truth $E(\tau)$ được tính bằng **Exact All-Pairs** trên ma trận
 | 20,000 | 199,990,000 | 102 | 99.9999% | 66 | 15.61 | — | — |
 | **47,249 (toàn bộ Train)** | **1,116,210,376** | **206** | **99.99998%** | **83** | **37.09** | **Bất khả thi về RAM/giờ** | — |
 
-**Kết luận phần LSH:** Tại quy mô nhỏ ($N \le 3,000$, thưa như `word-3`), Exact dạng nhân ma trận thưa nhanh ngang LSH nhưng đã tiêu tốn **16.6× RAM hơn** (`55.6 MB` vs `3.4 MB`; và với `char_wb-5` chậm hơn **4.84×**, tốn **36.7× RAM**). Khi lên toàn bộ Train (`47,249` review $\approx 1.12$ tỷ cặp), **chỉ LSH chạy khả thi (37.1 giây)**, nén $1.12$ tỷ cặp xuống còn đúng **206 ứng viên** và tìm ra **83 cặp gần trùng thật**. **Cấu hình LSH chốt cho GĐ4:** `word` 3-shingle, `min_shingles=3`, `num_perm=128`, `num_bands=32` ($r=4$, $\tau_{\text{inf}}=0.4204$) kèm **Exact Rescoring** (đạt **98.33% Recall tại $\tau=0.5$** và **100% tại $\tau \ge 0.6$**; nếu cần 100% Recall tại $\tau=0.4$ thì nâng lên `p=256, b=64, r=4`).
+### 3.4. Danh sách cặp review gần trùng thực tế trên toàn bộ Train (`lsh_near_dup_pairs_train.csv`)
+Chạy cấu hình đề xuất `word3_p128_b32_r4` ($\tau = 0.5$) kèm **Exact Rescoring cả Shingle Jaccard lẫn TF-IDF Cosine (fit trên Train)** trên toàn bộ `47,249` review Train (không đọc nhãn) mất **24.03 giây** (`0` bucket vượt trần `max_bucket_size=200`, `max_bucket_observed=7`):
+* **Tổng ứng viên LSH:** `206` cặp $\rightarrow$ **xác nhận `83` cặp gần trùng thật** (trung bình `exact_jaccard = 0.8358`, `exact_tfidf_cosine = 0.9325`).
+* **Phân loại hành vi:**
+  * **`61` cặp cùng người dùng (`same_user = 1`)** đăng chéo giữa 2 nhà hàng (ví dụ: cùng một khách đăng nguyên bài so sánh *Pat's vs Geno's* cho cả hai địa điểm trong cùng ngày — hữu ích cho Error Analysis GĐ4 để tránh nhầm với cấu kết đa tài khoản).
+  * **`22` cặp khác người dùng (`same_user = 0`)**, trong đó **`15` cặp khác người dùng trên cùng sản phẩm** (tín hiệu sao chép nội dung nghi vấn cấu kết rõ nét, ví dụ nhà hàng `375`, `2271`) và `7` cặp mẫu câu giống hệt nhau khác sản phẩm.
+
+**Kết luận phần LSH:** Tại quy mô nhỏ ($N \le 3,000$, thưa như `word-3`), Exact dạng nhân ma trận thưa nhanh tương đương LSH nhưng đã tiêu tốn **30.2× RAM hơn** (`101.5 MB` vs `3.4 MB`; và với `char_wb-5` chậm hơn **4.45×**, tốn **45.0× RAM**). Khi lên toàn bộ Train (`47,249` review $\approx 1.12$ tỷ cặp), **chỉ LSH chạy khả thi (24–37 giây)**, nén $1.12$ tỷ cặp xuống còn đúng **206 ứng viên** và tìm ra **83 cặp gần trùng thật**. **Cấu hình LSH chốt cho GĐ4:** `word` 3-shingle, `min_shingles=3`, `num_perm=128`, `num_bands=32` ($r=4$, $\tau_{\text{inf}}=0.4204$) kèm **Exact Rescoring** (đạt **98.33% Recall tại $\tau=0.5$** và **100% tại $\tau \ge 0.6$**; nếu cần 100% Recall tại $\tau=0.4$ thì nâng lên `p=256, b=64, r=4`).
 
 ---
 

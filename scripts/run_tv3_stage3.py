@@ -22,13 +22,14 @@ for _p in (str(PROJECT_ROOT), str(PROJECT_ROOT / "src")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from sklearn.feature_extraction.text import TfidfVectorizer
 from src.temporal_split import temporal_train_val_test_split, verify_no_leakage
 from text_pipeline.lsh_audit import (
     audit_lsh_configs,
     benchmark_lsh_vs_exact_scaling,
     select_audit_sample,
 )
-from text_pipeline.lsh_similarity import LshConfig
+from text_pipeline.lsh_similarity import LshConfig, find_near_duplicate_pairs_lsh
 from text_pipeline.preprocess import PreprocessConfig
 from text_pipeline.text_tuning import (
     TextRepresentationSpec,
@@ -139,6 +140,39 @@ def run_stage3(config_path: Path) -> dict:
     )
     scaling_df.to_csv(out_dir / "lsh_scaling.csv", index=False)
 
+    # Export actual rescored near-duplicate pairs on full Train (exact Jaccard + Train-fit TF-IDF Cosine)
+    _log("  Exporting full-Train near-duplicate pairs (exact Jaccard + Train-fit TF-IDF Cosine)")
+    train_nolabel = train_dual.drop(columns=[c for c in ("label", "label_raw") if c in train_dual.columns])
+    rescore_vec = TfidfVectorizer(
+        analyzer="word",
+        ngram_range=(1, 2),
+        min_df=5,
+        max_df=0.95,
+        max_features=20000,
+        sublinear_tf=True,
+        norm="l2",
+        lowercase=False,
+        token_pattern=r"(?u)\b\w+\b",
+    )
+    rescore_vec.fit(train_nolabel["text_clean"].fillna("").tolist())
+    near_dup_df, near_dup_meta = find_near_duplicate_pairs_lsh(
+        train_nolabel, config=scaling_cfg, tfidf_vectorizer=rescore_vec
+    )
+    ts_map = dict(zip(train_nolabel["review_id"], pd.to_datetime(train_nolabel["timestamp"]).dt.strftime("%Y-%m-%d")))
+    txt_map = dict(
+        zip(
+            train_nolabel["review_id"],
+            train_nolabel["text_raw"].str.replace(r"\s+", " ", regex=True).str.slice(0, 120),
+        )
+    )
+    near_dup_df["timestamp_1"] = near_dup_df["review_id_1"].map(ts_map)
+    near_dup_df["timestamp_2"] = near_dup_df["review_id_2"].map(ts_map)
+    near_dup_df["text_preview_1"] = near_dup_df["review_id_1"].map(txt_map)
+    near_dup_df["text_preview_2"] = near_dup_df["review_id_2"].map(txt_map)
+    near_dup_df.drop(columns=["idx_1", "idx_2"]).to_csv(
+        out_dir / "lsh_near_dup_pairs_train.csv", index=False
+    )
+
     # ------------------------------------------------------------------ Part B: Validation N-gram & Text Tuning
     tune_cfg = cfg["text_tuning"]
     k_values = [int(k) for k in tune_cfg["k_values"]]
@@ -204,14 +238,33 @@ def run_stage3(config_path: Path) -> dict:
                 "lsh_candidates",
                 "tp_after_rescore",
                 "missed_fn",
+                "fp_after_rescore",
                 "recall",
                 "candidate_fp_rate_before_rescore",
+                "precision_after_rescore",
                 "candidate_reduction_ratio",
                 "exact_total_sec",
                 "lsh_total_sec",
                 "speedup_vs_exact",
+                "exact_peak_py_mb",
+                "lsh_peak_py_mb",
             ]
         ].to_dict(orient="records"),
+        "lsh_full_train_near_duplicates": {
+            **near_dup_meta,
+            "n_same_user_pairs": int(near_dup_df["same_user"].sum()),
+            "n_diff_user_pairs": int((near_dup_df["same_user"] == 0).sum()),
+            "n_same_product_pairs": int(near_dup_df["same_product"].sum()),
+            "n_diff_user_same_product_pairs": int(
+                ((near_dup_df["same_user"] == 0) & (near_dup_df["same_product"] == 1)).sum()
+            ),
+            "mean_exact_jaccard": round(float(near_dup_df["exact_jaccard"].mean()), 4)
+            if len(near_dup_df)
+            else 0.0,
+            "mean_exact_tfidf_cosine": round(float(near_dup_df["exact_tfidf_cosine"].mean()), 4)
+            if len(near_dup_df)
+            else 0.0,
+        },
         "best_text_only_val": text_tuning_df.iloc[0][
             ["name", "average_precision", "auc_roc", "f1_at_best_threshold", "precision@100", "precision@500", "feature_dim"]
         ].to_dict(),
