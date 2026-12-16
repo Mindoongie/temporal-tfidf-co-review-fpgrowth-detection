@@ -70,8 +70,26 @@ python scripts/run_pipeline.py --source interim --dataset yelpzip # chỉ địn
 - `src/drm/pipeline.py`: nạp + kiểm schema → split TV5 → stage B2/B3 → kiểm rò rỉ → B0/B1 TV5 → huấn luyện.
 - `src/drm/leakcheck.py`: kiểm cấu trúc, bằng chứng nhóm, bất biến tương lai (cắt cụt dữ liệu), bất biến nhãn.
 - `src/drm/stages/`: bản tham chiếu B2 (`pairs.py`), FP-Max trên giao dịch TV2 (`groups.py`),
-  `fpg_`/`gcs_` (`group_features.py`, dùng `clean_text` của TV3), cầu nối Node cho TV4 (`temporal_bridge.py`).
+  `fpg_` + `gcs_` chính thức của TV3 (`group_features.py` gọi `text_pipeline.lsh_similarity`), cầu nối Node cho
+  TV4 (`temporal_bridge.py`).
 - Cấu hình `configs/pipeline.yaml`; chi tiết và hợp đồng stage: [`docs/pipeline.md`](docs/pipeline.md).
+
+### TV1 · GĐ3 — Tái lập, lát dữ liệu tăng dần & rà soát giao thức snapshot
+
+```powershell
+python scripts/make_scale_slices.py           # data/interim/{yelpzip_nonnyc,yelpnyc,yelpzip_full}
+python scripts/audit_snapshot_protocol.py     # rà soát mọi lát + bất biến tương lai tại 6 mốc trên yelpzip
+python scripts/run_pipeline.py --dataset yelpnyc   # pipeline trên một lát bất kỳ
+```
+
+- `src/drm/repro.py`: khóa cache gồm cả cấu hình được tham chiếu và mã nguồn stage; đối chiếu seed / tần suất
+  snapshot / tỷ lệ chia giữa mọi file cấu hình; dấu vết lần chạy (`provenance` trong `run_summary.json`).
+- `src/drm/slices.py`: 4 lát lồng nhau 67k → 254k → 354k (YelpNYC) → 608k, mỗi lát là bộ interim đầy đủ.
+- `src/drm/protocol_audit.py`: mốc T_k của TV1/TV3/TV4/TV5 trùng nhau, bảng snapshot, ranh giới split, lưới
+  `mined_through`; pipeline dừng nếu timestamp có giờ trong ngày (`drm.snapshot.assert_date_only`).
+- Báo cáo: [`reports/tv1_stage3_slices.md`](reports/tv1_stage3_slices.md),
+  [`reports/tv1_stage3_protocol_audit.md`](reports/tv1_stage3_protocol_audit.md);
+  chi tiết: [`docs/tv1_giai_doan_3.md`](docs/tv1_giai_doan_3.md).
 
 ### TV2 — Định nghĩa giao dịch & khai phá tập phổ biến (nhánh `cuc`)
 
@@ -88,6 +106,20 @@ from rmd.tv2.transactions import TxConfig, build_transactions
 cfg = yaml.safe_load(open("configs/default.yaml", encoding="utf-8"))
 eda = run_degree_eda(df, cfg["eda"]["low_activity_threshold"])
 tx = build_transactions(df, TxConfig.from_dict(cfg["mining"]))
+```
+
+- **GĐ2:** `src/rmd/tv2/pairs.py` (đồng đánh giá theo cặp, B2), `src/rmd/tv2/mining.py` (tập đóng LCM / FP-Max có
+  giới hạn thời gian, RAM, số tập); `scripts/tv2_stage2_run.py`; báo cáo
+  [`reports/tv2_stage2_yelpzip.md`](reports/tv2_stage2_yelpzip.md), chi tiết
+  [`docs/tv2_group_mining.md`](docs/tv2_group_mining.md).
+- **GĐ3:** `scripts/tv2_stage3_sweep.py` (Coverage, B2 vs B3 theo lịch sử user, quét `min_support` / cửa sổ /
+  trần giao dịch, chỉ Validation) → [`reports/tv2_stage3_yelpzip.md`](reports/tv2_stage3_yelpzip.md);
+  `scripts/tv2_stage3_scale.py` (thời gian / Peak RSS của khai phá và B2 theo quy mô) →
+  [`reports/tv2_stage3_scale.md`](reports/tv2_stage3_scale.md).
+
+```powershell
+python scripts/tv2_stage3_sweep.py
+python scripts/tv2_stage3_scale.py
 ```
 
 ### TV3 — Tiền xử lý văn bản, EDA, TF-IDF, MinHash/LSH & Tinh chỉnh Validation (nhánh `lanh`)
@@ -118,6 +150,15 @@ python scripts/run_tv3_stage3.py --config configs/text_stage3.json
 
 ```powershell
 npm test
+```
+
+- **GĐ3:** `scripts/hien_stage3.py` (ablation "chỉ giữ / bỏ từng trụ cột" trên Validation và Runtime / Peak RSS
+  theo tiền tố thời gian 10% / 30% / 100%), `scripts/hien_stage3_report.py` (bảng + biểu đồ) →
+  [`reports/hien_stage3/README.md`](reports/hien_stage3/README.md).
+
+```powershell
+foreach ($f in @('0.1','0.3','1')) { python scripts/hien_stage3.py --fraction $f }
+python scripts/hien_stage3_report.py
 ```
 
 Lưu ý: mốc `--cutoff 2024-01-15` chỉ là ví dụ; mốc chia tập chính thức do TV5 chốt.
@@ -186,7 +227,9 @@ python scripts/run_tv5_b4.py --run-dir outputs/synthetic/yelpzip
 - Dữ liệu & schema: [`docs/data.md`](docs/data.md), [`docs/schema.md`](docs/schema.md)
 - Snapshot chống rò rỉ: [`docs/snapshot.md`](docs/snapshot.md)
 - Pipeline một lệnh & kiểm rò rỉ tự động (TV1 GĐ2): [`docs/pipeline.md`](docs/pipeline.md)
-- TV2: [`docs/tv2_transaction_definition.md`](docs/tv2_transaction_definition.md)
+- Tái lập, lát dữ liệu, rà soát giao thức (TV1 GĐ3): [`docs/tv1_giai_doan_3.md`](docs/tv1_giai_doan_3.md)
+- TV2: [`docs/tv2_transaction_definition.md`](docs/tv2_transaction_definition.md),
+  [`docs/tv2_group_mining.md`](docs/tv2_group_mining.md)
 - TV3: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md),
   [`docs/lanh_giai_doan_3.md`](docs/lanh_giai_doan_3.md)
 - TV4: [`docs/hien_giai_doan_1.md`](docs/hien_giai_doan_1.md),

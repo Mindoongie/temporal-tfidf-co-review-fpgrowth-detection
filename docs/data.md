@@ -30,6 +30,29 @@ báo cáo [`reports/data_quality_yelpzip.md`](../reports/data_quality_yelpzip.md
 > text đã làm sạch (mất dấu câu, stopword), cân bằng 50/50, chia sẵn train/test, có cột hồ sơ user
 > tại thời điểm crawl (`reviewCount`, `friendCount`, `fanCount`...) gây rò rỉ thông tin tương lai.
 
+## Lát dữ liệu tăng dần cho Scalability (TV1 · GĐ3)
+
+Thêm hai file từ `Yelp_Dataset.zip` (không commit):
+
+| File | Đặt vào |
+|---|---|
+| `yelpzip.csv` (YelpZip đầy đủ, 608,458 review) | `data/raw/yelpzip_full/yelpzip.csv` — **không** để chung thư mục với `yelpzip_sub.csv`: loader lấy file `.csv` đầu tiên theo tên |
+| `Yelp Metadata.xlsx` (trong `YelpNYC.zip` lồng bên trong) | `data/raw/yelpnyc/Yelp Metadata.xlsx` |
+
+```bash
+python scripts/make_scale_slices.py        # -> data/interim/{yelpzip_nonnyc,yelpnyc,yelpzip_full}/
+python scripts/run_pipeline.py --dataset yelpnyc
+```
+
+| Lát | Review | Nhà hàng | Ghi chú |
+|---|---|---|---|
+| `yelpzip` | 67,413 | 200 | bộ chính của nhóm |
+| `yelpzip_nonnyc` | 254,095 | 4,130 | YelpZip bỏ nhà hàng YelpNYC; chứa trọn bộ 67k |
+| `yelpnyc` | 354,363 | 914 | YelpNYC (ghép 914/923 nhà hàng bằng hàm của TV2) |
+| `yelpzip_full` | 608,458 | 5,044 | toàn bộ YelpZip |
+
+Chi tiết và băm `review_id` để đối chiếu giữa các máy: [`reports/tv1_stage3_slices.md`](../reports/tv1_stage3_slices.md).
+
 ## YelpChi (dự kiến ban đầu, chưa có)
 
 Bản có đủ **văn bản, user_id, product_id, review_id, ngày, nhãn filtered/recommended** là bản gốc của
