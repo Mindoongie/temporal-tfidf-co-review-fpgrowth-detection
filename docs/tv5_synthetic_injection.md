@@ -69,7 +69,9 @@ Ground truth gồm:
 - **Top-K Recovery**: tỷ lệ nhóm bơm có candidate khớp trong top-K theo `support`.
 - **Control matched**: số nhóm đối chứng bị gắn candidate (càng thấp càng tốt).
 
-Ngưỡng mặc định `τ = 0.50`, Top-K = `10, 20, 50` trong `configs/synthetic.yaml`.
+GĐ2 dùng ngưỡng tham chiếu `τ = 0,50`; GĐ3 đã chốt lại `τ = 0,25` trên Validation
+(xem [`tv5_giai_doan_3.md`](tv5_giai_doan_3.md)). Top-K = `10, 20, 50` trong
+`configs/synthetic.yaml`.
 
 `Control matched` đo **false alarm ở tầng candidate**, không phải xác suất mô hình gắn cờ
 review. Một đợt tăng review hợp lệ vẫn có thể bị FP-Growth gom thành nhóm; khi đó cần dùng
@@ -101,6 +103,7 @@ Kết quả lưu tại `outputs/synthetic/<dataset>/`:
 | `synthetic_detection.csv` | B0–B3 × mô hình trên Synthetic-only |
 | `scores_val.csv` | Điểm dự đoán từng review + cờ synthetic để error analysis |
 | `group_recovery.json` | Jaccard 1–1, Candidate Recall, Top-K, P/R thành viên, control |
+| `group_candidates.json` | Candidate FP-Growth gọn (user/product/support/mined_through) để GĐ3 quét lại τ |
 | `run_summary.json`, `report.md` | Tổng hợp và báo cáo đọc nhanh |
 | `features/` | Đặc trưng B2/B3 và phiên bản nhóm do pipeline TV1–TV4 sinh ra |
 
@@ -144,8 +147,11 @@ Thiết lập: Logistic Regression; Train 47.249 / Val 10.058 (chưa bơm) / Tes
 | B2 | 0,2826 | 0,0130 | 0,004 |
 | B3 | 0,2786 | 0,0124 | 0,009 |
 
-Phục hồi nhóm: Candidate Recall **0,375**; Member Precision/Recall trung bình
-**1,000 / 0,613**; Top-10/20/50 = **0,000 / 0,000 / 0,250**; control bị gắn candidate **2/2**.
+Phục hồi nhóm tại τ = 0,50: Candidate Recall **0,375**; Member Precision/Recall
+trung bình **trên các cặp đã ghép** = **1,000 / 0,613**; Top-10/20/50 =
+**0,000 / 0,000 / 0,250**; control bị gắn candidate **2/2**. Giai đoạn 3 bổ sung
+micro/macro trên toàn bộ ground truth và chốt lại τ; xem
+[`tv5_giai_doan_3.md`](tv5_giai_doan_3.md).
 
 Đọc kết quả:
 
@@ -165,7 +171,10 @@ Các con số trên là kết quả **chạy thử**, không phải kết quả 
 
 1. Đây là **chạy thử trên Validation**; chưa phải kết quả Test cuối.
 2. Ground truth synthetic chỉ đo khả năng phát hiện **nhóm bơm**, không thay thế nhãn proxy Yelp.
-3. Giai đoạn 3 sẽ dùng Validation để chốt `τ`, Top-K và ngưỡng mô hình; Giai đoạn 4 dùng
-   **seed/kịch bản tách biệt** cho Synthetic Test cuối.
-4. Khi TV2/TV3/TV4 bàn giao module chính thức, chỉ cần giữ nguyên hợp đồng stage của
+3. Giai đoạn 3 đã dùng Validation để chốt `τ = 0,25` và đánh giá lại phục hồi nhóm
+   (xem [`tv5_giai_doan_3.md`](tv5_giai_doan_3.md)); Giai đoạn 4 dùng
+   **seed/kịch bản tách biệt** cho Synthetic Test cuối và không dò lại ngưỡng trên Test.
+4. B4 tùy chọn đã thử Isolation Forest / LOF `novelty=True` trên Validation: IF cải
+   thiện rõ phát hiện synthetic nhưng vẫn ưu tiên control; xem cùng tài liệu GĐ3.
+5. Khi TV2/TV3/TV4 bàn giao module chính thức, chỉ cần giữ nguyên hợp đồng stage của
    [`docs/pipeline.md`](pipeline.md); script này sẽ tự dùng module mới.

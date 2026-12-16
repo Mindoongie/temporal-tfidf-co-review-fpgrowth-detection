@@ -142,7 +142,9 @@ def find_best_threshold(
     p = precisions[:-1]
     r = recalls[:-1]
     denom = p + r
-    f1s = np.where(denom > 0, 2.0 * p * r / denom, 0.0)
+    # np.where vẫn tính cả hai nhánh, nên chặn cảnh báo chia 0 tại đây.
+    with np.errstate(invalid="ignore", divide="ignore"):
+        f1s = np.where(denom > 0, 2.0 * p * r / denom, 0.0)
 
     if len(f1s) == 0:
         return 0.5, 0.0, 0.0, 0.0

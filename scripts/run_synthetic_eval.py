@@ -308,6 +308,21 @@ def run(args) -> dict:
     # 6) Phục hồi nhóm ------------------------------------------------------
     _print_title("6/6 ĐÁNH GIÁ PHỤC HỒI NHÓM BẰNG JACCARD 1–1")
     candidates = candidate_groups_from_versions(versions)
+    # Lưu tập candidate gọn (không kèm review) để GĐ3 quét lại τ mà không phải
+    # tính đặc trưng/khai phá nhóm lần nữa.
+    _write_json(out_dir / "group_candidates.json", {
+        "tau_run": tau,
+        "candidates": [
+            {
+                "group_id": str(c["group_id"]),
+                "user_ids": sorted(map(str, c["user_ids"])),
+                "product_ids": sorted(map(str, c["product_ids"])),
+                "support": int(c.get("support", 0)),
+                "mined_through": str(pd.Timestamp(c["mined_through"]).date()) + "T00:00:00Z",
+            }
+            for c in candidates
+        ],
+    })
     gt_groups = injected.groups[injected.groups["method"].isin(["synthetic_attack", "synthetic_promotion"])]
     control_groups = injected.groups[injected.groups["method"] == "synthetic_control"]
     recovery = match_groups(gt_groups, injected.group_members, candidates, tau=tau)

@@ -33,7 +33,25 @@ injection:
   duplicate_text_prob: 0.25
 
 evaluation:
-  # Ngưỡng Jaccard thành viên để coi một candidate là khớp ground truth.
-  tau: 0.50
+  # Ngưỡng Jaccard thành viên đã chốt trên Validation ở GĐ3
+  # (scripts/run_tv5_stage3.py; xem docs/tv5_giai_doan_3.md).
+  tau: 0.25
+  # Lưới ngưỡng quét để chọn τ; ghép 1–1 tại từng ngưỡng.
+  tau_grid: [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]
+  # Tiêu chí chốt τ: tối đa micro-F1 thành viên, với ràng buộc Candidate Recall tối thiểu.
+  tau_selection:
+    metric: micro_member_f1
+    min_candidate_recall: 0.50
   # Top-K candidate group theo support để đo Top-K Recovery.
   top_k: [10, 20, 50]
+
+# B4 (tùy chọn) — dò bất thường không nhãn trên đặc trưng B2/B3.
+# Dùng với: python scripts/run_tv5_b4.py
+b4:
+  methods: [isolation_forest, lof]
+  feature_prefixes: [pair_, fpg_, gcs_, tmp_]
+  isolation_forest:
+    n_estimators: 300
+    max_samples: 4096
+  lof:
+    n_neighbors: 30

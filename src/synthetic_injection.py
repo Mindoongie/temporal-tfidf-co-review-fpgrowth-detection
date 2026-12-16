@@ -510,6 +510,30 @@ def _gt_member_sets(groups: pd.DataFrame, members: pd.DataFrame) -> dict[str, se
     return out
 
 
+def _empty_match_result(tau: float, n_gt: int, n_candidates: int) -> dict[str, Any]:
+    """Kết quả rỗng nhưng giữ đủ khóa để báo cáo/tổng hợp ổn định."""
+    return {
+        "tau": float(tau),
+        "n_gt": n_gt,
+        "n_candidates": n_candidates,
+        "n_matched": 0,
+        "n_gt_unmatched": n_gt,
+        "n_candidates_unused": n_candidates,
+        "candidate_recall": 0.0,
+        "candidate_precision": 0.0,
+        "mean_member_precision": 0.0,
+        "mean_member_recall": 0.0,
+        "micro_member_precision": 0.0,
+        "micro_member_recall": 0.0,
+        "micro_member_f1": 0.0,
+        "macro_member_precision_all": 0.0,
+        "macro_member_recall_all": 0.0,
+        "macro_member_f1_all": 0.0,
+        "mean_jaccard": 0.0,
+        "matches": [],
+    }
+
+
 def match_groups(
     gt_groups: pd.DataFrame,
     gt_members: pd.DataFrame,
@@ -520,56 +544,178 @@ def match_groups(
 
     Dùng ``linear_sum_assignment`` để mỗi nhóm ground truth/candidate chỉ được ghép
     tối đa một lần, tránh đếm trùng khi một cụm lớn khớp với nhiều nhóm bơm.
+
+    Các chỉ số trả về tách biệt ba tầng:
+
+    * **Candidate-level**: ``candidate_recall`` (trên toàn bộ ground truth) và
+      ``candidate_precision`` (trên toàn bộ candidate FP-Growth).
+    * **Member-level micro**: gộp tất cả cặp đã ghép — phù hợp khi so sánh các
+      ngưỡng τ vì không bị vài nhóm nhỏ chi phối.
+    * **Member-level macro**: trung bình trên **mọi** ground-truth group; nhóm
+      không ghép được bị tính precision/recall = 0. Chỉ số ``mean_member_*``
+      cũ chỉ lấy trung bình trên các cặp đã ghép, được giữ để tương thích.
     """
     gt_sets = _gt_member_sets(gt_groups, gt_members)
     gt_ids = [gid for gid in gt_groups["group_id"].astype(str) if gt_sets.get(gid)]
-    cand_sets = [set(c["user_ids"]) for c in candidates]
+    cand_sets = [set(map(str, c["user_ids"])) for c in candidates]
     if not gt_ids or not candidates:
-        return {
-            "tau": float(tau),
-            "n_gt": len(gt_ids),
-            "n_candidates": len(candidates),
-            "n_matched": 0,
-            "candidate_recall": 0.0,
-            "candidate_precision": 0.0,
-            "mean_member_precision": 0.0,
-            "mean_member_recall": 0.0,
-            "matches": [],
-        }
+        return _empty_match_result(tau, len(gt_ids), len(candidates))
 
     score = np.zeros((len(gt_ids), len(cand_sets)), dtype=np.float64)
     for i, gid in enumerate(gt_ids):
         for j, cs in enumerate(cand_sets):
             score[i, j] = _jaccard(gt_sets[gid], cs)
 
-    rows, cols = linear_sum_assignment(-score)
+    feasible = score >= tau
+    if not feasible.any():
+        return _empty_match_result(tau, len(gt_ids), len(candidates))
+
+    # Thêm cột "dummy" cho các ground-truth không có candidate đạt τ. Cộng một
+    # hằng số lớn vào cạnh hợp lệ để Hungarian ưu tiên **số cặp ghép được** trước,
+    # sau đó mới tối đa tổng Jaccard. Nếu không, một cặp Jaccard thấp có thể
+    # "chiếm" candidate và làm mất một cặp Jaccard cao ở hàng khác.
+    n_cols = len(cand_sets) + len(gt_ids)
+    augmented = np.full((len(gt_ids), n_cols), -1e9, dtype=np.float64)
+    augmented[:, :len(cand_sets)] = np.where(feasible, score + 2.0, -1e9)
+    augmented[:, len(cand_sets):] = 0.0
+    rows, cols = linear_sum_assignment(-augmented)
     matches: list[dict] = []
+    match_by_gt: dict[int, dict] = {}
     for i, j in zip(rows, cols):
+        if j >= len(cand_sets):
+            continue  # cột dummy: ground-truth này không ghép được candidate nào
         jac = float(score[i, j])
         if jac < tau:
             continue
         gs, cs = gt_sets[gt_ids[i]], cand_sets[j]
         tp = len(gs & cs)
-        matches.append({
+        precision = float(tp / len(cs)) if cs else 0.0
+        recall = float(tp / len(gs)) if gs else 0.0
+        match = {
             "gt_group_id": gt_ids[i],
-            "candidate_group_id": candidates[j]["group_id"],
+            "candidate_group_id": str(candidates[j]["group_id"]),
             "jaccard": jac,
-            "member_precision": float(tp / len(cs)) if cs else 0.0,
-            "member_recall": float(tp / len(gs)) if gs else 0.0,
+            "member_tp": int(tp),
+            "gt_size": int(len(gs)),
+            "candidate_size": int(len(cs)),
+            "member_precision": precision,
+            "member_recall": recall,
+            "member_f1": float(2 * precision * recall / (precision + recall))
+            if precision + recall > 0 else 0.0,
             "candidate_support": int(candidates[j].get("support", 0)),
             "candidate_mined_through": str(pd.Timestamp(candidates[j]["mined_through"]).date()),
-        })
+        }
+        matches.append(match)
+        match_by_gt[i] = match
+
+    n_gt = len(gt_ids)
+    n_candidates = len(candidates)
+    gt_size_total = sum(len(gt_sets[gid]) for gid in gt_ids)
+    matched_candidate_size = sum(m["candidate_size"] for m in matches)
+    tp_total = sum(m["member_tp"] for m in matches)
+    micro_p = float(tp_total / matched_candidate_size) if matched_candidate_size else 0.0
+    micro_r = float(tp_total / gt_size_total) if gt_size_total else 0.0
+
+    macro_p = [match_by_gt[i]["member_precision"] if i in match_by_gt else 0.0
+               for i in range(n_gt)]
+    macro_r = [match_by_gt[i]["member_recall"] if i in match_by_gt else 0.0
+               for i in range(n_gt)]
+    macro_f1 = [match_by_gt[i]["member_f1"] if i in match_by_gt else 0.0
+                for i in range(n_gt)]
 
     return {
         "tau": float(tau),
-        "n_gt": len(gt_ids),
-        "n_candidates": len(candidates),
+        "n_gt": n_gt,
+        "n_candidates": n_candidates,
         "n_matched": len(matches),
-        "candidate_recall": len(matches) / float(len(gt_ids)),
-        "candidate_precision": len(matches) / float(len(candidates)),
-        "mean_member_precision": float(np.mean([m["member_precision"] for m in matches])) if matches else 0.0,
-        "mean_member_recall": float(np.mean([m["member_recall"] for m in matches])) if matches else 0.0,
+        "n_gt_unmatched": n_gt - len(matches),
+        "n_candidates_unused": n_candidates - len(matches),
+        "candidate_recall": len(matches) / float(n_gt),
+        "candidate_precision": len(matches) / float(n_candidates),
+        "mean_member_precision": float(np.mean([m["member_precision"] for m in matches]))
+        if matches else 0.0,
+        "mean_member_recall": float(np.mean([m["member_recall"] for m in matches]))
+        if matches else 0.0,
+        "micro_member_precision": micro_p,
+        "micro_member_recall": micro_r,
+        "micro_member_f1": float(2 * micro_p * micro_r / (micro_p + micro_r))
+        if micro_p + micro_r > 0 else 0.0,
+        "macro_member_precision_all": float(np.mean(macro_p)) if macro_p else 0.0,
+        "macro_member_recall_all": float(np.mean(macro_r)) if macro_r else 0.0,
+        "macro_member_f1_all": float(np.mean(macro_f1)) if macro_f1 else 0.0,
+        "mean_jaccard": float(np.mean([m["jaccard"] for m in matches])) if matches else 0.0,
         "matches": matches,
+    }
+
+
+def group_recovery_curve(
+    gt_groups: pd.DataFrame,
+    gt_members: pd.DataFrame,
+    candidates: list[dict],
+    taus: Iterable[float],
+    control_groups: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """Quét ngưỡng τ và trả về bảng Candidate Recall, member P/R/F1, control.
+
+    Mỗi dòng là một ngưỡng; việc ghép vẫn là 1–1 tại từng ngưỡng nên không có
+    hiện tượng một candidate được tính cho nhiều ground-truth group.
+    """
+    rows: list[dict] = []
+    for tau in sorted({float(t) for t in taus}):
+        if not 0.0 <= tau <= 1.0:
+            raise ValueError(f"τ phải trong [0, 1], nhận được {tau!r}")
+        rec = match_groups(gt_groups, gt_members, candidates, tau=tau)
+        row = {k: v for k, v in rec.items() if k != "matches"}
+        if control_groups is not None:
+            ctrl = match_groups(control_groups, gt_members, candidates, tau=tau)
+            row["control_matched"] = ctrl["n_matched"]
+            row["control_n"] = ctrl["n_gt"]
+            row["control_rate"] = ctrl["candidate_recall"]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def select_tau(
+    curve: pd.DataFrame,
+    min_candidate_recall: float = 0.5,
+    metric: str = "micro_member_f1",
+) -> dict[str, Any]:
+    """Chốt τ trên Validation theo một tiêu chí đã định trước.
+
+    Quy tắc: trong các ngưỡng đạt ``candidate_recall >= min_candidate_recall``,
+    chọn ngưỡng có ``metric`` cao nhất; hòa thì ưu tiên Candidate Recall cao hơn,
+    sau đó ưu tiên τ **lớn hơn** (chặt hơn, tránh chọn ngưỡng lỏng không cần thiết).
+    Nếu không ngưỡng nào đạt ràng buộc, fallback về toàn bộ lưới và ghi rõ
+    ``feasible=False``.
+    """
+    if curve.empty:
+        raise ValueError("curve rỗng, không thể chọn τ.")
+    if metric not in curve.columns:
+        raise ValueError(f"metric không có trong curve: {metric!r}")
+    if min_candidate_recall < 0 or min_candidate_recall > 1:
+        raise ValueError("min_candidate_recall phải trong [0, 1].")
+
+    work = curve.copy()
+    work["_metric"] = pd.to_numeric(work[metric], errors="coerce").fillna(0.0)
+    work["_recall"] = pd.to_numeric(work["candidate_recall"], errors="coerce").fillna(0.0)
+    work["_tau"] = pd.to_numeric(work["tau"], errors="coerce").fillna(0.0)
+    feasible = work[work["_recall"] >= float(min_candidate_recall)]
+    pool = feasible if not feasible.empty else work
+    best = pool.sort_values(
+        ["_metric", "_recall", "_tau"],
+        ascending=[False, False, False],
+        kind="mergesort",
+    ).iloc[0]
+
+    return {
+        "tau": float(best["tau"]),
+        "metric": metric,
+        "metric_value": float(best["_metric"]),
+        "min_candidate_recall": float(min_candidate_recall),
+        "feasible": bool(not feasible.empty),
+        "candidate_recall": float(best["_recall"]),
+        "n_candidates": int(best.get("n_candidates", 0)),
+        "n_gt": int(best.get("n_gt", 0)),
     }
 
 
@@ -588,6 +734,44 @@ def top_k_recovery(
     ranked = sorted(
         candidates,
         key=lambda c: (int(c.get("support", 0)), len(c["user_ids"])),
+        reverse=True,
+    )
+    out = {}
+    for k in k_values:
+        top = ranked[: int(k)]
+        found = 0
+        for gid in gt_ids:
+            if any(_jaccard(gt_sets[gid], set(c["user_ids"])) >= tau for c in top):
+                found += 1
+        out[f"top_{k}"] = found / float(len(gt_ids))
+    return out
+
+
+def top_k_recovery_by_score(
+    gt_groups: pd.DataFrame,
+    gt_members: pd.DataFrame,
+    candidates: list[dict],
+    candidate_scores: dict[str, float],
+    k_values: Iterable[int] = (10, 20, 50),
+    tau: float = 0.5,
+) -> dict[str, float]:
+    """Top-K Recovery khi xếp hạng candidate theo điểm nghi ngờ của mô hình.
+
+    ``candidate_scores`` ánh xạ ``group_id -> score`` (ví dụ max xác suất B3 của
+    các review thuộc nhóm sau mốc khai phá). Hàm chỉ dùng để đánh giá xếp hạng,
+    không thay đổi tập candidate hay ngưỡng ghép 1–1.
+    """
+    gt_sets = _gt_member_sets(gt_groups, gt_members)
+    gt_ids = [gid for gid in gt_groups["group_id"].astype(str) if gt_sets.get(gid)]
+    if not gt_ids or not candidates:
+        return {f"top_{k}": 0.0 for k in k_values}
+    ranked = sorted(
+        candidates,
+        key=lambda c: (
+            float(candidate_scores.get(str(c["group_id"]), 0.0)),
+            int(c.get("support", 0)),
+            len(c["user_ids"]),
+        ),
         reverse=True,
     )
     out = {}
