@@ -33,7 +33,7 @@ stages:
     max_rss_mb: 4096
     max_itemsets: 200000
     tx_config: configs/default.yaml   # lấy mục `mining` (định nghĩa giao dịch của TV2)
-  group_features:              # fpg_ + gcs_ (GCS tham chiếu, dùng clean_text của TV3)
+  group_features:              # fpg_ (TV2) + gcs_ chính thức (TV3: text_pipeline.lsh_similarity.compute_official_gcs_features)
     enabled: true
   temporal:                    # TV4 — node src/group-temporal.mjs
     enabled: true
