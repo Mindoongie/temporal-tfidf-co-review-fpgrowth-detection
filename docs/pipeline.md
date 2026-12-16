@@ -11,10 +11,16 @@ Kết quả nằm ở `outputs/pipeline/<dataset>/`:
 | File | Nội dung |
 |---|---|
 | `comparison_val.csv` | B0, B1, B2, B3 × LogisticRegression / LightGBM trên **Validation** |
-| `run_summary.json` | kích thước split, số phiên bản nhóm, độ phủ nhóm, thời gian từng bước, kết quả kiểm rò rỉ |
+| `run_summary.json` | kích thước split, số phiên bản nhóm, độ phủ nhóm, thời gian từng bước, kết quả kiểm rò rỉ, đồng nhất cấu hình, `provenance` (commit git, phiên bản thư viện, băm cấu hình, cấu hình thực chạy) |
 | `features/features_<stage>.parquet` | bảng đặc trưng từng stage (khóa `review_id`) |
 | `features/groups*.parquet` | phiên bản nhóm theo schema dài của TV1 |
 | `cache/<mã>/` | cache theo dấu vân tay dữ liệu + cấu hình (xóa hoặc `--no-cache` để tính lại) |
+
+Từ GĐ3, mã cache gồm cả nội dung file cấu hình được tham chiếu (mục `mining` của `configs/default.yaml`,
+`configs/temporal-stage2.json`) và mã nguồn các stage (`drm.repro.STAGE_SOURCES`): sửa code hay tham số của TV2/
+TV3/TV4 thì lần chạy sau tự tính lại. Trước đây chỉ mục `stages` của `pipeline.yaml` vào khóa, nên máy đã có cache
+sẽ dùng nhầm bảng `gcs_*` cũ sau khi GCS chính thức của TV3 được ghép. Pipeline cũng dừng nếu timestamp có giờ
+trong ngày (`drm.snapshot.assert_date_only`, xem `docs/tv1_giai_doan_3.md`).
 
 Tập **Test không bị chấm** trong pipeline này (chỉ mở ở GĐ4).
 

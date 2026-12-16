@@ -51,6 +51,20 @@ class Snapshot:
                 f"batch={len(self.batch)})")
 
 
+def assert_date_only(timestamps: pd.Series) -> None:
+    """Giao thức theo lô giả định timestamp chỉ có NGÀY (Yelp). Các module biểu diễn mốc T_k khác nhau
+    (TV1/TV3: Chủ nhật 00:00; TV5: Chủ nhật 23:59:59; TV4: Chủ nhật 23:59:59.999 UTC): với dữ liệu chỉ có ngày thì
+    tương đương, còn có giờ trong ngày thì một review Chủ nhật buổi chiều bị xếp vào hai lô khác nhau."""
+    ts = pd.to_datetime(timestamps)
+    if ts.dt.tz is not None:
+        ts = ts.dt.tz_localize(None)
+    n = int((ts != ts.dt.normalize()).sum())
+    if n:
+        raise LeakageError(
+            f"{n:,} timestamp có giờ trong ngày: giao thức snapshot hiện tại chỉ đúng cho dữ liệu chỉ có ngày "
+            "(xem docs/tv1_giai_doan_3.md). Chuẩn hóa về ngày trước khi chạy hoặc thống nhất lại mốc T_k.")
+
+
 def snapshot_id_of(cutoff: pd.Timestamp) -> str:
     return pd.Timestamp(cutoff).strftime("%Y-%m-%d")
 

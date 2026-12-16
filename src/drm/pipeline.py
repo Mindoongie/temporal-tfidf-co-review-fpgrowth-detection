@@ -21,10 +21,12 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from .config import PROJECT_ROOT, resolve
+from .config import PROJECT_ROOT, resolve, set_seed
 from .io import read_table, write_table
 from .leakcheck import check_feature_table, check_future_invariance, check_group_versions
+from .repro import config_consistency, feature_inputs, provenance
 from .schema import REVIEWS, assert_valid
+from .snapshot import assert_date_only
 
 # Code của TV5 import theo dạng `src.xxx`, code của TV2/TV3 theo dạng `rmd`, `text_pipeline`
 for _p in (str(PROJECT_ROOT), str(PROJECT_ROOT / "src")):
@@ -51,6 +53,7 @@ def load_reviews(cfg: dict) -> pd.DataFrame:
         write_table(load_raw(raw, d["dataset"]), ds_dir, "reviews")
     df = read_table(ds_dir, "reviews")
     assert_valid(df, REVIEWS)
+    assert_date_only(df["timestamp"])
     return df.sort_values(["timestamp", "review_id"], kind="mergesort").reset_index(drop=True)
 
 
@@ -100,7 +103,9 @@ def compute_features(reviews: pd.DataFrame, cfg: dict, out_dir: Path) -> tuple[d
     nolabel = reviews.drop(columns=[c for c in LABELS if c in reviews.columns])
     pairs, groups, temporal = _stage_fns(cfg)
     st = cfg["stages"]
-    key = _fingerprint(nolabel, {"stages": st, "freq": cfg["snapshot_freq"]})
+    # Khóa cache gồm cả cấu hình được tham chiếu (mining TV2, thời gian TV4) và mã nguồn stage:
+    # sửa một trong các thứ đó thì tính lại, không dùng nhầm bảng cũ.
+    key = _fingerprint(nolabel, {"stages": st, "freq": cfg["snapshot_freq"], "inputs": feature_inputs(cfg)})
     cache_dir = out_dir / "cache" / key
     tables, timing = {}, {}
     versions: list = []
@@ -191,7 +196,12 @@ def run(cfg: dict) -> dict:
     from src.models.baseline import predict_baseline, train_baseline
     from src.temporal_split import temporal_train_val_test_split, verify_no_leakage
 
-    np.random.seed(cfg["seed"])
+    set_seed(cfg["seed"])
+    consistency = config_consistency(cfg)
+    for name, c in consistency.items():
+        if not c["consistent"]:
+            vals = ", ".join(f"{v['file']}:{v['key']}={v['value']}" for v in c["values"])
+            log(f"  CẢNH BÁO cấu hình không đồng nhất `{name}`: {vals}")
     out_dir = resolve(cfg["output_dir"]) / cfg["data"]["dataset"]
     out_dir.mkdir(parents=True, exist_ok=True)
     t_all = time.time()
@@ -273,7 +283,10 @@ def run(cfg: dict) -> dict:
     summary = {"data": cfg["data"], "n_reviews": len(reviews), "split": split_info,
                "n_group_versions": len(versions), "group_coverage_reviews": coverage,
                "timing_sec": {**timing, "total": round(time.time() - t_all, 2)},
-               "leakcheck": leak, "results_val": {k: {m: v.get(m) for m in cols} for k, v in results.items()}}
+               "leakcheck": leak, "results_val": {k: {m: v.get(m) for m in cols} for k, v in results.items()},
+               "config_consistency": {k: v["consistent"] for k, v in consistency.items()},
+               "provenance": provenance(cfg, _fingerprint(reviews.drop(columns=[c for c in LABELS
+                                                                                if c in reviews.columns]), {}))}
     (out_dir / "run_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False, default=str),
                                               encoding="utf-8")
     log(f"xong trong {summary['timing_sec']['total']}s -> {out_dir}")
