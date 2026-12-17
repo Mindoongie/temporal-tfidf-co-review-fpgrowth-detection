@@ -116,19 +116,24 @@ def weekly_sizes(slice_path: Path, cfg_path: str) -> np.ndarray:
     return np.searchsorted(ts, cut.values, side="right").astype(float)
 
 
+def slice_name(path: Path) -> str:
+    return path.parent.name if path.stem == "reviews" else path.stem
+
+
 def run_step(cfg_path: str, step: str, slice_path: Path, out_dir: Path, timeout: int, force: bool,
              max_rss_mb: float) -> dict:
-    out_json = out_dir / f"{slice_path.stem}__{step}.json"
+    out_json = out_dir / f"{slice_name(slice_path)}__{step}.json"
     if out_json.exists() and not force and out_json.stat().st_mtime >= slice_path.stat().st_mtime:
         res = json.loads(out_json.read_text(encoding="utf-8"))
-        log(f"    {step}: dùng kết quả đã đo ({res['status']}, {res.get('seconds', '')}s)")
-        return res
+        if res['status'] == 'ok':
+            log(f"    {step}: dùng kết quả đã đo ({res['status']}, {res.get('seconds', '')}s)")
+            return res
     import psutil
     cmd = [sys.executable, str(Path(__file__).resolve()), "--pipeline", cfg_path, "--_step", step,
            "--_slice", str(slice_path), "--_out", str(out_json)]
     out_json.unlink(missing_ok=True)
     Path(str(out_json) + ".progress").unlink(missing_ok=True)
-    err_path = out_dir / f"{slice_path.stem}__{step}.log"
+    err_path = out_dir / f"{slice_name(slice_path)}__{step}.log"
     t, peak, killed = time.perf_counter(), 0.0, None
     with open(err_path, "w", encoding="utf-8") as ferr:
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=ferr)
@@ -290,7 +295,7 @@ def describe(p: Path, freq: str) -> dict:
     r = pd.read_parquet(p, columns=COLS)
     ts = pd.to_datetime(r["timestamp"])
     uc = r["user_id"].value_counts()
-    return {"slice": p.stem.removeprefix("slice_"), "rev_per_user": float(uc.mean()),
+    return {"slice": slice_name(p).removeprefix("slice_"), "rev_per_user": float(uc.mean()),
             "pct_rev_users_ge3": float(uc[uc >= 3].sum() / len(r)),
             "rev_per_product": float(len(r) / r["product_id"].nunique()),
             "n_reviews": len(r), "n_users": r["user_id"].nunique(),
@@ -322,7 +327,7 @@ def write_report(path: Path, res: pd.DataFrame, info: dict, timeout: int) -> Non
           f"- Cấu hình khai phá mặc định: **{info['config']}**, giao dịch `{info['tx']['transaction_mode']}`, tập "
           f"`{info['groups']['itemsets']}`, mốc `{info['freq']}`, giới hạn mỗi mốc {info['groups']['time_budget_s']}s / "
           f"{info['groups']['max_rss_mb']} MB / {info['groups']['max_itemsets']:,} tập đóng.",
-          f"- Mỗi bước chạy trong một tiến trình con riêng, giới hạn {timeout}s và trần RAM {info['max_rss_mb']:.0f} MB "
+          f"- Mỗi bước chạy trong một tiến trình con riêng, giới hạn {timeout}s (riêng weekly {info['weekly_timeout']}s) và trần RAM {info['max_rss_mb']:.0f} MB "
           f"(80% RAM còn trống lúc bắt đầu, trên tổng {info['ram_total_gb']:.1f} GB của máy; {info['cpus']} CPU). Peak "
           "RSS là đỉnh bộ nhớ của tiến trình con đó (gồm cả đọc lát cắt). Các bước chạy tuần tự.",
           "- Không nạp nhãn, không tính metric: đây chỉ là đo tài nguyên.", "",
@@ -430,7 +435,7 @@ def main():
     ap.add_argument("--inputs", nargs="*", help="dùng các lát parquet có sẵn thay vì tự cắt")
     ap.add_argument("--steps", nargs="+", default=list(STEPS), choices=STEPS)
     ap.add_argument("--timeout", type=int, default=1800, help="giới hạn thời gian mỗi bước (giây)")
-    ap.add_argument("--weekly-timeout", type=int, default=1200,
+    ap.add_argument("--weekly-timeout", type=int, default=7200,
                     help="giới hạn cho bước weekly; quá thì ước lượng tổng thời gian từ tiến độ")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--order", choices=("datasets", "connected", "random"), default="datasets")
@@ -470,7 +475,7 @@ def main():
     log(f"2/3 đo từng bước (mỗi bước một tiến trình con, trần RAM {max_rss:.0f} MB)")
     rows, given_up = [], {}
     for p, d in zip(paths, desc):
-        log(f"  {p.stem}: {d['n_reviews']:,} review, {d['n_products']:,} sản phẩm")
+        log(f"  {slice_name(p)}: {d['n_reviews']:,} review, {d['n_products']:,} sản phẩm")
         for step in a.steps:
             if step in given_up:
                 res = {"step": step, "status": "skipped", "error": f"đã {given_up[step]} ở lát nhỏ hơn"}
@@ -491,7 +496,7 @@ def main():
 
     log("3/3 báo cáo")
     c = {k: base_tx(cfg)[k] for k in TX_KEYS}
-    info = {"source": source, "seed": a.seed, "order": a.order if not a.inputs else "input", "config": label(c), "tx": base_tx(cfg), "groups": cfg["stages"]["groups"],
+    info = {"weekly_timeout": a.weekly_timeout, "source": source, "seed": a.seed, "order": a.order if not a.inputs else "input", "config": label(c), "tx": base_tx(cfg), "groups": cfg["stages"]["groups"],
             "freq": cfg["snapshot_freq"], "max_rss_mb": max_rss, "ram_total_gb": vm.total / 2 ** 30,
             "cpus": psutil.cpu_count()}
     nj = out_dir / "nyc_products.json"

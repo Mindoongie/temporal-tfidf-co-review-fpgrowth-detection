@@ -54,10 +54,19 @@ def measure(name, n, results):
         print(name, results[-1], flush=True)
 
 
-def run(fraction):
+def run(fraction, dataset='yelpzip'):
     cfg = yaml.safe_load((ROOT/'configs/pipeline.yaml').read_text(encoding='utf8'))
     tv5 = yaml.safe_load((ROOT/cfg['model']['params_from']).read_text(encoding='utf8'))
-    split = pd.read_csv(ROOT/'outputs/hien_real/split_assignments.csv')
+    path = ROOT/'data/interim'/dataset/'reviews.parquet'
+    large_profile = dataset != 'yelpzip'
+    if large_profile:
+        from src.temporal_split import temporal_train_val_test_split
+        dates = pd.read_parquet(path, columns=['review_id', 'timestamp'])
+        tr, va, _, _ = temporal_train_val_test_split(
+            dates, **cfg['split'], snapshot_freq=cfg['snapshot_freq'])
+        split = pd.concat([tr.assign(split='train'), va.assign(split='val')])
+    else:
+        split = pd.read_csv(ROOT/'outputs/hien_real/split_assignments.csv')
     dev = split[split.split.isin(['train','val'])].sort_values(['timestamp','review_id'])
     limit = dev.iloc[max(0,int(len(dev)*fraction)-1)].snapshot_cutoff
     dev = dev[dev.snapshot_cutoff <= limit]
@@ -65,7 +74,7 @@ def run(fraction):
     n = len(ids)
     costs = []
     with measure('read', n, costs):
-        raw = pd.read_parquet(ROOT/'data/interim/yelpzip/reviews.parquet', filters=[('timestamp','<=',pd.Timestamp(dev.timestamp.max()))])
+        raw = pd.read_parquet(path, filters=[('timestamp','<=',pd.Timestamp(dev.timestamp.max()))])
         assert set(raw.review_id) == ids and raw.review_id.is_unique
         raw = raw.sort_values(['timestamp','review_id']).reset_index(drop=True)
     data = raw.drop(columns=['label','label_raw'])
@@ -100,21 +109,24 @@ def run(fraction):
     del raw, data, ext, versions, group, temporal, pair
     blocks = {'pair':'pair_', 'group':'fpg_', 'text':'gcs_', 'time':'tmp_'}
     cases = {'B3':list(blocks)}
-    if full:
+    if full and not large_profile:
         cases.update({'B1':[]})
         for key in blocks:
             cases['only_'+key] = [key]
             cases['without_'+key] = [k for k in blocks if k!=key]
     scores = []
+    baseline_predictions = {}
     for name, keys in cases.items():
         cols = [c for k in keys for c in extra if c.startswith(blocks[k])]
         X = pd.concat([base,extra[cols]],axis=1)
         with measure('train_'+name,n,costs):
             model = train_baseline(X.iloc[:len(train)],train.label.to_numpy(dtype=int),
                 model_type='lightgbm',model_params={**tv5['model']['lightgbm'],'n_jobs':4})
-        if full:
+        if full and not large_profile:
             y = val.label.to_numpy(dtype=int)
             pred = predict_baseline(model,X.iloc[len(train):])
+            if name in ('B1','B3') or name.startswith('only_'):
+                baseline_predictions[name] = pred
             scores.append(dict(model=name,columns=X.shape[1],train=len(train),validation=len(val),
                                AP=average_precision_score(y,pred),AUC=roc_auc_score(y,pred),
                                F1_at_05=f1_score(y,pred >= .5),
@@ -122,15 +134,28 @@ def run(fraction):
             pd.DataFrame(scores).to_csv(ROOT/'outputs/gd3_partial.csv',index=False)
         del X, model
     OUT.mkdir(parents=True,exist_ok=True)
-    pd.DataFrame(costs).to_csv(OUT/f'profile_{fraction}.csv',index=False)
-    if full:
+    profile = f'profile_{dataset}_{fraction}.csv' if large_profile else f'profile_{fraction}.csv'
+    pd.DataFrame(costs).to_csv(OUT/profile,index=False)
+    if full and not large_profile:
         pd.DataFrame(scores).to_csv(OUT/'ablation.csv',index=False)
+        # Fixed weight chosen before scoring. Keep this candidate distinct from B3.
+        blend = (baseline_predictions['B1'] + baseline_predictions['B3']) / 2
+        # Each single-block model includes the same B1 features. Give each block one vote.
+        block_blend = np.mean([baseline_predictions['only_' + key] for key in blocks], axis=0)
+        candidates = {'B1_B3_equal_weight': blend, 'four_block_equal_weight': block_blend}
+        pd.DataFrame([dict(candidate=name, AP=average_precision_score(y, probabilities),
+                           AUC=roc_auc_score(y, probabilities), validation=len(y))
+                      for name, probabilities in candidates.items()]).to_csv(
+            OUT/'blend_validation.csv', index=False)
 
 
 if __name__=='__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--fraction',type=float,choices=[.1,.3,1.],default=1.)
-    run(p.parse_args().fraction)
+    p.add_argument('--dataset', choices=['yelpzip', 'yelpzip_nonnyc', 'yelpnyc', 'yelpzip_full'],
+                   default='yelpzip')
+    args = p.parse_args()
+    run(args.fraction, args.dataset)
 
 
 

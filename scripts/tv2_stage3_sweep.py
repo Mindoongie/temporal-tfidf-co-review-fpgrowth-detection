@@ -241,7 +241,7 @@ def write_report(path: Path, ds: str, info: dict, sweep: pd.DataFrame, seg: pd.D
     g = info["groups_cfg"]
     md = [f"# TV2 · GĐ3 — Coverage nhóm FP-Growth, B2 vs B3 theo lịch sử user, quét tham số giao dịch — {ds}", "",
           f"- Dữ liệu dùng: {info['n_obs']:,} review có timestamp <= cuối Validation ({info['val_end'][:10]}). "
-          f"Train {info['n_train']:,} review, Validation {info['n_val']:,} review. **Test không được đọc.**",
+          f"Train {info['n_train']:,} review, Validation {info['n_val']:,} review. **Không dùng Test để huấn luyện hoặc chấm điểm.** GCS dùng hàm `compute_official_gcs_features` của TV3.",
           f"- Giao dịch `{info['tx']['transaction_mode']}`, xử lý giao dịch quá hot `{info['tx']['hot_strategy']}`. "
           f"Cấu hình mặc định **{info['default_label']}** (`min_support` giao dịch chung, cửa sổ `w` ngày, trần `tx` "
           "user mỗi giao dịch; ∞ = không trần). Quét từng tham số một, hai tham số còn lại giữ mặc định. "
@@ -617,7 +617,11 @@ def main():
         vmt = (out / "group_versions.json").stat().st_mtime
         tpath = out / "timing.json"
         timing = json.loads(tpath.read_text(encoding="utf-8")) if tpath.exists() else {}
-        gf_path = out / "group_features.parquet"
+        # The version timestamp alone does not invalidate pre-TV3 GCS tables.
+        gcs_signature = hashlib.sha256(b"".join((PROJECT_ROOT / path).read_bytes() for path in (
+            "src/drm/stages/group_features.py", "src/text_pipeline/lsh_similarity.py",
+            "src/text_pipeline/preprocess.py"))).hexdigest()[:16]
+        gf_path = out / f"group_features_{gcs_signature}.parquet"
         if gf_path.exists() and gf_path.stat().st_mtime >= vmt and "group_features" in timing:
             gf = pd.read_parquet(gf_path)
         else:
