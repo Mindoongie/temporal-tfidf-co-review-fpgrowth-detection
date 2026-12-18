@@ -30,26 +30,24 @@ báo cáo [`reports/data_quality_yelpzip.md`](../reports/data_quality_yelpzip.md
 > text đã làm sạch (mất dấu câu, stopword), cân bằng 50/50, chia sẵn train/test, có cột hồ sơ user
 > tại thời điểm crawl (`reviewCount`, `friendCount`, `fanCount`...) gây rò rỉ thông tin tương lai.
 
-## Lát dữ liệu tăng dần cho Scalability (TV1 · GĐ3)
+## Bộ YelpNYC cho Scalability (TV1 · GĐ3)
 
-Thêm hai file từ `Yelp_Dataset.zip` (không commit):
-
-| File | Đặt vào |
-|---|---|
-| `yelpzip.csv` (YelpZip đầy đủ, 608,458 review) | `data/raw/yelpzip_full/yelpzip.csv` — **không** để chung thư mục với `yelpzip_sub.csv`: loader lấy file `.csv` đầu tiên theo tên |
-| `Yelp Metadata.xlsx` (trong `YelpNYC.zip` lồng bên trong) | `data/raw/yelpnyc/Yelp Metadata.xlsx` |
+Nhóm chốt **hai bộ**: `yelpzip` (67k, bộ chính, mọi kết quả mô hình) và `yelpnyc` (chỉ để đo quy mô và kiểm tra giao
+thức), đúng lát cắt "từ YelpChi lên YelpNYC" của `chốt.md`. Không dùng thêm bộ nào khác.
 
 ```bash
-python scripts/make_scale_slices.py        # -> data/interim/{yelpzip_nonnyc,yelpnyc,yelpzip_full}/
+python scripts/make_scale_slices.py --zip "đường/dẫn/Yelp-Dataset.zip"   # -> data/interim/yelpnyc/
 python scripts/run_pipeline.py --dataset yelpnyc
 ```
 
-| Lát | Review | Nhà hàng | Ghi chú |
+Script đọc YelpZip đầy đủ (`yelpzip.csv`, 608,458 review) để lọc nhà hàng NYC. File này chỉ được giải nén vào thư mục
+tạm rồi xóa ngay, không giữ trong `data/`. Riêng `Yelp Metadata.xlsx` của YelpNYC (~10 MB, nằm trong `YelpNYC.zip`
+lồng bên trong) được giữ ở `data/raw/yelpnyc/`.
+
+| Bộ | Review | Nhà hàng | Ghi chú |
 |---|---|---|---|
-| `yelpzip` | 67,413 | 200 | bộ chính của nhóm |
-| `yelpzip_nonnyc` | 254,095 | 4,130 | YelpZip bỏ nhà hàng YelpNYC; chứa trọn bộ 67k |
-| `yelpnyc` | 354,363 | 914 | YelpNYC (ghép 914/923 nhà hàng bằng hàm của TV2) |
-| `yelpzip_full` | 608,458 | 5,044 | toàn bộ YelpZip |
+| `yelpzip` | 67,413 | 200 | bộ chính của nhóm (cỡ YelpChi) |
+| `yelpnyc` | 354,363 | 914 | nhà hàng YelpNYC trong YelpZip (ghép 914/923 bằng hàm của TV2); không giao với bộ 67k |
 
 Chi tiết và băm `review_id` để đối chiếu giữa các máy: [`reports/tv1_stage3_slices.md`](../reports/tv1_stage3_slices.md).
 

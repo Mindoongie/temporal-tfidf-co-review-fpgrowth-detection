@@ -17,18 +17,14 @@ Vị trí được đối chiếu: `configs/pipeline.yaml`, `configs/default.yam
 | Lát | Review | Chỉ có ngày | Bảng snapshot | Mốc T_k TV1 = TV3 = TV4 = TV5 | Split giữa hai lô | mined_through trên lưới |
 |---|---|---|---|---|---|---|
 | `yelpzip` | 67,413 | OK | OK (478 mốc) | OK (lệch 0) | OK | OK (404 phiên bản) |
-| `yelpzip_nonnyc` | 254,095 | OK | OK (498 mốc) | OK (lệch 0) | OK | chưa chạy khai phá |
 | `yelpnyc` | 354,363 | OK | OK (515 mốc) | OK (lệch 0) | OK | chưa chạy khai phá |
-| `yelpzip_full` | 608,458 | OK | OK (516 mốc) | OK (lệch 0) | OK | chưa chạy khai phá |
 
 Ranh giới Train/Val/Test (TV5, `align_boundary`) trên từng lát:
 
 | Lát | Train | Val | Test | Hết Train | Đầu Val | Hết Val | Đầu Test |
 |---|---|---|---|---|---|---|---|
 | `yelpzip` | 47,249 (70.1%) | 10,058 (14.9%) | 10,106 (15.0%) | 2013-10-06 | 2013-10-07 | 2014-06-01 | 2014-06-02 |
-| `yelpzip_nonnyc` | 177,242 (69.8%) | 39,149 (15.4%) | 37,704 (14.8%) | 2014-01-12 | 2014-01-13 | 2014-07-27 | 2014-07-28 |
 | `yelpnyc` | 247,270 (69.8%) | 54,786 (15.5%) | 52,307 (14.8%) | 2013-12-29 | 2013-12-30 | 2014-07-20 | 2014-07-21 |
-| `yelpzip_full` | 425,216 (69.9%) | 91,543 (15.0%) | 91,699 (15.1%) | 2014-01-05 | 2014-01-06 | 2014-07-20 | 2014-07-21 |
 
 ## 3. Bất biến tương lai tại nhiều mốc
 
@@ -55,7 +51,7 @@ Lát `yelpzip`. Pipeline mặc định chỉ kiểm 2 mốc (hết Train, hết 
 | temporal | 2013-11-03 | 48,293 | 16 |
 | temporal | 2014-06-15 | 57,944 | 16 |
 
-Kết quả: **không stage nào đổi đặc trưng khi bỏ dữ liệu tương lai** (18 phép kiểm, 626s; cấu trúc bảng và 404 phiên bản nhóm cũng đạt).
+Kết quả: **không stage nào đổi đặc trưng khi bỏ dữ liệu tương lai** (18 phép kiểm, 760s; cấu trúc bảng và 404 phiên bản nhóm cũng đạt).
 
 ## 4. Rủi ro: dữ liệu có giờ trong ngày
 

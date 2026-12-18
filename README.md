@@ -77,14 +77,15 @@ python scripts/run_pipeline.py --source interim --dataset yelpzip # chỉ địn
 ### TV1 · GĐ3 — Tái lập, lát dữ liệu tăng dần & rà soát giao thức snapshot
 
 ```powershell
-python scripts/make_scale_slices.py           # data/interim/{yelpzip_nonnyc,yelpnyc,yelpzip_full}
-python scripts/audit_snapshot_protocol.py     # rà soát mọi lát + bất biến tương lai tại 6 mốc trên yelpzip
+python scripts/make_scale_slices.py --zip "đường/dẫn/Yelp-Dataset.zip"   # data/interim/yelpnyc
+python scripts/audit_snapshot_protocol.py     # rà soát yelpzip + yelpnyc, bất biến tương lai tại 6 mốc trên yelpzip
 python scripts/run_pipeline.py --dataset yelpnyc   # pipeline trên một lát bất kỳ
 ```
 
 - `src/drm/repro.py`: khóa cache gồm cả cấu hình được tham chiếu và mã nguồn stage; đối chiếu seed / tần suất
   snapshot / tỷ lệ chia giữa mọi file cấu hình; dấu vết lần chạy (`provenance` trong `run_summary.json`).
-- `src/drm/slices.py`: 4 lát lồng nhau 67k → 254k → 354k (YelpNYC) → 608k, mỗi lát là bộ interim đầy đủ.
+- `src/drm/slices.py`: dữ liệu chốt hai bộ, 67k (`yelpzip`, mọi kết quả mô hình) → YelpNYC 354k (`yelpnyc`, chỉ đo
+  quy mô), bộ interim đầy đủ; YelpZip đầy đủ chỉ giải nén tạm để lọc NYC rồi xóa.
 - `src/drm/protocol_audit.py`: mốc T_k của TV1/TV3/TV4/TV5 trùng nhau, bảng snapshot, ranh giới split, lưới
   `mined_through`; pipeline dừng nếu timestamp có giờ trong ngày (`drm.snapshot.assert_date_only`).
 - Báo cáo: [`reports/tv1_stage3_slices.md`](reports/tv1_stage3_slices.md),
