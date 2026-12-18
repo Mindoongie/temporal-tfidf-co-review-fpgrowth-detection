@@ -1,0 +1,45 @@
+{
+  "stage": "stage4_frozen_test_error_analysis",
+  "owner": "TV3 (lanh)",
+  "dataset": "yelpzip",
+  "input_path": "data/interim/yelpzip/reviews.parquet",
+  "output_dir": "reports/yelpzip_text_stage4",
+  "random_state": 42,
+  "split": {
+    "train_ratio": 0.70,
+    "val_ratio": 0.15,
+    "test_ratio": 0.15,
+    "snapshot_freq": "W",
+    "align_boundary": true
+  },
+  "frozen_text_spec": {
+    "name": "word_1_2_20k_plus_surface_C0.25",
+    "text_source": "clean",
+    "analyzer": "word",
+    "ngram_range": [1, 2],
+    "min_df": 5,
+    "max_df": 0.95,
+    "max_features": 20000,
+    "sublinear_tf": true,
+    "use_stopwords": false,
+    "include_surface_features": true,
+    "C": 0.25
+  },
+  "frozen_lsh": {
+    "shingle_type": "word",
+    "shingle_size": 3,
+    "min_shingles": 3,
+    "num_perm": 128,
+    "num_bands": 32,
+    "jaccard_threshold": 0.5,
+    "max_bucket_size": 200
+  },
+  "b1_recent_window_days": 7,
+  "k_values": [100, 500, 1000],
+  "error_analysis": {
+    "very_short_word_cutoff": 15,
+    "short_word_cutoff": 25,
+    "high_sim_cosine": 0.35,
+    "cases_per_category": 5
+  }
+}

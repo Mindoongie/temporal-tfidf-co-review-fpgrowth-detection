@@ -1,0 +1,13 @@
+error_type,category,description,count,share_within_error_type,share_of_test,mean_prob,median_words,mean_max_cos_diff_user
+FN,fn_no_copy_unique_wording,Review bị lọc nhưng KHÔNG copy từ ngữ (không trùng LSH & max_cos khác user < 0.35),480,0.8905,0.0475,0.4725,68.0,0.1786
+FN,fn_very_short_lt15,"Review bị lọc có câu quá ngắn (< 15 từ sạch, thiếu ngữ cảnh n-gram)",33,0.0612,0.0033,0.4547,6.0,0.2858
+FN,fn_short_lt25,Review bị lọc ngắn (< 25 từ sạch),69,0.128,0.0068,0.4841,15.0,0.3207
+FN,fn_long_organic_ge100,"Review bị lọc viết dài tự nhiên (>= 100 từ sạch, giống văn phong thật)",175,0.3247,0.0173,0.4414,151.0,0.1954
+FN,fn_negation_balanced,Review bị lọc có chứa từ phủ định (ngụy trang giọng khách quan/cân bằng),333,0.6178,0.033,0.4569,95.0,0.2107
+FN,fn_high_sim_or_lsh_missed,Review bị lọc có tương đồng cao (trùng LSH hoặc max_cos khác user >= 0.35) nhưng vẫn bị sót,59,0.1095,0.0058,0.426,34.0,0.834
+FP,fp_template_or_high_sim,Review hợp lệ dùng mẫu câu phổ biến / tương đồng cao (trùng LSH hoặc max_cos >= 0.35 hoặc >= 2 cụm khen mẫu),282,0.1148,0.0279,0.7338,29.0,0.401
+FP,fp_high_sim_same_prod,Review hợp lệ có độ tương đồng nội dung cao với review khác cùng sản phẩm (max_cos >= 0.35),162,0.066,0.016,0.76,17.0,0.5608
+FP,fp_generic_praise_ge2,"Review hợp lệ dùng nhiều mẫu câu khen quen thuộc (>= 2 mẫu như 'love this place', 'highly recommend')",122,0.0497,0.0121,0.7025,52.5,0.1959
+FP,fp_very_short_lt15,Review hợp lệ quá ngắn (< 15 từ sạch),251,0.1022,0.0248,0.7632,8.0,0.3114
+FP,fp_short_or_exclamatory,Review hợp lệ ngắn (< 25 từ) hoặc cảm thán mạnh (>= 3 dấu '!' hoặc chữ hoa >= 15%),909,0.3701,0.0899,0.7347,20.0,0.2357
+FP,fp_cold_start_singleton,Review hợp lệ thuộc tài khoản chỉ có 1 review tại mốc chấm (cold-start),1941,0.7903,0.1921,0.7308,47.0,0.1936

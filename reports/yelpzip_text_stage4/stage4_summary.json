@@ -1,0 +1,283 @@
+{
+  "stage": "stage4_frozen_test_error_analysis",
+  "owner": "TV3 (lanh)",
+  "dataset": "yelpzip",
+  "git_head": "6198643",
+  "random_state": 42,
+  "split": {
+    "train_size": 47249,
+    "val_size": 10058,
+    "test_size": 10106,
+    "test_filtered_count": 1676,
+    "test_filtered_rate": 0.1658,
+    "train_end": "2013-10-06",
+    "val_start": "2013-10-07",
+    "val_end": "2014-06-01",
+    "test_start": "2014-06-02",
+    "test_end": "2015-01-10"
+  },
+  "frozen_text_spec": {
+    "name": "word_1_2_20k_plus_surface_C0.25",
+    "text_source": "clean",
+    "analyzer": "word",
+    "ngram_range": [
+      1,
+      2
+    ],
+    "min_df": 5,
+    "max_df": 0.95,
+    "max_features": 20000,
+    "sublinear_tf": true,
+    "use_stopwords": false,
+    "include_surface_features": true,
+    "C": 0.25
+  },
+  "frozen_lsh": {
+    "shingle_type": "word",
+    "shingle_size": 3,
+    "min_shingles": 3,
+    "num_perm": 128,
+    "num_bands": 32,
+    "jaccard_threshold": 0.5,
+    "max_bucket_size": 200
+  },
+  "test_lsh_causal_summary": {
+    "corpus_total_reviews": 67413,
+    "corpus_lsh_candidates": 1003,
+    "corpus_lsh_rescored_pairs": 714,
+    "lsh_runtime_sec": {
+      "shingle": 21.9102,
+      "minhash": 4.0613,
+      "lsh_bucketing": 2.1376,
+      "exact_rescore": 7.5038,
+      "total": 35.613
+    },
+    "causal_pairs_involving_test": 564,
+    "test_reviews_with_any_lsh_dup": 207,
+    "test_reviews_with_diff_user_lsh_dup": 181,
+    "test_reviews_high_cos_ge035": 597
+  },
+  "models": {
+    "text_only": {
+      "model_label": "TextOnly_word_1_2_20k_plus_surface_C0.25",
+      "frozen_threshold_from_val": 0.544854,
+      "test_metrics": {
+        "auc_roc": 0.6902,
+        "average_precision": 0.2988,
+        "threshold_used": 0.5449,
+        "f1_binary": 0.3626,
+        "precision_binary": 0.2652,
+        "recall_binary": 0.5734,
+        "precision@100": 0.43,
+        "recall@100": 0.0257,
+        "precision@500": 0.384,
+        "recall@500": 0.1146,
+        "precision@1000": 0.376,
+        "recall@1000": 0.2243
+      },
+      "confusion_counts": {
+        "TP": 961,
+        "FN": 715,
+        "FP": 2663,
+        "TN": 5767
+      },
+      "taxonomy": [
+        {
+          "error_type": "FN",
+          "category": "fn_no_copy_unique_wording",
+          "count": 618,
+          "share_within_error_type": 0.8643,
+          "median_words": 71.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_very_short_lt15",
+          "count": 32,
+          "share_within_error_type": 0.0448,
+          "median_words": 8.5
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_short_lt25",
+          "count": 89,
+          "share_within_error_type": 0.1245,
+          "median_words": 17.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_long_organic_ge100",
+          "count": 220,
+          "share_within_error_type": 0.3077,
+          "median_words": 150.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_negation_balanced",
+          "count": 447,
+          "share_within_error_type": 0.6252,
+          "median_words": 92.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_high_sim_or_lsh_missed",
+          "count": 97,
+          "share_within_error_type": 0.1357,
+          "median_words": 34.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_template_or_high_sim",
+          "count": 293,
+          "share_within_error_type": 0.11,
+          "median_words": 25.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_high_sim_same_prod",
+          "count": 174,
+          "share_within_error_type": 0.0653,
+          "median_words": 14.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_generic_praise_ge2",
+          "count": 120,
+          "share_within_error_type": 0.0451,
+          "median_words": 44.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_very_short_lt15",
+          "count": 300,
+          "share_within_error_type": 0.1127,
+          "median_words": 9.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_short_or_exclamatory",
+          "count": 1060,
+          "share_within_error_type": 0.398,
+          "median_words": 20.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_cold_start_singleton",
+          "count": 1487,
+          "share_within_error_type": 0.5584,
+          "median_words": 38.0
+        }
+      ]
+    },
+    "b1_text": {
+      "model_label": "B1+word_1_2_20k_plus_surface_C0.25",
+      "frozen_threshold_from_val": 0.614329,
+      "test_metrics": {
+        "auc_roc": 0.7765,
+        "average_precision": 0.4162,
+        "threshold_used": 0.6143,
+        "f1_binary": 0.4316,
+        "precision_binary": 0.3164,
+        "recall_binary": 0.6784,
+        "precision@100": 0.62,
+        "recall@100": 0.037,
+        "precision@500": 0.58,
+        "recall@500": 0.173,
+        "precision@1000": 0.504,
+        "recall@1000": 0.3007
+      },
+      "confusion_counts": {
+        "TP": 1137,
+        "FN": 539,
+        "FP": 2456,
+        "TN": 5974
+      },
+      "taxonomy": [
+        {
+          "error_type": "FN",
+          "category": "fn_no_copy_unique_wording",
+          "count": 480,
+          "share_within_error_type": 0.8905,
+          "median_words": 68.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_very_short_lt15",
+          "count": 33,
+          "share_within_error_type": 0.0612,
+          "median_words": 6.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_short_lt25",
+          "count": 69,
+          "share_within_error_type": 0.128,
+          "median_words": 15.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_long_organic_ge100",
+          "count": 175,
+          "share_within_error_type": 0.3247,
+          "median_words": 151.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_negation_balanced",
+          "count": 333,
+          "share_within_error_type": 0.6178,
+          "median_words": 95.0
+        },
+        {
+          "error_type": "FN",
+          "category": "fn_high_sim_or_lsh_missed",
+          "count": 59,
+          "share_within_error_type": 0.1095,
+          "median_words": 34.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_template_or_high_sim",
+          "count": 282,
+          "share_within_error_type": 0.1148,
+          "median_words": 29.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_high_sim_same_prod",
+          "count": 162,
+          "share_within_error_type": 0.066,
+          "median_words": 17.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_generic_praise_ge2",
+          "count": 122,
+          "share_within_error_type": 0.0497,
+          "median_words": 52.5
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_very_short_lt15",
+          "count": 251,
+          "share_within_error_type": 0.1022,
+          "median_words": 8.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_short_or_exclamatory",
+          "count": 909,
+          "share_within_error_type": 0.3701,
+          "median_words": 20.0
+        },
+        {
+          "error_type": "FP",
+          "category": "fp_cold_start_singleton",
+          "count": 1941,
+          "share_within_error_type": 0.7903,
+          "median_words": 47.0
+        }
+      ]
+    }
+  },
+  "total_runtime_sec": 159.41
+}

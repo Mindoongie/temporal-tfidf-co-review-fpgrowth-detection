@@ -123,22 +123,24 @@ python scripts/tv2_stage3_sweep.py
 python scripts/tv2_stage3_scale.py
 ```
 
-### TV3 — Tiền xử lý văn bản, EDA, TF-IDF, MinHash/LSH & Tinh chỉnh Validation (nhánh `lanh`)
+### TV3 — Tiền xử lý văn bản, EDA, TF-IDF, MinHash/LSH, Tinh chỉnh Validation & Error Analysis (nhánh `lanh`)
 
 - **GĐ1:** `src/text_pipeline/preprocess.py` (UTC, song song `text_raw`/`text_clean`, giữ từ phủ định),
   `eda.py` (Train-only), `tfidf_features.py` (TF-IDF/n-gram fit Train-only).
   Cấu hình: `configs/text_stage1.json`; báo cáo: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md).
-- **GĐ2–GĐ3:** `src/text_pipeline/lsh_similarity.py` (MinHash + Banded LSH + rescore chính xác Jaccard/Cosine & GCS nhân quả),
+- **GĐ2–GĐ3:** `src/text_pipeline/lsh_similarity.py` (MinHash + Banded LSH + rescore chính xác Jaccard/Cosine & GCS nhân quả đã nối vào `src/drm/stages/group_features.py`),
   `lsh_audit.py` (kiểm định LSH vs Exact All-Pairs: Recall, Candidate FP, S-curve, Scaling),
   `text_tuning.py` (tinh chỉnh n-gram/biểu diễn văn bản trên Validation, giữ nguyên Test).
   Cấu hình: `configs/text_stage3.json`; kết quả: `reports/yelpzip_text_stage3/`; báo cáo: [`docs/lanh_giai_doan_3.md`](docs/lanh_giai_doan_3.md).
+- **GĐ4:** `src/text_pipeline/error_analysis.py` (Error Analysis phần nội dung nhân quả trên tập Test cuối với ngưỡng khóa từ Validation, hỗ trợ cắm trực tiếp file dự đoán Test B3 của TV1),
+  `scripts/run_tv3_stage4.py`, `scripts/tv3_stage4_figures.py`.
+  Cấu hình: `configs/text_stage4.json`; kết quả & 3 biểu đồ: `reports/yelpzip_text_stage4/`; báo cáo cuối: [`docs/lanh_giai_doan_4.md`](docs/lanh_giai_doan_4.md).
 
 ```bash
-python -m pytest tests/test_text_stage1.py tests/test_text_stage3.py -v
-python -m src.text_pipeline.cli --input tests/fixtures/reviews_text.jsonl \
-  --config configs/text_stage1.json --train-cutoff 2024-01-10 \
-  --val-cutoff 2024-01-20 --out outputs/demo_text_stage1
+python -m pytest tests/test_text_stage1.py tests/test_text_stage3.py tests/test_text_stage4.py -v
 python scripts/run_tv3_stage3.py --config configs/text_stage3.json
+python scripts/run_tv3_stage4.py --config configs/text_stage4.json
+python scripts/tv3_stage4_figures.py
 ```
 
 ### TV4 — Thời gian, hành vi nhóm & GTW/GD/GETF (nhánh `hien`)
@@ -232,7 +234,8 @@ python scripts/run_tv5_b4.py --run-dir outputs/synthetic/yelpzip
 - TV2: [`docs/tv2_transaction_definition.md`](docs/tv2_transaction_definition.md),
   [`docs/tv2_group_mining.md`](docs/tv2_group_mining.md)
 - TV3: [`docs/lanh_giai_doan_1.md`](docs/lanh_giai_doan_1.md),
-  [`docs/lanh_giai_doan_3.md`](docs/lanh_giai_doan_3.md)
+  [`docs/lanh_giai_doan_3.md`](docs/lanh_giai_doan_3.md),
+  [`docs/lanh_giai_doan_4.md`](docs/lanh_giai_doan_4.md)
 - TV4: [`docs/hien_giai_doan_1.md`](docs/hien_giai_doan_1.md),
   [`docs/hien_giai_doan_2.md`](docs/hien_giai_doan_2.md)
 - TV5: [`docs/tv5_benchmark_protocol.md`](docs/tv5_benchmark_protocol.md),

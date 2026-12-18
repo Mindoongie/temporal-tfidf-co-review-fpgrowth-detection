@@ -39,6 +39,15 @@ from .text_tuning import (
     fit_transform_text_spec,
     prepare_dual_corpus_for_tuning,
 )
+from .error_analysis import (
+    build_error_analysis_frame,
+    compute_causal_same_product_max_cosine,
+    compute_causal_test_lsh_signals,
+    compute_slice_metrics_by_text_properties,
+    count_generic_template_hits,
+    extract_error_case_studies,
+    summarize_error_taxonomy,
+)
 
 __all__ = [
     "LshConfig",
@@ -52,15 +61,21 @@ __all__ = [
     "audit_lsh_configs",
     "benchmark_lsh_vs_exact_scaling",
     "build_dual_text_corpus",
+    "build_error_analysis_frame",
     "build_shingle_sets",
     "clean_text",
+    "compute_causal_same_product_max_cosine",
+    "compute_causal_test_lsh_signals",
     "compute_exact_all_pairs_jaccard",
     "compute_minhash_signatures",
     "compute_official_gcs_features",
+    "compute_slice_metrics_by_text_properties",
+    "count_generic_template_hits",
     "default_stage3_text_specs",
     "evaluate_b1_integration_grid",
     "evaluate_text_representation_grid",
     "exact_jaccard",
+    "extract_error_case_studies",
     "extract_shingles",
     "extract_surface_features",
     "find_near_duplicate_pairs_lsh",
@@ -74,4 +89,5 @@ __all__ = [
     "save_dataframe",
     "save_eda_outputs",
     "select_audit_sample",
+    "summarize_error_taxonomy",
 ]

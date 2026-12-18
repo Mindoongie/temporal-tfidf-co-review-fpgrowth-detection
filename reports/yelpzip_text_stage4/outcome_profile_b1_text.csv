@@ -1,0 +1,5 @@
+outcome,count,share_of_test,mean_prob,median_words,mean_words,pct_very_short_lt15,pct_short_lt25,pct_has_negation,mean_exclamations,mean_uppercase_ratio,mean_max_cos_same_prod_diff_user,pct_high_sim_cos_ge035,pct_lsh_near_dup,pct_generic_template_ge2,pct_extreme_rating_1_5
+TP,1137,0.1125,0.7831,38.0,61.3,0.1961,0.3509,0.4582,0.911,0.0426,0.2732,0.1865,0.0572,0.029,0.6517
+FN,539,0.0533,0.4674,63.0,90.2,0.0612,0.128,0.6178,0.891,0.0379,0.2503,0.1039,0.0816,0.0427,0.3989
+FP,2456,0.243,0.7271,43.0,66.2,0.1022,0.2561,0.5024,1.045,0.0385,0.2045,0.066,0.0134,0.0497,0.6511
+TN,5974,0.5911,0.3104,87.0,117.6,0.0196,0.0728,0.6865,1.162,0.0364,0.1878,0.028,0.0109,0.0633,0.3838

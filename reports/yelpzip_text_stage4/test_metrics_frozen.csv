@@ -1,0 +1,5 @@
+model,split,threshold_used,auc_roc,average_precision,f1_at_threshold,precision_at_threshold,recall_at_threshold,precision@100,precision@500,precision@1000
+TextOnly_word_1_2_20k_plus_surface_C0.25,val_frozen_ref,0.5449,0.7071,0.2682,0.3417,0.2393,0.5974,0.46,0.368,0.325
+TextOnly_word_1_2_20k_plus_surface_C0.25,test_final_single_shot,0.5449,0.6902,0.2988,0.3626,0.2652,0.5734,0.43,0.384,0.376
+B1+word_1_2_20k_plus_surface_C0.25,val_frozen_ref,0.6143,0.7644,0.3152,0.3901,0.2771,0.6589,0.5,0.424,0.361
+B1+word_1_2_20k_plus_surface_C0.25,test_final_single_shot,0.6143,0.7765,0.4162,0.4316,0.3164,0.6784,0.62,0.58,0.504
