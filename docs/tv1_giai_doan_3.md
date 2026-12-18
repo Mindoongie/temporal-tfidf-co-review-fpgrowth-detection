@@ -3,10 +3,22 @@
 Việc của TV1 trong GĐ3 (theo `chốt.md`):
 
 1. Chuẩn hóa file cấu hình và seed để tái lập.
-2. Tạo các lát dữ liệu tăng dần kích thước để TV4 đo Scalability.
+2. Tạo các lát dữ liệu tăng dần kích thước (từ cỡ YelpChi lên YelpNYC ~359k) để TV4 đo Scalability.
 3. Rà soát lại giao thức cập nhật snapshot trên từng lát.
 
 Toàn bộ thực hiện trên **Validation**; không phép kiểm nào đọc nhãn Test hay chấm Test.
+
+**Dữ liệu đã chốt: hai bộ.** Bộ chính 67k (`yelpzip`, cắt từ YelpZip đúng cỡ YelpChi) và `yelpnyc` (354,363 review).
+Mọi kết quả mô hình lấy từ bộ 67k; `yelpnyc` chỉ phục vụ đo quy mô và kiểm tra giao thức, không dùng để báo cáo AUC/AP.
+
+| Phần | Dữ liệu |
+|---|---|
+| Kiểm chứng tái lập (mục 1), kết quả B0–B3 (mục 4) | `yelpzip` (67,413 review) |
+| Bất biến tương lai tại 6 mốc (mục 3) | `yelpzip` |
+| Lát tăng dần quy mô (mục 2), các phép kiểm cấu trúc snapshot (mục 3) | `yelpzip` và `yelpnyc` |
+
+Không có file dữ liệu nào trong `data/` được commit. Mỗi máy tự tạo từ `Yelp-Dataset.zip` theo [`docs/data.md`](data.md), rồi
+đối chiếu `review_id SHA` trong [`reports/tv1_stage3_slices.md`](../reports/tv1_stage3_slices.md).
 
 ## 1. Tái lập
 
@@ -53,33 +65,34 @@ Chạy pipeline đầy đủ hai lần trên `yelpzip`:
 Hai lần chạy ở hai tiến trình khác nhau, với `PYTHONHASHSEED` ngẫu nhiên mặc định. Mọi chỉ số Validation của
 B0–B3 × LR/LightGBM **trùng tuyệt đối** (chênh lệch lớn nhất 0.0, không tính thời gian huấn luyện).
 
-## 2. Lát dữ liệu tăng dần
+## 2. Lát dữ liệu tăng dần: 67k → YelpNYC
 
-`python scripts/make_scale_slices.py` tạo các lát dưới đây (cách đặt file nguồn: `docs/data.md`).
+`chốt.md` yêu cầu lát cắt "từ YelpChi lên YelpNYC ~359k". Bộ 67k đã đóng vai YelpChi (được cắt đúng cỡ YelpChi), nên
+TV1 chỉ cần thêm `yelpnyc`: `python scripts/make_scale_slices.py --zip <Yelp-Dataset.zip>`.
 
-| Lát | Review | User | Nhà hàng | Tỷ lệ bị lọc |
-|---|---|---|---|---|
-| `yelpzip` | 67,413 | 32,845 | 200 | 15.29% |
-| `yelpzip_nonnyc` | 254,095 | 115,502 | 4,130 | 17.34% |
-| `yelpnyc` | 354,363 | 158,982 | 914 | 10.27% |
-| `yelpzip_full` | 608,458 | 260,239 | 5,044 | 13.22% |
+| Bộ | Review | User | Nhà hàng | Tỷ lệ bị lọc | Mốc tuần |
+|---|---|---|---|---|---|
+| `yelpzip` | 67,413 | 32,845 | 200 | 15.29% | 478 |
+| `yelpnyc` | 354,363 | 158,982 | 914 | 10.27% | 515 |
 
-Đặc điểm của các lát:
+Đặc điểm của bộ `yelpnyc`:
 
-- **Dữ liệu đầy đủ:** mỗi lát là bộ interim có nhãn, văn bản và `review_id` gốc, nên chạy được cả pipeline
-  (`run_pipeline.py --dataset <lát>`), không chỉ đo tài nguyên.
-- **Lồng nhau:** `yelpzip` ⊂ `yelpzip_nonnyc` ⊂ `yelpzip_full` và `yelpnyc` ⊂ `yelpzip_full`.
-- **Lấy trọn theo nhà hàng:** mỗi lát lấy toàn bộ review của các nhà hàng được chọn, nên mật độ đồng đánh giá là
-  mật độ thật của bộ đó.
-- **Khớp với TV2:** nhận diện YelpNYC bằng hàm ghép dấu vân tay của TV2 (`scripts/tv2_stage3_scale.py::nyc_products`),
-  nên số liệu trùng với `reports/tv2_stage3_scale.md`.
+- **Dữ liệu đầy đủ:** bộ interim có nhãn, văn bản và cùng kiểu `review_id` với bộ 67k, nên chạy được cả pipeline
+  (`run_pipeline.py --dataset yelpnyc`), không chỉ đo tài nguyên.
+- **Lấy trọn theo nhà hàng:** toàn bộ review của 914/923 nhà hàng YelpNYC trong YelpZip, nhận diện bằng hàm ghép dấu
+  vân tay của TV2 (`scripts/tv2_stage3_scale.py::nyc_products`). Mật độ đồng đánh giá là mật độ thật, và số liệu trùng
+  với dòng `yelpnyc` của `reports/tv2_stage3_scale.md`. Bản YelpNYC gốc có 359,052 review; 9 nhà hàng không ghép
+  được nằm trong phần chênh.
+- **Không giao nhau với bộ 67k** (0 review chung): bộ 67k được cắt từ phần YelpZip không dính YelpNYC.
+- **Không giữ YelpZip đầy đủ trên máy:** để lọc NYC phải đọc YelpZip đầy đủ (608k), nhưng `--zip` chỉ giải nén file đó
+  vào thư mục tạm và xóa ngay sau khi tạo xong. Trong `data/` chỉ còn `yelpzip` và `yelpnyc`.
 
 Chi tiết và băm `review_id` để đối chiếu giữa các máy: [`reports/tv1_stage3_slices.md`](../reports/tv1_stage3_slices.md).
 
-**Gợi ý cho TV4:** phép đo hiện tại chạy trên tiền tố thời gian 10% / 30% / 100% của bộ 67k. Có thể truyền thẳng các
-lát này vào, hoặc vào `tv2_stage3_scale.py --inputs`. TV2 đã đo được rằng khai phá theo mốc tuần chạy quá 1200s
-từ lát 254k trở lên (ước lượng ≈ 0.9 giờ cho 608k). Vì vậy đo cả pipeline trên lát lớn cần nới giới hạn thời gian,
-hoặc đặt `mining_freq: M` (đánh đổi đã ghi trong `docs/pipeline.md`).
+**Gợi ý cho TV4:** phép đo hiện tại chạy trên tiền tố thời gian 10% / 30% / 100% của bộ 67k; có thể thêm điểm
+`yelpnyc` (truyền thẳng bộ này, hoặc qua `tv2_stage3_scale.py --inputs`). TV2 đã đo được rằng khai phá theo mốc tuần
+trên YelpNYC vượt giới hạn 1200s (ước lượng ≈ 0.5 giờ). Vì vậy đo cả pipeline trên `yelpnyc` cần nới giới hạn thời
+gian, hoặc đặt `mining_freq: M` (đánh đổi đã ghi trong `docs/pipeline.md`).
 
 ## 3. Rà soát giao thức snapshot
 
@@ -89,17 +102,17 @@ hoặc đặt `mining_freq: M` (đánh đổi đã ghi trong `docs/pipeline.md`)
 
 | Phép kiểm | Nội dung | Kết quả |
 |---|---|---|
-| Chỉ có ngày | Không timestamp nào có giờ trong ngày | Đạt cả 4 lát |
-| Bảng snapshot | `snapshots.parquet` khớp bảng tính lại; mốc là Chủ nhật, tăng ngặt; mỗi review thuộc đúng một lô | Đạt cả 4 lát (478 / 498 / 515 / 516 mốc) |
-| Mốc T_k thống nhất | T_k của từng review theo TV1 (`make_cutoffs`), TV3 (`lsh_similarity`), TV5 (`assign_snapshot_cutoff`), TV4 (công thức `stage2Weekly` của `group-temporal.mjs`) | Lệch 0 review trên cả 4 lát (tổng 1,284,329 review) |
-| Split giữa hai lô | Ranh giới Train/Val và Val/Test của TV5 nằm giữa hai lô khác nhau; `verify_no_leakage` | Đạt cả 4 lát |
+| Chỉ có ngày | Không timestamp nào có giờ trong ngày | Đạt cả 2 bộ |
+| Bảng snapshot | `snapshots.parquet` khớp bảng tính lại; mốc là Chủ nhật, tăng ngặt; mỗi review thuộc đúng một lô | Đạt cả 2 bộ (478 / 515 mốc) |
+| Mốc T_k thống nhất | T_k của từng review theo TV1 (`make_cutoffs`), TV3 (`lsh_similarity`), TV5 (`assign_snapshot_cutoff`), TV4 (công thức `stage2Weekly` của `group-temporal.mjs`) | Lệch 0 review trên cả 2 bộ (tổng 421,776 review) |
+| Split giữa hai lô | Ranh giới Train/Val và Val/Test của TV5 nằm giữa hai lô khác nhau; `verify_no_leakage` | Đạt cả 2 bộ |
 | Lưới `mined_through` | Mọi phiên bản nhóm khai phá đúng tại một mốc snapshot | Đạt (404 phiên bản, `yelpzip`) |
-| Bất biến tương lai nhiều mốc | Chạy lại pairs / group (+GCS chính thức TV3) / temporal trên dữ liệu cắt cụt tại 6 mốc trải đều theo số review (2010-04-18 → 2014-06-15), ngoài 2 mốc split mà pipeline vẫn kiểm | Đạt 18/18 (`yelpzip`, 626s) |
+| Bất biến tương lai nhiều mốc | Chạy lại pairs / group (+GCS chính thức TV3) / temporal trên dữ liệu cắt cụt tại 6 mốc trải đều theo số review (2010-04-18 → 2014-06-15), ngoài 2 mốc split mà pipeline vẫn kiểm | Đạt 18/18 (`yelpzip`, 760s) |
 
 Một số ghi chú về phạm vi:
 
-- **Kiểm tra nhiều mốc chỉ chạy trên `yelpzip`.** Mỗi lần kiểm phải khai phá lại theo mốc tuần, mà bước này đã quá
-  1200s ngay từ lát 254k. Các lát lớn được kiểm phần cấu trúc và giao thức (5 dòng đầu của bảng).
+- **Kiểm tra nhiều mốc chỉ chạy trên `yelpzip`.** Mỗi lần kiểm phải khai phá lại theo mốc tuần, mà bước này trên
+  YelpNYC đã quá 1200s. `yelpnyc` được kiểm phần cấu trúc và giao thức (4 dòng đầu của bảng).
 - **Mốc 2014-06-15 nằm trong khoảng Test.** Phép kiểm này chỉ tính lại đặc trưng không nhãn và so hai bảng với
   nhau, không đọc nhãn và không chấm Test.
 
@@ -135,13 +148,13 @@ T_k trước.
 B3 đã dùng GCS chính thức của TV3 nhưng vẫn chưa vượt B1, khớp với ablation của TV4 và quét tham số của TV2.
 
 **Lưu ý tích hợp:** ablation của TV4 (`reports/hien_stage3/`) và quét tham số của TV2 (`reports/tv2_stage3_yelpzip.md`)
-được chạy trước khi ghép GCS chính thức, tức vẫn dùng GCS bản tham chiếu. TV4 có ghi rõ điều này. Hai phần đó nên
-chạy lại trên `main` hiện tại trước khi chốt cấu hình ở GĐ4.
+ban đầu chạy trước khi ghép GCS chính thức. Cả hai đã được chạy lại với GCS chính thức của TV3 ở commit `3ff5592`
+trên `main`; AP/AUC của B1 và B3 trong ablation mới trùng với bảng trên.
 
 ## Tái lập
 
 ```powershell
-python scripts/make_scale_slices.py
+python scripts/make_scale_slices.py --zip "đường/dẫn/Yelp-Dataset.zip"
 python scripts/audit_snapshot_protocol.py                 # ~11 phút nếu đã có cache pipeline của yelpzip
 python scripts/run_pipeline.py                            # ~8 phút khi tính lại toàn bộ đặc trưng
 python -m pytest tests/test_tv1_stage3.py -v

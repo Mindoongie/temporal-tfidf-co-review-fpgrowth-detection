@@ -1,16 +1,14 @@
 """Lát dữ liệu tăng dần quy mô cho thí nghiệm Scalability (TV1 · GĐ3).
 
-Mỗi lát là một bộ dữ liệu interim ĐẦY ĐỦ (có nhãn và văn bản, cùng schema REVIEWS, cùng `review_id` gốc của
-YelpZip) nên chạy được cả pipeline B0–B3 lẫn các script đo tài nguyên của TV2/TV4:
+Theo `chốt.md` (GĐ3, TV1): lát cắt tăng dần "từ YelpChi lên YelpNYC ~359k". Nhóm đã chốt hai bộ:
 
-    yelpzip         bộ 67k của nhóm (scripts/make_sub_from_zip.py, đã có trong data/interim/yelpzip)
-    yelpzip_nonnyc  YelpZip bỏ các nhà hàng thuộc YelpNYC
-    yelpnyc         các nhà hàng của YelpNYC trong YelpZip (~359k review như kế hoạch)
-    yelpzip_full    toàn bộ YelpZip
+    yelpzip   bộ chính 67k (cỡ YelpChi; scripts/make_sub_from_zip.py + scripts/ingest_raw.py)
+    yelpnyc   các nhà hàng YelpNYC lấy từ YelpZip (354,363 review, 914/923 nhà hàng)
 
-Cách nhận ra nhà hàng YelpNYC dùng lại hàm ghép dấu vân tay của TV2 (`scripts/tv2_stage3_scale.py::nyc_products`),
-để lát của TV1 và số liệu của TV2 khớp nhau. Mỗi lát lấy TRỌN review của các nhà hàng được chọn nên mật độ đồng
-đánh giá là mật độ thật của bộ đó (không lấy mẫu ngẫu nhiên review).
+`yelpnyc` là bộ interim ĐẦY ĐỦ (có nhãn, văn bản, cùng schema REVIEWS và cùng kiểu `review_id` với bộ 67k), nên chạy
+được cả pipeline lẫn các script đo tài nguyên của TV2/TV4. Nhà hàng YelpNYC được nhận ra bằng hàm ghép dấu vân tay
+của TV2 (`scripts/tv2_stage3_scale.py::nyc_products`); lát lấy TRỌN review của các nhà hàng đó, nên mật độ đồng
+đánh giá là mật độ thật. Hai bộ không giao nhau: bộ 67k được cắt từ phần YelpZip không dính YelpNYC.
 """
 from __future__ import annotations
 
@@ -23,15 +21,13 @@ from .io import write_table
 from .schema import REVIEWS, assert_valid
 from .snapshot import assert_date_only, build_snapshots
 
-SLICE_ORDER = ["yelpzip", "yelpzip_nonnyc", "yelpnyc", "yelpzip_full"]
+SLICE_ORDER = ["yelpzip", "yelpnyc"]
 
 
-def build_slices(full: pd.DataFrame, nyc_product_ids) -> dict[str, pd.DataFrame]:
-    """Từ YelpZip đầy đủ (đã chuẩn hóa REVIEWS) tạo các lát lớn; bộ 67k không tạo lại ở đây."""
-    nyc = full["product_id"].isin(set(nyc_product_ids))
-    out = {"yelpzip_nonnyc": full[~nyc], "yelpnyc": full[nyc], "yelpzip_full": full}
-    return {k: v.sort_values(["timestamp", "review_id"], kind="mergesort").reset_index(drop=True)
-            for k, v in out.items()}
+def nyc_slice(full: pd.DataFrame, nyc_product_ids) -> pd.DataFrame:
+    """Toàn bộ review của các nhà hàng YelpNYC trong YelpZip đầy đủ (đã chuẩn hóa REVIEWS)."""
+    out = full[full["product_id"].isin(set(nyc_product_ids))]
+    return out.sort_values(["timestamp", "review_id"], kind="mergesort").reset_index(drop=True)
 
 
 def id_digest(review_ids: pd.Series) -> str:
