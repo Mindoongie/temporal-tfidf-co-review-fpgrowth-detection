@@ -6,8 +6,9 @@ Hợp đồng giữ nguyên:
     mine_group_versions(reviews, cfg) -> list[dict(group_id, user_ids, product_ids, mined_through, support)]
 
 Giao thức phiên bản (khớp với module của TV4):
-  * Khai phá tại các mốc `mining_freq` (mặc định cuối tháng) trên dữ liệu đã quan sát <= mốc đó.
-  * `mined_through` = mốc khai phá. Phiên bản chỉ được dùng cho review có timestamp > mined_through.
+  * Khai phá tại các mốc `mining_freq` (configs/pipeline.yaml: `W`, cuối mỗi tuần) trên dữ liệu đã quan sát <= mốc đó.
+  * `mined_through` = mốc khai phá. Chấm theo lô: phiên bản được dùng cho mọi review thuộc lô có mốc quyết định
+    T_k >= mined_through, kể cả chính lô vừa khai phá (xem group_features.py và docs/pipeline.md).
   * group_id ổn định theo tập thành viên (băm), nên cùng một nhóm qua các mốc là các phiên bản của nhau.
   * Nhóm có ở mốc trước nhưng không còn ở mốc sau -> xuất phiên bản rỗng (product_ids = []) để "rút".
 """

@@ -69,9 +69,10 @@ python scripts/run_pipeline.py --source interim --dataset yelpzip # chỉ địn
 
 - `src/drm/pipeline.py`: nạp + kiểm schema → split TV5 → stage B2/B3 → kiểm rò rỉ → B0/B1 TV5 → huấn luyện.
 - `src/drm/leakcheck.py`: kiểm cấu trúc, bằng chứng nhóm, bất biến tương lai (cắt cụt dữ liệu), bất biến nhãn.
-- `src/drm/stages/`: bản tham chiếu B2 (`pairs.py`), FP-Max trên giao dịch TV2 (`groups.py`),
-  `fpg_` + `gcs_` chính thức của TV3 (`group_features.py` gọi `text_pipeline.lsh_similarity`), cầu nối Node cho
-  TV4 (`temporal_bridge.py`).
+- Các stage đặc trưng: B2 `pair_` dùng bản chính thức của TV2 (`src/rmd/tv2/pairs.py`); B3 khai phá nhóm theo mốc
+  tuần bằng tập đóng LCM trên giao dịch TV2 (`src/drm/stages/groups.py` gọi `rmd.tv2.mining`), `fpg_` + `gcs_`
+  chính thức của TV3 (`group_features.py` gọi `text_pipeline.lsh_similarity`), cầu nối Node cho TV4
+  (`temporal_bridge.py`).
 - Cấu hình `configs/pipeline.yaml`; chi tiết và hợp đồng stage: [`docs/pipeline.md`](docs/pipeline.md).
 
 ### TV1 · GĐ3 — Tái lập, lát dữ liệu tăng dần & rà soát giao thức snapshot
