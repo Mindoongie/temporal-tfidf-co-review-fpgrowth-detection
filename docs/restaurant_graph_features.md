@@ -50,6 +50,9 @@ Script chỉ bơm vào bản sao trong bộ nhớ. Mỗi seed có bốn bảng P
 giả lập, thành viên, nhà hàng và review. Bộ sinh dùng lịch sử Train để chọn người
 và nhà hàng, đồng thời loại cặp người–nhà hàng đã có trong Train hoặc Validation
 để tránh tạo bản ghi trùng. Phép loại trùng thuộc khâu thiết kế thí nghiệm.
+Bộ sinh sắp người dùng theo `user_id` trước khi lấy mẫu và dùng `product_id`
+để phá hòa khi nhiều nhà hàng cùng điểm trung bình. Cách này giữ nguyên
+nhóm được bơm khi đổi thứ tự dòng hoặc đánh lại `review_id` với cùng seed.
 Bộ phát hiện chỉ nhận mã review, mã người dùng, mã nhà hàng, ngày và số sao
 trong cửa sổ hiện tại. Mã review chỉ dùng để nối kết quả và đếm độ phủ.
 

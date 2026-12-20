@@ -173,8 +173,9 @@ def _jaccard(a: set, b: set) -> float:
 
 
 def _prepare_users(train: pd.DataFrame, cfg: InjectionConfig) -> pd.DataFrame:
+    # Seed chọn theo vị trí trong danh sách, nên phải cố định thứ tự trước khi lấy mẫu.
     users = (
-        train.groupby("user_id", sort=False)
+        train.groupby("user_id", sort=True)
         .agg(n_reviews=("review_id", "size"), first_review=("timestamp", "min"),
              last_review=("timestamp", "max"))
         .reset_index()
@@ -184,7 +185,7 @@ def _prepare_users(train: pd.DataFrame, cfg: InjectionConfig) -> pd.DataFrame:
 
 def _prepare_products(train: pd.DataFrame, cfg: InjectionConfig) -> pd.DataFrame:
     products = (
-        train.groupby("product_id", sort=False)
+        train.groupby("product_id", sort=True)
         .agg(n_reviews=("review_id", "size"), mean_rating=("rating", "mean"))
         .reset_index()
     )
