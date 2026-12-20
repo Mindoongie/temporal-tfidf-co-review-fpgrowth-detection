@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from src.data.leakcheck import check_future_invariance, check_label_invariance
+from src.data.leakcheck import check_future_invariance, check_label_invariance, check_order_invariance
 from src.data.mock import make_mock
 from src.data.snapshot import LeakageError
 from src.graph.features import graph_features
@@ -14,6 +14,7 @@ def test_graph_no_leak():
     assert full.review_id.is_unique and set(full.review_id) == set(reviews.review_id)
     check_future_invariance(graph_features, reviews, [sundays[len(sundays) // 2], sundays[-5]], full=full)
     check_label_invariance(graph_features, reviews, full=full)
+    check_order_invariance(graph_features, reviews, full=full)
 
 
 def test_window_edges_and_weekly_batch():

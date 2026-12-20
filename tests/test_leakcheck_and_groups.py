@@ -7,7 +7,7 @@ import pytest
 
 from src.data.config import PROJECT_ROOT
 from src.data.leakcheck import (LeakageError, check_feature_table, check_future_invariance,
-                           check_group_versions, check_label_invariance)
+                           check_group_versions, check_label_invariance, check_order_invariance)
 from src.data.mock import make_mock
 from src.data.snapshot import make_cutoffs
 
@@ -95,12 +95,15 @@ def test_group_versions_evidence(data):
 
 
 # ---------------------------------------------------------------- đặc trưng cặp và nhóm
-def test_pairs_causal(reviews, cutoffs):
+def test_pairs_causal(data, cutoffs):
     from src.graph.pairs import PAIR_COLUMNS, pair_features
+    reviews = data["reviews"]
     f = pair_features(reviews, "W")
     assert list(f.columns) == ["review_id"] + PAIR_COLUMNS and len(f) == len(reviews)
     check_feature_table(f, reviews, require_all=True)
-    check_future_invariance(lambda r: pair_features(r, "W"), reviews, cutoffs, "pairs", full=f)
+    check_future_invariance(pair_features, reviews, cutoffs, "pairs", full=f)
+    check_label_invariance(pair_features, reviews, "pairs", full=f)
+    check_order_invariance(pair_features, reviews, "pairs", full=f)
 
 
 @pytest.fixture(scope="module")

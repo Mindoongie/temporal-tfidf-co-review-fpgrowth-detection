@@ -37,6 +37,23 @@ def test_weekly_detection_has_no_lookahead_or_labels():
     assert covered == set(r.loc[r.split == "val", "review_id"])
 
 
+def test_weekly_alerts_ignore_order_and_review_ids():
+    rows = example()
+    shuffled = rows.sample(frac=1, random_state=7).reset_index(drop=True)
+    new_ids = [f"x{i}" for i in range(len(rows))]
+    original_ids = dict(zip(new_ids, shuffled.review_id))
+    shuffled["review_id"] = new_ids
+
+    def signatures(frame, mapping):
+        return sorted(
+            (a["method"], a["mined_through"], sorted(a["user_ids"]), sorted(a["product_ids"]),
+             a["support"], a["density"], sorted(mapping.get(i, i) for i in a["review_ids"]))
+            for a in recovery.weekly_alerts(frame, {})
+        )
+
+    assert signatures(rows, {}) == signatures(shuffled, original_ids)
+
+
 def test_repeated_person_is_one_edge_and_mixed_stars_do_not_pass():
     r = example().iloc[:9].copy()
     few = r[r.user_id != "c"]
