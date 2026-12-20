@@ -1,0 +1,21 @@
+feature,meaning,mean_shown,mean_filtered,auc_train,auc_val
+txt_n_chars,Số ký tự,683.7114,459.7567,0.3595,0.3720
+txt_n_words,Số từ,128.6286,86.4574,0.3596,0.3701
+txt_n_sentences,Số câu,9.5744,6.6284,0.3602,0.3709
+txt_words_per_sentence,Số từ mỗi câu,13.3816,12.6665,0.4458,0.4443
+txt_avg_word_len,Độ dài trung bình của từ,4.2286,4.2770,0.5182,0.5309
+txt_unique_ratio,Tỷ lệ từ khác nhau,0.7357,0.7878,0.6162,0.6094
+txt_upper_ratio,Tỷ lệ chữ cái viết hoa,0.0372,0.0396,0.4957,0.4977
+txt_allcaps_ratio,Tỷ lệ từ VIẾT HOA TOÀN BỘ (từ 2 chữ cái),0.0082,0.0094,0.4664,0.4698
+txt_digit_ratio,Tỷ lệ chữ số,0.0028,0.0024,0.4345,0.4253
+txt_n_exclaim,Số dấu chấm than,1.2337,1.1914,0.4863,0.4896
+txt_exclaim_per_sentence,Số dấu chấm than mỗi câu,0.1595,0.2434,0.5126,0.5161
+txt_n_question,Số dấu hỏi,0.2827,0.1721,0.4672,0.4776
+txt_negation_ratio,Tỷ lệ từ phủ định,0.0156,0.0152,0.4596,0.4492
+txt_first_singular_ratio,"Tỷ lệ từ I, me, my...",0.0369,0.0354,0.4650,0.4609
+txt_first_plural_ratio,"Tỷ lệ từ we, us, our...",0.0093,0.0092,0.4638,0.4751
+txt_second_person_ratio,"Tỷ lệ từ you, your...",0.0102,0.0095,0.4535,0.4570
+txt_dup_max_sim,"Độ giống (Jaccard) cao nhất với một review khác đã có tới hết tuần; 0 nếu dưới 0,5",0.0008,0.0079,0.5041,0.5114
+txt_dup_count,"Số review khác đã có giống từ 0,5 trở lên",0.0013,0.0114,0.5041,0.5114
+txt_dup_max_sim_same_user,"Như trên, chỉ xét review khác của chính user",0.0001,0.0008,0.5004,0.5001
+txt_dup_max_sim_other_user,"Như trên, chỉ xét review của user khác",0.0006,0.0072,0.5038,0.5113

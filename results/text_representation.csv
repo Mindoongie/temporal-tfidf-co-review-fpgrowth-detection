@@ -1,0 +1,27 @@
+representation,model,n_features,ap,auc
+"TF-IDF thưa 20.000 từ, C=0.03",LR,20000,0.2207,0.7269
+"TF-IDF thưa 20.000 từ, C=0.3",LR,20000,0.2283,0.7315
+phong cách,LR,16,0.1721,0.6472
+phong cách,LightGBM,16,0.1828,0.6526
+phong cách | có P1,LR,39,0.2374,0.7663
+phong cách | có P1,LightGBM,39,0.2534,0.7754
+phong cách + gần trùng,LR,20,0.1811,0.6530
+phong cách + gần trùng,LightGBM,20,0.1973,0.6588
+phong cách + gần trùng | có P1,LR,43,0.2430,0.7703
+phong cách + gần trùng | có P1,LightGBM,43,0.2649,0.7797
++ 500 từ TF-IDF,LR,520,0.2218,0.7175
++ 500 từ TF-IDF,LightGBM,520,0.2220,0.7085
++ 500 từ TF-IDF | có P1,LR,543,0.2683,0.7882
++ 500 từ TF-IDF | có P1,LightGBM,543,0.2725,0.7899
++ SVD 50,LR,70,0.2160,0.7137
++ SVD 50,LightGBM,70,0.2257,0.7157
++ SVD 50 | có P1,LR,93,0.2635,0.7859
++ SVD 50 | có P1,LightGBM,93,0.2762,0.7915
++ SVD 100,LR,120,0.2227,0.7196
++ SVD 100,LightGBM,120,0.2279,0.7183
++ SVD 100 | có P1,LR,143,0.2683,0.7886
++ SVD 100 | có P1,LightGBM,143,0.2781,0.7934
++ SVD 200,LR,220,0.2301,0.7267
++ SVD 200,LightGBM,220,0.2298,0.7231
++ SVD 200 | có P1,LR,243,0.2747,0.7912
++ SVD 200 | có P1,LightGBM,243,0.2789,0.7932

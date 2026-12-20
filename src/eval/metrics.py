@@ -1,13 +1,13 @@
 """
 metrics.py
-Module đánh giá hiệu năng mô hình phát hiện review giả.
+Metric đoán review bị bộ lọc Yelp ẩn (lớp 1). AP là metric chính, kèm AUC và khoảng tin cậy bootstrap.
 
 Thước đo chuẩn:
   1. AUC-ROC            — Khả năng phân hạng tổng thể (threshold-independent)
   2. Average Precision  — Độ chính xác trung bình theo Precision-Recall (nhạy khi mất cân bằng lớp)
   3. F1 Binary          — Cân bằng Precision/Recall tại ngưỡng vận hành
-  4. Precision@K        — Tỷ lệ fake thật trong top K review bị gắn cờ cao nhất
-  5. Recall@K           — Tỷ lệ fake tìm được trong top K review bị gắn cờ cao nhất
+  4. Precision@K        — Tỷ lệ review bị lọc trong K review có điểm cao nhất
+  5. Recall@K           — Phần review bị lọc tìm được trong K review có điểm cao nhất
 
 Quy tắc chống rò rỉ ngưỡng:
   - Trên Validation (tune_threshold=True): tìm ngưỡng tối ưu F1 bằng Precision-Recall curve.
@@ -40,8 +40,8 @@ def compute_all_metrics(
 
     Parameters
     ----------
-    y_true : array-like — nhãn thực (0 = genuine, 1 = fake)
-    y_prob : array-like — xác suất dự đoán lớp 1 (fake)
+    y_true : array-like — nhãn (1 = bị bộ lọc Yelp ẩn)
+    y_prob : array-like — điểm dự đoán lớp 1
     k_values : list[int] — danh sách giá trị K cho Precision@K và Recall@K
     threshold : float — ngưỡng phân loại nhị phân (mặc định 0.5 hoặc ngưỡng chốt từ Val)
     tune_threshold : bool — True trên Validation để tìm best_threshold; False trên Test cuối
@@ -100,7 +100,7 @@ def precision_recall_at_k(
     k: int,
 ) -> Tuple[float, float]:
     """
-    Tính Precision@K và Recall@K theo thứ tự xác suất fake giảm dần.
+    Tính Precision@K và Recall@K theo thứ tự điểm giảm dần.
     Nếu k <= 0 hoặc k > len(y_true), trả về (nan, nan) để tránh báo cáo sai lệch.
     """
     y_true = np.asarray(y_true).astype(int)
@@ -111,11 +111,11 @@ def precision_recall_at_k(
         return float('nan'), float('nan')
 
     top_k_idx = np.argsort(-y_prob, kind='mergesort')[:k]
-    n_fake_in_top_k = int(y_true[top_k_idx].sum())
-    total_fake = int(y_true.sum())
+    n_pos_in_top_k = int(y_true[top_k_idx].sum())
+    total_pos = int(y_true.sum())
 
-    precision_at_k = n_fake_in_top_k / float(k)
-    recall_at_k = (n_fake_in_top_k / float(total_fake)) if total_fake > 0 else 0.0
+    precision_at_k = n_pos_in_top_k / float(k)
+    recall_at_k = (n_pos_in_top_k / float(total_pos)) if total_pos > 0 else 0.0
 
     return float(precision_at_k), float(recall_at_k)
 
@@ -217,3 +217,60 @@ def compare_models(
         df = df.sort_values(primary_metric, ascending=False)
 
     return df
+
+
+class _Ranked:
+    """AP và AUC có trọng số trên một thứ hạng cố định: chỉ sắp xếp một lần nên bootstrap nhanh."""
+
+    def __init__(self, y: np.ndarray, score: np.ndarray):
+        self.order = np.argsort(-score, kind="mergesort")
+        s = score[self.order]
+        self.ends = np.append(np.flatnonzero(s[1:] != s[:-1]), len(s) - 1)   # điểm bằng nhau tính chung một bậc
+        self.y = y[self.order].astype(float)
+
+    def __call__(self, w: np.ndarray) -> Tuple[float, float]:
+        w = w[self.order]
+        tp, n = np.cumsum(w * self.y)[self.ends], np.cumsum(w)[self.ends]
+        pos = np.diff(tp, prepend=0.0)
+        neg = np.diff(n, prepend=0.0) - pos
+        P, N = tp[-1], n[-1] - tp[-1]
+        if P == 0 or N == 0:
+            return float("nan"), float("nan")
+        ap = float(np.sum(pos * tp / np.maximum(n, 1e-12)) / P)
+        return ap, float(np.sum(neg * (tp - pos / 2)) / (P * N))
+
+
+def bootstrap_compare(
+    y_true: np.ndarray,
+    scores: Dict[str, np.ndarray],
+    groups: Optional[np.ndarray] = None,
+    baseline: Optional[str] = None,
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """AP, AUC và khoảng tin cậy 95% của từng mô hình, kèm chênh lệch AP so với `baseline`.
+
+    groups: lấy mẫu lại theo cụm (truyền user_id). Nhãn của các review cùng user rất giống nhau, lấy mẫu từng review
+    sẽ cho khoảng tin cậy hẹp giả tạo. Mọi mô hình dùng chung các lần lấy mẫu nên chênh lệch là so sánh theo cặp.
+    """
+    y = np.asarray(y_true).astype(int)
+    codes = np.arange(len(y)) if groups is None else pd.factorize(np.asarray(groups))[0]
+    G = int(codes.max()) + 1
+    ranked = {k: _Ranked(y, np.asarray(v, dtype=float)) for k, v in scores.items()}
+    rng = np.random.default_rng(seed)
+    boot = {k: np.empty((n_boot, 2)) for k in scores}
+    for b in range(n_boot):
+        w = np.bincount(rng.integers(0, G, G), minlength=G)[codes].astype(float)
+        for k, f in ranked.items():
+            boot[k][b] = f(w)
+    one, rows = np.ones(len(y)), []
+    ci = lambda a: np.nanpercentile(a, [2.5, 97.5])
+    for k, f in ranked.items():
+        ap, auc = f(one)
+        row = {"model": k, "ap": ap, "ap_lo": ci(boot[k][:, 0])[0], "ap_hi": ci(boot[k][:, 0])[1],
+               "auc": auc, "auc_lo": ci(boot[k][:, 1])[0], "auc_hi": ci(boot[k][:, 1])[1]}
+        if baseline is not None:
+            d = boot[k][:, 0] - boot[baseline][:, 0]
+            row |= {"dap": ap - ranked[baseline](one)[0], "dap_lo": ci(d)[0], "dap_hi": ci(d)[1]}
+        rows.append(row)
+    return pd.DataFrame(rows)

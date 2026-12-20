@@ -1,8 +1,10 @@
 """
-baseline.py
-Module huấn luyện & dự đoán baseline models (Logistic Regression / LightGBM).
+Hai mô hình Logistic Regression và LightGBM, dùng chung cho bảng đặc trưng của mọi nhánh (thang M1–M5).
 
-Dùng chung cho bảng đặc trưng của mọi nhánh (thang M1–M5).
+Giá trị thiếu (NaN) mang thông tin, ví dụ user chưa có review nào khác, nên không điền 0:
+  * LightGBM nhận thẳng NaN.
+  * LR: nén thang đo bằng sign(x)·log(1+|x|) vì các cột đếm có đuôi rất dài, điền trung vị của Train kèm cột báo
+    "thiếu", rồi chuẩn hóa. Trung vị và độ lệch chuẩn chỉ fit trên dữ liệu train truyền vào.
 """
 
 import os
@@ -11,13 +13,50 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
-from sklearn.preprocessing import StandardScaler
 
 try:
     import lightgbm as lgb
     HAS_LIGHTGBM = True
 except ImportError:
     HAS_LIGHTGBM = False
+
+
+def _matrix(X: pd.DataFrame, names: list, log: bool = False) -> np.ndarray:
+    A = X[names].to_numpy(dtype=np.float32, na_value=np.nan)
+    if np.isinf(A).any():
+        raise ValueError("bảng đặc trưng có giá trị vô cùng, thay bằng NaN trước khi train")
+    if log:
+        B = np.abs(A)
+        A = np.copysign(np.log1p(B, out=B), A, out=B)
+    return A
+
+
+class _LrScaler:
+    """Điền trung vị, thêm cột báo thiếu, chuẩn hóa. Làm từng cột nên chỉ tốn thêm một bản sao của bảng."""
+
+    def fit(self, A: np.ndarray) -> "_LrScaler":
+        self.missing_ = [j for j in range(A.shape[1]) if np.isnan(A[:, j]).any()]
+        self.median_ = np.array([np.nanmedian(A[:, j]) if not np.isnan(A[:, j]).all() else 0.0
+                                 for j in range(A.shape[1])], dtype=np.float32)
+        Z = self._fill(A)
+        self.mean_, std = Z.mean(axis=0, dtype=np.float64), Z.std(axis=0, dtype=np.float64)
+        self.scale_ = np.where(std > 0, std, 1.0)
+        return self
+
+    def _fill(self, A: np.ndarray) -> np.ndarray:
+        Z = np.empty((len(A), A.shape[1] + len(self.missing_)), dtype=np.float32)
+        Z[:, :A.shape[1]] = A
+        for k, j in enumerate(self.missing_):
+            Z[:, A.shape[1] + k] = np.isnan(A[:, j])
+        for j, m in enumerate(self.median_):
+            Z[np.isnan(Z[:, j]), j] = m
+        return Z
+
+    def transform(self, A: np.ndarray) -> np.ndarray:
+        Z = self._fill(A)
+        Z -= self.mean_.astype(np.float32)
+        Z /= self.scale_.astype(np.float32)
+        return Z
 
 
 def train_baseline(
@@ -34,9 +73,7 @@ def train_baseline(
         model_params = {}
 
     feature_names = list(X_train.columns)
-    X_arr = np.nan_to_num(
-        X_train.values.astype(np.float32), nan=0.0, posinf=0.0, neginf=0.0
-    )
+    X_arr = _matrix(X_train, feature_names, log=model_type == 'logistic_regression')
     y = np.asarray(y_train).astype(int)
 
     if len(np.unique(y)) < 2:
@@ -73,8 +110,8 @@ def train_baseline(
             f"[Train] Huấn luyện Logistic Regression ({len(X_arr):,} samples, "
             f"{X_arr.shape[1]} features)..."
         )
-        scaler = StandardScaler()
-        X_scaled = scaler.fit_transform(X_arr)
+        scaler = _LrScaler().fit(X_arr)
+        X_scaled = scaler.transform(X_arr)
         params = {
             'C': 1.0,
             'max_iter': 1000,
@@ -111,15 +148,12 @@ def predict_baseline(
     model_dict: Dict[str, Any],
     X: pd.DataFrame,
 ) -> np.ndarray:
-    """Dự đoán xác suất thuộc lớp 1 (fake) cho mỗi review."""
+    """Điểm dự đoán lớp 1 (bị bộ lọc Yelp ẩn). Chỉ dùng để xếp hạng: class_weight=balanced làm lệch xác suất."""
     model = model_dict['model']
     scaler = model_dict['scaler']
     feature_names = model_dict['feature_names']
 
-    X_aligned = X[feature_names]
-    X_arr = np.nan_to_num(
-        X_aligned.values.astype(np.float32), nan=0.0, posinf=0.0, neginf=0.0
-    )
+    X_arr = _matrix(X, feature_names, log=model_dict['model_type'] == 'logistic_regression')
 
     if scaler is not None:
         X_in = scaler.transform(X_arr)
@@ -131,28 +165,15 @@ def predict_baseline(
     return model.predict_proba(X_in)[:, 1]
 
 
-def print_feature_importance(
-    model_dict: Dict[str, Any],
-    top_n: int = 15,
-):
-    """In top-N đặc trưng quan trọng nhất (LightGBM gain/split hoặc |coef| của LR)."""
-    model = model_dict['model']
-    feature_names = model_dict['feature_names']
+def feature_importance(model_dict: Dict[str, Any]) -> pd.Series:
+    """LightGBM: phần đóng góp (tổng bằng 1) theo gain. LR: hệ số trên đặc trưng đã chuẩn hóa, giữ dấu.
 
-    if model_dict['model_type'] == 'lightgbm' and hasattr(model, 'feature_importances_'):
-        importance = model.feature_importances_
-    elif hasattr(model, 'coef_'):
-        importance = np.abs(model.coef_[0])
-    else:
-        print("[INFO] Model không hỗ trợ feature importance.")
-        return
-
-    k = min(top_n, len(feature_names))
-    idx = np.argsort(importance)[::-1][:k]
-
-    print(f"\n  TOP {k} ĐẶC TRƯNG QUAN TRỌNG ({model_dict['model_type']}):")
-    print(f"  {'#':<4} {'Feature':<40} {'Importance':>12}")
-    print(f"  {'-' * 58}")
-    for rank, i in enumerate(idx, 1):
-        name = feature_names[i] if i < len(feature_names) else f"feature_{i}"
-        print(f"  {rank:<4} {name:<40} {importance[i]:>12.4f}")
+    Với LR, cột báo thiếu có tên `missing:<đặc trưng>`.
+    """
+    model, names = model_dict['model'], model_dict['feature_names']
+    if model_dict['model_type'] == 'lightgbm':
+        gain = model.booster_.feature_importance('gain')
+        return pd.Series(gain / gain.sum(), index=names).sort_values(ascending=False)
+    miss = model_dict['scaler'].missing_
+    coef = pd.Series(model.coef_[0], index=names + [f"missing:{names[i]}" for i in miss])
+    return coef.sort_values(key=np.abs, ascending=False)

@@ -7,8 +7,9 @@ Khi code, docstring hoặc `docs/` mâu thuẫn với kế hoạch thì theo k�
 
 ## Trạng thái
 
-Đã dọn hướng cũ. **Xong bước 1 và 2** (`split.parquet` đã khóa, bộ `yelpnyc_dev`, `yelpzip_other`, xem `docs/data.md`);
-chưa có đặc trưng nhánh nào. Code còn lại là module cũ dùng lại được, đã xếp vào thư mục của từng nhánh
+Đã dọn hướng cũ. **Xong bước 1 và 2** (`split.parquet` đã khóa, bộ `yelpnyc_dev`, `yelpzip_other`, xem `docs/data.md`).
+**P1 và P2 xong bước 3 và 4** (`reports/behavior.md`, `reports/text.md`, bảng trong `results/`). P3, P4, P5 chưa có đặc trưng,
+bước 5 và 6 chưa làm. Code còn lại của các nhánh đó là module cũ dùng lại được, đã xếp vào thư mục của từng nhánh
 trong `src/`: `data/` và `behavior/` (P1), `text/` (P2), `patterns/` (P3), `anomaly/` (P4), `graph/` (P5),
 `eval/` (dùng chung).
 
@@ -23,16 +24,23 @@ python -m pytest -q tests/test_patterns_mining.py          # một file
 npm test                                              # chỉ cho anomaly/temporal.mjs
 python scripts/make_yelpnyc.py --zip <Yelp-Dataset.zip>   # bước 1: tạo lại yelpnyc, yelpzip_other
 python scripts/make_split.py                          # bước 2: split.parquet, yelpnyc_dev
+python scripts/make_features.py behavior              # bước 3: feat_behavior (P1); đổi thành text cho P2 (~10 phút)
+python scripts/analyze_behavior.py                    # bước 4: results/behavior_*.csv; analyze_text.py cho P2
 ```
 
 ## Quy tắc bắt buộc
 
 - **Không nhìn tương lai:** đặc trưng của review chỉ tính từ dữ liệu tới hết tuần (Chủ nhật) của review đó. Mọi hàm đặc
-  trưng mới phải có test qua `check_future_invariance` và `check_label_invariance` trong `src/data/leakcheck.py`.
+  trưng mới phải có test qua `check_future_invariance`, `check_label_invariance` và `check_order_invariance` trong
+  `src/data/leakcheck.py`.
+- **Không phá hòa theo `review_id` hay thứ tự dòng:** file nguồn xếp review bị lọc trước, nên thứ tự đó chứa nhãn
+  (`docs/data.md`).
 - **Không dùng nhãn để tạo đặc trưng.** Nhãn chỉ dùng để train và đối chiếu trên Train/Validation.
 - **Không chạm tập Test** trước bước 6, kể cả để xem thử. Không chọn tham số bằng Test hoặc bằng vùng ngoài NYC.
 - **Viết "bị bộ lọc Yelp ẩn", không viết "review giả".** Không gọi dữ liệu là YelpChi.
 - Báo AP (chính) và AUC; không báo F1 ở ngưỡng 0,5. Kết quả âm tính vẫn báo cáo.
+- Khoảng tin cậy dùng `bootstrap_compare` trong `src/eval/metrics.py` với `groups=user_id`: 98,9% user có từ 2 review trở
+  lên có mọi review cùng nhãn, nên lấy mẫu theo review sẽ cho khoảng hẹp giả tạo.
 - Nhánh P4 lo chiều thời gian, P5 lo chiều quan hệ; mỗi nhánh không phụ thuộc kết quả của nhánh khác.
 - Code mới chỉ viết bằng Python. Không thêm Node.js.
 - Không commit hay push khi chưa được yêu cầu. Không commit gì trong `data/` và `outputs/`.
@@ -52,8 +60,8 @@ python scripts/make_split.py                          # bước 2: split.parquet
   `scripts/_bootstrap.py` để tìm thấy `src`.
 - Mốc tuần: `data/snapshot.py` dùng Chủ nhật 00:00, `data/temporal_split.py` dùng Chủ nhật 23:59:59. Cùng tuần, nhưng so
   sánh bằng trực tiếp sẽ lệch.
-- Cột của `BehaviorFeatureExtractor` và `src/text/` chưa có tiền tố nhánh (`beh_`, `txt_`...), phải đổi tên trước khi lưu.
-- `BehaviorFeatureExtractor` (P1) còn kèm TF-IDF và thống kê văn bản, phần thuộc P2 trong kế hoạch mới.
+- Đặc trưng P2 chính thức là `text/text_features.py` và `text/near_duplicates.py`. `tfidf_features.py`, `text_tuning.py`,
+  `lsh_similarity.py` là code cũ, cột chưa có tiền tố `txt_`; LSH cũ bỏ qua xô lớn nên không nhân quả và tốn RAM.
 - `patterns/group_features.py` còn tính `gcs_*` (độ giống văn bản trong nhóm), phần mà kế hoạch mới không dùng.
 - `scripts/evaluate_group_recovery.py` đọc artifact của một lần bơm giả lập; script tạo artifact đó đã xóa, P5 cần viết lại.
 - `evaluation.tau` trong `configs/synthetic.yaml` được chọn trên bộ 67k cũ, phải chọn lại.
