@@ -55,6 +55,13 @@ Bộ sinh sắp người dùng theo `user_id` trước khi lấy mẫu và dùng
 nhóm được bơm khi đổi thứ tự dòng hoặc đánh lại `review_id` với cùng seed.
 Bộ phát hiện chỉ nhận mã review, mã người dùng, mã nhà hàng, ngày và số sao
 trong cửa sổ hiện tại. Mã review chỉ dùng để nối kết quả và đếm độ phủ.
+Khi chấm, mỗi nhóm khớp phải có ít nhất một review bơm của chính chiến dịch
+trong cửa sổ của cảnh báo. Chỉ tính một nhà hàng là tìm lại được nếu tại đó
+có review bơm của chiến dịch trong các review dùng làm bằng chứng.
+
+Cờ `recurring` đánh dấu cụm đã qua lọc theo sao và mật độ, có ít nhất hai
+thành viên đánh giá các nhà hàng trong cụm ở cả tuần hiện tại lẫn phần trước
+của cửa sổ 30 ngày. Cờ này giúp ưu tiên xem xét và không loại cảnh báo khác.
 
 | File | Nội dung |
 |---|---|
@@ -62,7 +69,8 @@ trong cửa sổ hiện tại. Mã review chỉ dùng để nối kết quả v�
 | `by_seed.csv`, `summary.csv` | Chỉ số từng seed và trung bình theo kịch bản, phương pháp |
 | `by_group.csv` | Kết quả ghép từng nhóm, số nhà hàng trùng và tuần của phiên bản được giữ |
 | `coverage.csv` | Độ phủ review trên Validation gốc |
-| `restaurant_alerts.csv` | Nhà hàng theo tuần, quy mô nhóm và mật độ trên Validation gốc |
+| `restaurant_alerts.csv` | Nhà hàng theo tuần, quy mô nhóm, mật độ và cờ `recurring` trên Validation gốc |
+| `priority_by_seed.csv` | So sánh toàn bộ cảnh báo với nhóm ưu tiên trên các seed riêng, gồm cả đối chứng toàn 5 sao |
 
 Các biến thể ở bước 4 phục vụ phân tích riêng. Chúng không ghi thêm cột vào
 `feat_graph.parquet`. Đọc [báo cáo tìm lại nhóm](../reports/restaurant_group_recovery.md)

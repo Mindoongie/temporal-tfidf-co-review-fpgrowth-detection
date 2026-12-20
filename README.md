@@ -15,7 +15,10 @@ Repo vừa được dọn: code, tài liệu và kết quả của hướng cũ 
 xếp theo nhánh P1–P5.
 **Đã xong bước 1 và 2** (tách dữ liệu, chia tập, gắn tuần, bộ phát triển). **P1 và P2 đã xong bước 3 và 4**, kết quả trên
 Validation (tỷ lệ bị lọc 9,6%): hành vi AP 0,188, thêm văn bản AP 0,240. Xem [reports/behavior.md](reports/behavior.md) và
-[reports/text.md](reports/text.md). P3, P4, P5 chưa có đặc trưng, bắt đầu từ [docs/data.md](docs/data.md).
+[reports/text.md](reports/text.md).
+P5 đã xuất [7 đặc trưng đồ thị](docs/restaurant_graph_features.md) và
+[đánh giá tìm lại nhóm giả lập](reports/restaurant_group_recovery.md) trên Validation.
+Đối chiếu P3 hiện dùng mã LCM tham chiếu trên cùng cửa sổ 30 ngày.
 
 ## Cài đặt
 
@@ -45,13 +48,15 @@ python scripts/make_yelpnyc.py --zip "đường/dẫn/Yelp-Dataset.zip"   # bư�
 python scripts/make_split.py                                        # bước 2
 ```
 
-Đặc trưng và phân tích của P1, P2 (bước 3 và 4), chạy sau khi có dữ liệu:
+Đặc trưng và phân tích của P1, P2, P5 (bước 3 và 4), chạy sau khi có dữ liệu:
 
 ```bash
 python scripts/make_features.py behavior      # feat_behavior.parquet
 python scripts/make_features.py text          # feat_text.parquet, khoảng 10 phút
 python scripts/analyze_behavior.py            # results/behavior_*.csv
 python scripts/analyze_text.py                # results/text_*.csv
+python scripts/make_graph_features.py --dataset yelpnyc      # feat_graph.parquet
+python scripts/evaluate_group_recovery.py --dataset yelpnyc  # outputs/graph_recovery/yelpnyc/
 ```
 
 Mã băm để đối chiếu giữa các máy, ranh giới chia tập và cách đọc dữ liệu: [docs/data.md](docs/data.md).

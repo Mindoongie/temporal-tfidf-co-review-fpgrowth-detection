@@ -65,10 +65,17 @@ def weekly_alerts(rows, mining, compare=True):
                 edges = len(evidence.drop_duplicates(["user_id", "product_id"]))
                 density = edges / (len(group["user_ids"]) * len(group["product_ids"]))
                 alert = dict(**group, method=method, mined_through=str(cutoff.date()),
-                             review_ids=current.review_id.tolist(), density=density)
+                             review_ids=current.review_id.tolist(), density=density,
+                             window_review_ids=evidence.review_id.tolist())
                 yield alert
                 if method != "lcm" and group["support"] >= 3 and density >= 0.55:
-                    yield {**alert, "method": method + "_dense"}
+                    dense = {**alert, "method": method + "_dense"}
+                    if method == "directional":
+                        earlier = evidence.loc[evidence.timestamp < batch_start, "user_id"]
+                        dense["recurring"] = len(set(current.user_id).intersection(earlier)) >= 2
+                    yield dense
+                    if dense.get("recurring"):
+                        yield {**dense, "method": "recurring"}
 
 
 def summarize_alerts(alerts, method):
@@ -87,8 +94,25 @@ def summarize_alerts(alerts, method):
     return [dict(a, group_id=f"{method}_{i}") for i, a in enumerate(ranked)], covered
 
 
+def _with_campaign_hits(truth, candidates):
+    """Sau phát hiện và xếp hạng, nối review thật sự có trong cửa sổ với nhóm bơm."""
+    injected = {rid: (gid, product) for rid, gid, product in truth.injected[
+        ["review_id", "synthetic_group_id", "product_id"]
+    ].itertuples(index=False, name=None)}
+    out = []
+    for candidate in candidates:
+        hits = defaultdict(set)
+        for rid in candidate["window_review_ids"]:
+            if rid in injected:
+                gid, product = injected[rid]
+                hits[gid].add(product)
+        out.append({**candidate, "campaign_hits": dict(hits)})
+    return out
+
+
 def calibration_curve(truth, candidates, evaluation):
     meta = truth.group_meta
+    candidates = _with_campaign_hits(truth, candidates)
     return group_recovery_curve(meta[~meta.is_control], truth.group_members, candidates,
                                 evaluation["tau_grid"], meta[meta.is_control])
 
@@ -104,6 +128,7 @@ def calibrate(curves, evaluation):
 
 
 def evaluate(truth, candidates, covered, tau, top_k):
+    candidates = _with_campaign_hits(truth, candidates)
     meta = truth.group_meta
     positives = meta[~meta.is_control]
     controls = meta[meta.is_control]
@@ -135,15 +160,42 @@ def evaluate(truth, candidates, covered, tau, top_k):
         places = set(alert.get("product_ids", []))
         details.append(dict(group_id=g.group_id, kind=g.kind, matched=bool(alert),
                             size=g.size, targets=len(targets[g.group_id]),
-                            hits=len(places & targets[g.group_id]), predicted=len(places),
+                            hits=len(alert.get("campaign_hits", {}).get(g.group_id, ())), predicted=len(places),
                             cutoff=alert.get("mined_through", "")))
-    attacks = [d for d in details if d["kind"] != "control"]
-    result["target_recall"] = sum(d["hits"] for d in attacks) / sum(d["targets"] for d in attacks)
+    positive_ids = set(positives.group_id)
+    campaigns = [d for d in details if d["group_id"] in positive_ids]
+    total = sum(d["targets"] for d in campaigns)
+    result["target_recall"] = sum(d["hits"] for d in campaigns) / total if total else 0.0
     return result, details
 
 
-METHODS = ("lcm", "graph", "graph_dense", "directional", "directional_dense")
+METHODS = ("lcm", "graph", "graph_dense", "directional", "directional_dense", "recurring")
 FINAL = "directional_dense"
+
+
+def _five_star_controls(rows, truth):
+    # Chỉ sửa bản sao sau khi bơm. Đầu vào bộ phát hiện không kèm cờ giả lập.
+    controls = truth.injected.loc[truth.injected.is_control, "review_id"]
+    return rows.assign(rating=rows.rating.mask(rows.review_id.isin(controls), 5))
+
+
+def check_priority(base, config, tau, seeds):
+    """Kiểm tra riêng quy tắc ưu tiên trên các seed chưa dùng để chọn phương pháp."""
+    evaluation = config["evaluation"]
+    used = set(evaluation["calibration_seeds"] + evaluation["confirmation_seeds"])
+    if not seeds or len(set(seeds)) != len(seeds) or used.intersection(seeds):
+        raise ValueError("Seed kiểm tra ưu tiên phải mới và không trùng nhau")
+    records = []
+    for seed in seeds:
+        rows, truth = simulate(base, config, seed)
+        for scenario in ("normal", "five_star_controls"):
+            sample = rows if scenario == "normal" else _five_star_controls(rows, truth)
+            alerts = list(weekly_alerts(sample, {}, compare=False))
+            for method in (FINAL, "recurring"):
+                candidates, covered = summarize_alerts(alerts, method)
+                result, _ = evaluate(truth, candidates, covered, tau, evaluation["top_k"])
+                records.append(dict(seed=seed, scenario=scenario, method=method, **result))
+    return pd.DataFrame(records)
 
 
 def run_experiment(name, config, output):
@@ -191,11 +243,9 @@ def run_experiment(name, config, output):
         score("confirmation", seed, truth, alerts, tau)
         if tau != 0.5:
             score("fixed_05", seed, truth, alerts, 0.5)
-        # Đổi kịch bản trong bộ sinh, chỉ chuyển các cột quan sát được cho bộ phát hiện.
-        controls = truth.injected.loc[truth.injected.is_control, "review_id"]
-        rows.loc[rows.review_id.isin(controls), "rating"] = 5
+        # LCM chỉ dùng quan hệ người–nhà hàng, không phụ thuộc số sao.
         stressed = [a for a in alerts if a["method"] == "lcm"]
-        stressed.extend(weekly_alerts(rows, mining, compare=False))
+        stressed.extend(weekly_alerts(_five_star_controls(rows, truth), mining, compare=False))
         score("five_star_controls", seed, truth, stressed, tau)
 
     results = pd.DataFrame(metrics)
@@ -214,8 +264,11 @@ def run_experiment(name, config, output):
                              total=int(base.split.eq("val").sum())))
     pd.DataFrame(coverage).to_csv(output / "coverage.csv", index=False)
     places = [dict(snapshot_id=a["mined_through"], product_id=p, size=len(a["user_ids"]),
-                   n_products=a["support"], density=a["density"])
+                   n_products=a["support"], density=a["density"], recurring=a["recurring"])
               for a in original if a["method"] == FINAL for p in a["product_ids"]]
-    pd.DataFrame(places, columns=["snapshot_id", "product_id", "size", "n_products", "density"]
+    pd.DataFrame(places, columns=["snapshot_id", "product_id", "size", "n_products", "density", "recurring"]
                  ).to_csv(output / "restaurant_alerts.csv", index=False)
+    if evaluation.get("priority_seeds"):
+        check_priority(base, config, tau, evaluation["priority_seeds"]).to_csv(
+            output / "priority_by_seed.csv", index=False)
     return summary

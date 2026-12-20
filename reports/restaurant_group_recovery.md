@@ -36,8 +36,11 @@ khi có review của thành viên tại một nhà hàng trong nhóm ở tuần 
   khả dĩ trong nhóm có review. Đếm mỗi cặp một lần.
 
 Sau khi hoàn tất các tuần, gộp cảnh báo trùng hệt tập người và giữ lần có nhiều
-nhà hàng nhất, ưu tiên tuần sớm hơn khi hòa. Dùng Jaccard trên tập người và ghép
-một–một. Recall nhóm chia số nhóm khớp cho số nhóm bơm. Precision nhóm chia số
+nhà hàng nhất, ưu tiên tuần sớm hơn khi hòa. Khi chấm, một cặp chỉ hợp lệ nếu
+Jaccard thành viên đạt ngưỡng và có review của chính chiến dịch trong cửa sổ
+của cảnh báo. Chỉ tính nhà hàng có review bơm trong phần bằng chứng đó.
+Ghép một–một để tối đa số cặp hợp lệ, sau đó tối đa tổng Jaccard.
+Recall nhóm chia số nhóm khớp cho số nhóm bơm. Precision nhóm chia số
 nhóm khớp cho toàn bộ nhóm ứng viên, kể cả nhóm có sẵn trên nền. Tỷ lệ báo nhầm
 đo riêng trên các nhóm đối chứng. Một cụm ngoài kịch bản bơm có thể là hành vi
 thật chưa rõ nguyên nhân, nên precision ở đây chỉ đo khả năng tìm lại nhóm bơm.
@@ -128,10 +131,37 @@ chỉ đổi điểm đối chứng thành 5 sao làm số báo nhầm của P5 
 14 trong 16 nhóm. Cả hai kịch bản vẫn khớp 59/64 nhóm bơm. Không điều chỉnh lại
 quy tắc trên tám seed này.
 
+## Kiểm tra mức ưu tiên trên seed 2037–2044
+
+Sau khi thấy nhiều báo nhầm với khách cùng chấm 5 sao, nhóm thử đánh dấu
+`recurring` khi ít nhất hai thành viên có review ở các nhà hàng trong cụm
+cả trong tuần đang xét và trước tuần đó, cùng thuộc cửa sổ 30 ngày. Giữ
+nguyên ngưỡng ghép 0,80 và dùng tám seed riêng để kiểm tra quy tắc này.
+
+Khi áp lại trên seed 2029–2036 đã xem trước đó, nhóm ưu tiên tìm lại 52/64
+nhóm bơm, báo nhầm 3/16 đối chứng thông thường và 7/16 đối chứng toàn 5 sao.
+Bảng dưới đây chỉ dùng seed 2037–2044 để kiểm tra độc lập với lần xem trước.
+
+| Đối chứng | Phạm vi xét | Tìm lại / 64 | Ứng viên | Precision gộp | Báo nhầm / 16 |
+|---|---|---:|---:|---:|---:|
+| Điểm thông thường | Theo sao và lọc mật độ | 55 | 146 | 37,7% | 1 |
+| Điểm thông thường | Chỉ nhóm ưu tiên | 54 | 99 | 54,5% | 1 |
+| Toàn 5 sao | Theo sao và lọc mật độ | 55 | 162 | 34,0% | 15 |
+| Toàn 5 sao | Chỉ nhóm ưu tiên | 54 | 107 | 50,5% | 10 |
+
+Với đối chứng toàn 5 sao, nếu chỉ xét nhóm ưu tiên thì giảm 5 báo nhầm nhưng
+bỏ sót thêm một nhóm dìm điểm. Khi điểm đối chứng thông thường, số báo nhầm
+không đổi. Tỷ lệ review bơm được nhận ra trong tuần giảm từ 47,8% xuống 40,6%.
+Vì vậy bảng cảnh báo giữ tất cả các nhóm và dùng cờ này để sắp thứ tự xem xét.
+Đối chứng giả lập thường diễn ra trong ít ngày hơn chiến dịch bơm, nên kết quả
+có thể phụ thuộc vào cách tạo dữ liệu. Cần kiểm chứng thêm với đợt tăng hợp lệ
+kéo dài qua nhiều tuần.
+
 ## Độ phủ trên Validation gốc và giới hạn
 
 Trên 54.786 review gốc, P5 cuối có 9 tập thành viên khác nhau, phủ **46 review
-(0,084%)** tại tuần đăng. Đồ thị ban đầu phủ 1.193 review, còn LCM tham chiếu
+(0,084%)** tại tuần đăng. Trong đó 4 nhóm được ưu tiên, phủ 20 review.
+Đồ thị ban đầu phủ 1.193 review, còn LCM tham chiếu
 phủ 408. Trong 25 nhà hàng xuất hiện trong cảnh báo P5, mã `3745` và `4698`
 cùng xuất hiện ở 3 tuần mỗi nơi, mã `3237` ở 2 tuần. Cửa sổ 30 ngày chồng lấn,
 nên nhiều tuần có thể phản ánh cùng một đợt hoạt động. Các mã này chỉ giúp
