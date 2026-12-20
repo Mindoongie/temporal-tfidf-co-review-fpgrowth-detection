@@ -7,11 +7,11 @@ import argparse
 from pathlib import Path
 
 import _bootstrap  # noqa: F401
-from drm.config import PROJECT_ROOT, load_config, resolve
-from drm.io import write_table
-from drm.quality import profile, to_markdown
-from drm.raw_loaders import DROP_LOG, detect_format, load_raw
-from drm.snapshot import build_snapshots
+from src.data.config import PROJECT_ROOT, load_config, resolve
+from src.data.io import write_table
+from src.data.quality import profile, to_markdown
+from src.data.raw_loaders import DROP_LOG, detect_format, load_raw
+from src.data.snapshot import build_snapshots
 
 
 def main():

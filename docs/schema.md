@@ -1,7 +1,7 @@
-# Schema bảng trung gian (chốt GĐ1, TV1)
+# Schema bảng trung gian
 
 Định dạng: **Parquet** (mặc định, giữ kiểu dữ liệu) hoặc CSV UTF-8 (dự phòng). Luôn đọc/ghi qua
-`drm.io.read_table / write_table` để được ép kiểu và kiểm schema tự động. Định nghĩa gốc ở `src/drm/schema.py`.
+`src.data.io.read_table / write_table` để được ép kiểu và kiểm schema tự động. Định nghĩa gốc ở `src/data/schema.py`.
 
 ## Khóa chung
 
@@ -15,12 +15,15 @@
 
 ## Bảng
 
-**`reviews`** (TV1 xuất): `review_id, user_id, product_id, timestamp (ngày, 00:00), rating (Int8 1–5), text (gốc, chưa làm sạch), label (1 = filtered, 0 = recommended), label_raw, dataset`.
+**`reviews`** (P1 xuất): `review_id, user_id, product_id, timestamp (ngày, 00:00), rating (Int8 1–5), text (gốc, chưa làm sạch), label (1 = filtered, 0 = recommended), label_raw, dataset`.
 Nhãn Yelp là nhãn của bộ lọc, tức *nhãn gần đúng*.
 
-**`snapshots`** (TV1 xuất): `snapshot_id, cutoff, prev_cutoff, n_observed, n_batch`. Xem `docs/snapshot.md`.
+**`snapshots`** (P1 xuất): `snapshot_id, cutoff, prev_cutoff, n_observed, n_batch`. Xem `docs/snapshot.md`.
 
-**Nhóm ứng viên** (TV2 xuất từ FP-Growth; TV5 dùng cùng schema cho nhóm bơm giả lập với `method='synthetic'`).
+**`split`** (P1 xuất, đã khóa): `review_id, split (train | val | test), snapshot_id (Chủ nhật cuối tuần của review)`.
+Đọc kèm review bằng `src.data.dataset.load_reviews`. Xem `docs/data.md`.
+
+**Nhóm ứng viên** (P3 xuất; P5 dùng cùng schema cho nhóm bơm giả lập với `method='synthetic'`).
 Lưu dạng *dài*, không lưu list trong ô:
 
 | Bảng | Khóa | Cột |
@@ -32,16 +35,26 @@ Lưu dạng *dài*, không lưu list trong ô:
 
 Nhóm tính tại snapshot nào thì chỉ được dùng dữ liệu `<=` cutoff của snapshot đó.
 
-**Đặc trưng**: mỗi module một file `features_<module>.parquet`, khóa `(snapshot_id, review_id)`,
-chỉ chứa review thuộc lô của snapshot đó (mỗi review đúng 1 dòng). Tiền tố cột:
+**Đặc trưng**: mỗi nhánh một file `feat_<nhánh>.parquet`, khóa `review_id`, nằm cạnh `reviews.parquet` của bộ tương ứng
+(`data/interim/yelpnyc/` hoặc `data/interim/yelpnyc_dev/`). Luôn lưu bằng `save_features`, hàm này kiểm mọi quy ước dưới đây
+và không ghi file nếu sai:
 
-| Tiền tố | Người phụ trách |
-|---|---|
-| `raw_` | TV5, đặc trưng thô B0 |
-| `pair_`, `fpg_` | TV2, đồng đánh giá theo cặp (B2) và nhóm FP-Growth (B3) |
-| `txt_`, `gcs_` | TV3, văn bản cá nhân và tương đồng nội dung nhóm |
-| `beh_`, `tmp_` | TV4, hành vi cá nhân (B1) và burst/GTW/GD/GETF |
-| `prd_` | thống kê sản phẩm |
+```python
+from src.data.dataset import save_features
+save_features(df, "text", "yelpnyc_dev")   # bỏ tên bộ đi là ghi cho bộ chính
+```
 
-Cấm cột `label`, `label_raw` trong bảng đặc trưng (bị `validate` chặn). Review không thuộc nhóm nào:
+- Đủ mọi review của bộ (bộ chính: 354.363 dòng), mỗi review đúng một dòng. Thiếu giá trị thì để NaN, không bỏ dòng.
+- Chỉ gồm `review_id` và các cột số. Không có nhãn, `split`, `snapshot_id`: tuần và tập lấy từ bảng `split`.
+- Tên cột có tiền tố của nhánh, để ghép 5 file ở bước 5 không trùng tên:
+
+| File | Nhánh | Tiền tố |
+|---|---|---|
+| `feat_behavior` | P1 | `beh_` hành vi user, `raw_` số sao của review, `prd_` thống kê nhà hàng |
+| `feat_text` | P2 | `txt_` |
+| `feat_patterns` | P3 | `pat_` tổ hợp thuộc tính phổ biến, `fpg_` nhóm user, `gcs_` độ giống văn bản trong nhóm (kế hoạch mới không dùng) |
+| `feat_anomaly` | P4 | `tmp_` đột biến theo thời gian, `ano_` điểm bất thường |
+| `feat_graph` | P5 | `gra_` quan hệ nhìn từ nhà hàng, `pair_` đồng đánh giá theo cặp |
+
+Review không thuộc nhóm nào:
 để giá trị đặc trưng nhóm là NaN/0 **kèm cờ** `<prefix>has_group = 0` ("không có bằng chứng nhóm").

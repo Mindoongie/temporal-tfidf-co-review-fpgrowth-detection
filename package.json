@@ -1,5 +1,5 @@
 {
-  "name": "temporal-tfidf-co-review-fpgrowth-detection",
+  "name": "yelpmining",
   "private": true,
   "type": "module",
   "scripts": {

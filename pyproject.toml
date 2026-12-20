@@ -1,14 +1,14 @@
 [project]
-name = "drm"
+name = "yelpmining"
 version = "0.1.0"
-description = "Detecting Review Manipulation on a Large-Scale Labeled Yelp Review Dataset using Temporal Splits, TF-IDF, Pairwise Co-Review, and FP-Growth Group Mining (BTL Data Mining)"
+description = "Khai phá review bị bộ lọc Yelp ẩn trên YelpNYC / YelpZip (BTL Khai phá dữ liệu)"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+include = ["src*"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["."]
 testpaths = ["tests"]
 # numpy 2.2 + pandas 2.3 báo DeprecationWarning "generic unit" cho mọi pd.Timedelta(days=...) — không ảnh hưởng kết quả
 filterwarnings = ["ignore:The 'generic' unit for NumPy timedelta:DeprecationWarning"]

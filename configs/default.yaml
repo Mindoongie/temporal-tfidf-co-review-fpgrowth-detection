@@ -2,9 +2,9 @@
 seed: 42
 
 dataset:
-  name: yelpzip            # yelpchi | yelpnyc | yelpzip
-  raw_dir: data/raw/yelpzip
-  interim_dir: data/interim/yelpzip
+  name: yelpnyc
+  raw_dir: data/raw/yelpnyc
+  interim_dir: data/interim/yelpnyc
   format: parquet          # parquet (mặc định) | csv
 
 snapshot:
@@ -14,7 +14,16 @@ snapshot:
   # Lô chấm điểm của cutoff t = review có date trong (cutoff_trước, t].
   min_history_days: 0      # bỏ qua các mốc cắt quá sớm nếu cần
 
-# TV2 · GĐ1 — xem docs/tv2_transaction_definition.md
+split:                       # scripts/make_split.py, đã khóa: không đổi sau khi các nhánh bắt đầu
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  sha: 57bfe303f078c829
+
+dev:                         # bộ phát triển: nhà hàng chọn ngẫu nhiên, chỉ Train + Validation
+  name: yelpnyc_dev
+  n_products: 80
+  sha: adf5929a59ee3bf4
 
 eda:
   low_activity_threshold: 3   # user < 3 review = "ít hoạt động"

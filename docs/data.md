@@ -1,85 +1,78 @@
-# Nguồn dữ liệu thô
+# Dữ liệu
 
-## Dataset đang dùng: `yelpzip` (`data/raw/yelpzip/yelpzip_sub.csv`)
+## Nguồn
 
-Lát cắt **không trùng YelpNYC** trích từ `Yelp_Dataset.zip` bằng [`scripts/make_sub_from_zip.py`](../scripts/make_sub_from_zip.py):
-**67,413 review**, **32,845 user**, **200 nhà hàng**, khoảng thời gian **2005-02-15 → 2015-01-10**, tỷ lệ bị lọc **15.29%** (10,306 fake / 57,107 real).
-Đặt file vào `data/raw/yelpzip/yelpzip_sub.csv` (thư mục `data/raw/` không commit — mỗi người tự đặt file hoặc chạy `python scripts/make_sub_from_zip.py`), cột:
+- **Tên gọi trong báo cáo:** YelpNYC / YelpZip (bản phân phối lại). Không gọi là YelpChi.
+- **File gốc:** `Yelp-Dataset.zip`, 278.172.198 byte,
+  SHA-256 `65f9ca0fc9f2937a0d419f2c6c771a7eec52d15e5ec96381812b09911b0102a7`.
+- **Nơi tải:** *chưa ghi, P1 bổ sung đường link.*
+- **Ngày tải:** *P1 xác nhận.* File trên máy P1 có ngày tạo 05/12/2026.
+- **Trích dẫn:** S. Rayana, L. Akoglu. *Collective Opinion Spam Detection: Bridging Review Networks and Metadata.* KDD 2015.
+- **Đối chiếu với bản chính thức:** `yelpzip.csv` có 608.458 review (chính thức 608.598, thiếu 140, chưa rõ lý do). Phần NYC
+  có tỷ lệ bị lọc 10,27%, khớp bản chính thức.
 
-```
-unnamed: 0,user_id,prod_id,rating,label,date,text,tag
-```
+## Nhãn
 
-- `text` là văn bản **gốc** (còn dấu câu, chữ hoa, từ phủ định).
-- `label` `-1` / `tag` `fake` = bị lọc (`label = 1`); `label` `1` / `tag` `real` = recommended (`label = 0`) — loader kiểm tra hai cột khớp nhau.
-- Không có `review_id` gốc: dùng `yelpzip_<số thứ tự dòng gốc>` từ cột `unnamed: 0`.
-- Không chia sẵn train/test, không cân bằng nhãn, không có cột đặc trưng tính sẵn.
+`label = 1` là review **bị bộ lọc tự động của Yelp ẩn**, `0` là được hiển thị. Không ai xác nhận review nào thật sự giả.
+Trong file nguồn, nhãn `-1` là bị lọc và `1` là hiển thị; `src/data/raw_loaders.py` đã đổi lại.
 
-`configs/default.yaml` đã trỏ sẵn vào `data/raw/yelpzip`:
+## Các bộ
 
-```bash
-python scripts/ingest_raw.py                                          # -> data/interim/yelpzip/ + reports/data_quality_yelpzip.md
-python scripts/run_baselines.py --config config/config_yelpzip.yaml   # B0/B1 của TV5 trên yelpzip
-python scripts/run_pipeline.py --source interim --dataset yelpzip     # Pipeline B0-B3 (TV1-TV5) trên yelpzip
-```
+Nằm trong `data/interim/`, không commit.
 
-Kết quả ingest: `data/interim/yelpzip/reviews.parquet` (67,413 dòng), `snapshots.parquet` (478 mốc tuần),
-báo cáo [`reports/data_quality_yelpzip.md`](../reports/data_quality_yelpzip.md).
+| Thư mục | Nội dung | Review | Nhà hàng | User | Dùng khi nào |
+|---|---|---|---|---|---|
+| `yelpnyc` | Bộ chính, đủ Train / Validation / Test | 354.363 | 914 | 158.982 | Chạy chính thức |
+| `yelpnyc_dev` | 80 nhà hàng NYC chọn ngẫu nhiên, chỉ Train + Validation | 34.841 | 80 | 26.652 | Viết code, thử nhanh |
+| `yelpzip_other` | Phần YelpZip ngoài NYC | 254.095 | 4.130 | 115.502 | Chỉ ở bước 6, chưa ai mở |
 
-> Bộ Kaggle `virenraina/yelp-fake-review-dataset` (`new_data_train.csv`/`new_data_test.csv`) **không dùng**:
-> text đã làm sạch (mất dấu câu, stopword), cân bằng 50/50, chia sẵn train/test, có cột hồ sơ user
-> tại thời điểm crawl (`reviewCount`, `friendCount`, `fanCount`...) gây rò rỉ thông tin tương lai.
+- Nhà hàng NYC được nhận ra bằng dấu vân tay (ngày, số sao) vì hai bộ dùng mã khác nhau: ghép được 914/923 (904 khớp chính xác,
+  10 trùng trên 90%). 9 nhà hàng còn lại không có trong YelpZip, nên `yelpzip_other` không phải loại thêm nhà hàng nào.
+- 12,3% user của `yelpzip_other` cũng có mặt ở NYC; họ viết 23,4% số review của phần này.
+- Bộ phát triển chỉ giữ review của 80 nhà hàng, nên lịch sử của user bị thiếu. **Không rút kết luận từ bộ này.**
 
-## Bộ YelpNYC cho Scalability (TV1 · GĐ3)
+## Chia tập (đã khóa)
 
-Nhóm chốt **hai bộ**: `yelpzip` (67k, bộ chính, mọi kết quả mô hình) và `yelpnyc` (chỉ để đo quy mô và kiểm tra giao
-thức), đúng lát cắt "từ YelpChi lên YelpNYC" của `chốt.md`. Không dùng thêm bộ nào khác.
+Chia theo thời gian 70/15/15, cắt ở ranh giới tuần nên không tuần nào nằm ở hai tập.
 
-```bash
-python scripts/make_scale_slices.py --zip "đường/dẫn/Yelp-Dataset.zip"   # -> data/interim/yelpnyc/
-python scripts/run_pipeline.py --dataset yelpnyc
-```
+| Tập | Từ | Đến | Review | Tỷ lệ |
+|---|---|---|---|---|
+| train | 2004-10-20 | 2013-12-29 | 247.270 | 69,8% |
+| val | 2013-12-30 | 2014-07-20 | 54.786 | 15,5% |
+| test | 2014-07-21 | 2015-01-07 | 52.307 | 14,8% |
 
-Script đọc YelpZip đầy đủ (`yelpzip.csv`, 608,458 review) để lọc nhà hàng NYC. File này chỉ được giải nén vào thư mục
-tạm rồi xóa ngay, không giữ trong `data/`. Riêng `Yelp Metadata.xlsx` của YelpNYC (~10 MB, nằm trong `YelpNYC.zip`
-lồng bên trong) được giữ ở `data/raw/yelpnyc/`.
+`split.parquet` có 3 cột: `review_id`, `split`, `snapshot_id` (Chủ nhật cuối tuần của review).
 
-| Bộ | Review | Nhà hàng | Ghi chú |
-|---|---|---|---|
-| `yelpzip` | 67,413 | 200 | bộ chính của nhóm (cỡ YelpChi) |
-| `yelpnyc` | 354,363 | 914 | nhà hàng YelpNYC trong YelpZip (ghép 914/923 bằng hàm của TV2); không giao với bộ 67k |
-
-Chi tiết và băm `review_id` để đối chiếu giữa các máy: [`reports/tv1_stage3_slices.md`](../reports/tv1_stage3_slices.md).
-
-## YelpChi (dự kiến ban đầu, chưa có)
-
-Bản có đủ **văn bản, user_id, product_id, review_id, ngày, nhãn filtered/recommended** là bản gốc của
-Mukherjee et al. (2013), được Rayana & Akoglu (2015) phát hành lại. Trang ODDS (Stony Brook) mô tả dữ liệu
-nhưng **không có link tải công khai**: phải gửi email xin tác giả (Shebuti Rayana, địa chỉ ghi trên trang).
-
-- YelpChi: https://odds.cs.stonybrook.edu/?p=565 (201 khách sạn và nhà hàng ở Chicago, 38,063 reviewer)
-- YelpNYC: https://odds.cs.stonybrook.edu/?p=552 (923 nhà hàng, 160,225 reviewer)
-- YelpZip: https://odds.cs.stonybrook.edu/?p=562
-
-> Lưu ý: bản YelpChi trong DGL / PyG / CARE-GNN (`YelpChi.mat`) chỉ có ma trận đặc trưng 32 chiều đã tính sẵn,
-> **không có text, user_id, timestamp** nên không dùng được cho dự án này.
-
-## Đặt file
-
-| Định dạng nhận được | Đặt vào | Quy đổi nhãn |
-|---|---|---|
-| `yelpResData.db`, `yelpHotelData.db` (SQLite, bảng `review`) | `data/raw/yelpchi/` | `flagged`: Y/YR thành 1, N/NR thành 0 |
-| `yelpzip_sub.csv` / `yelpzip.csv` (cột `user_id,prod_id,rating,label,date,text,tag`) | `data/raw/yelpzip/` | label -1 thành 1 (bị lọc), 1 thành 0 |
-| `metadata` + `reviewContent` (TSV, không header) | `data/raw/<dataset>/` | label -1 thành 1 (bị lọc), 1 thành 0 |
-| một file `.csv` | `data/raw/<dataset>/` | ánh xạ cột qua `drm.raw_loaders.load_csv(columns=...)` |
-
-Sau đó chạy:
+## Tạo lại trên máy khác
 
 ```bash
-python scripts/ingest_raw.py
-python scripts/ingest_raw.py --dataset yelpnyc --raw data/raw/yelpnyc --out data/interim/yelpnyc
+python scripts/make_yelpnyc.py --zip "đường/dẫn/Yelp-Dataset.zip"   # bước 1: yelpnyc, yelpzip_other
+python scripts/make_split.py                                        # bước 2: split.parquet, yelpnyc_dev
 ```
 
-Kết quả: `data/interim/<dataset>/reviews.parquet`, `snapshots.parquet` và báo cáo
-`reports/data_quality_<dataset>.md` (đủ trường hay không, tỷ lệ null, phân bố nhãn, trùng lặp, % user < 3 review, theo năm).
-Dòng thiếu khóa/ngày/nhãn hoặc trùng `review_id` bị loại và được ghi lại trong báo cáo.
+Không có file zip thì chép nguyên thư mục `data/interim/` từ máy P1. Hai máy giống nhau khi các mã băm khớp:
+
+| Đối tượng | Mã băm |
+|---|---|
+| `yelpnyc` (review_id) | `83d41f30a268e0bf` |
+| `yelpzip_other` (review_id) | `6f89783c9bbfc1c5` |
+| `split.parquet` | `57bfe303f078c829` |
+| `yelpnyc_dev` (review_id) | `adf5929a59ee3bf4` |
+
+Hai mã cuối được khóa trong `configs/default.yaml`; `make_split.py` dừng và không ghi gì nếu kết quả lệch.
+
+## Cách đọc (P1–P5)
+
+```python
+from src.data.dataset import load_labels, load_reviews, save_features
+
+r = load_reviews("yelpnyc_dev")   # thử nhanh
+r = load_reviews()                # bộ chính: review + split + snapshot_id, không có nhãn
+y = load_labels()                 # review_id, split, label của Train + Validation, để train và đối chiếu
+save_features(df, "graph")        # ghi feat_graph.parquet, quy ước ở schema.md
+```
+
+- Ngày của review nằm ở cột `timestamp` (00:00, không có giờ).
+- Đặc trưng tính cho **mọi** review, kể cả Test, và chỉ từ dữ liệu tới hết tuần của review ([snapshot.md](snapshot.md)).
+- Thứ gì cần fit (TF-IDF, Isolation Forest...) thì chỉ fit trên Train.
+- `load_labels` từ chối trả nhãn Test trước bước 6. Đừng đọc thẳng `reviews.parquet` để lấy nhãn.

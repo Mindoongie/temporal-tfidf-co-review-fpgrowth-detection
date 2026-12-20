@@ -1,4 +1,4 @@
-# Quy tắc snapshot chống rò rỉ (chốt GĐ1, TV1)
+# Quy tắc snapshot chống rò rỉ
 
 **Thời điểm ra quyết định**: hệ thống chấm điểm theo lô vào cuối mỗi kỳ (mặc định **cuối tuần, Chủ nhật**;
 đặt `snapshot.freq: M` để chấm cuối tháng).
@@ -12,23 +12,22 @@ Với các mốc `t_1 < t_2 < …`:
    Ví dụ "số review của user" là số review của user có `timestamp <= t_k`, *không phải* trên toàn bộ dữ liệu.
 4. Yelp chỉ có **ngày**, nên các review cùng lô có thể thấy nhau. Điều này hợp lệ, vì quyết định đưa ra lúc cuối kỳ khi cả lô đã tồn tại.
 5. **Nhãn không lộ cho module đặc trưng**: `snap.observed` và `snap.batch` đã bỏ `label`, `label_raw`.
-   Dùng nhãn để huấn luyện là việc của giao thức Train/Val/Test (TV5): mô hình huấn luyện ở mốc nào
+   Dùng nhãn để huấn luyện là việc của giao thức Train/Val/Test (`temporal_split.py`): mô hình huấn luyện ở mốc nào
    chỉ dùng nhãn của review đã quan sát tại mốc đó.
-6. Mọi thứ *fit* trên dữ liệu (TF-IDF, scaler, ngưỡng...) chỉ fit trên phần Train theo giao thức của TV5.
+6. Mọi thứ *fit* trên dữ liệu (TF-IDF, scaler, ngưỡng...) chỉ fit trên phần Train theo `temporal_split.py`.
 
-## API (`src/drm/snapshot.py`)
+## API (`src/data/snapshot.py`)
 
 | Hàm | Dùng để |
 |---|---|
 | `build_snapshots(reviews, freq)` | bảng các mốc cắt (schema `snapshots`) |
 | `iter_snapshots(reviews, freq)` | duyệt `Snapshot(snapshot_id, cutoff, prev_cutoff, observed, batch)` |
 | `compute_by_snapshot(reviews, fn, freq)` | chạy `fn(snap)` ở từng mốc, ghép kết quả và **tự kiểm rò rỉ** |
-| `check_features_no_future(features, reviews, snapshots)` | kiểm một bảng đặc trưng có sẵn |
 | `observed_view / batch_view(reviews, cutoff, ...)` | lấy view tại một mốc tùy ý |
 
-`check_features_no_future` báo `LeakageError` khi: có cột nhãn; có review được chấm ở mốc *trước* khi nó xuất hiện;
-review bị chấm ở mốc muộn hơn lô của nó; hoặc một review bị chấm nhiều lần.
+`compute_by_snapshot` báo `LeakageError` khi: có cột nhãn; có review được chấm ở mốc *trước* khi nó xuất hiện;
+review bị chấm ở mốc muộn hơn lô của nó; hoặc một review bị chấm nhiều lần. Kết quả có khóa `review_id`, lưu bằng
+`src.data.dataset.save_features`.
 
-**Hiệu năng**: tính lại từ đầu ở mỗi mốc tuần tốn O(n × số mốc). Với YelpChi (~67k review) vẫn chấp nhận được;
-với YelpNYC nên tính tăng dần (cộng dồn thống kê theo lô), nhưng kết quả vẫn phải qua `check_features_no_future`.
-Module loader kiểm tra rò rỉ tự động ở mức pipeline là việc của TV1 ở GĐ2.
+**Hiệu năng**: tính lại từ đầu ở mỗi mốc tuần tốn O(n × số mốc). Với YelpNYC (~354k review) nên tính tăng dần (cộng dồn thống kê theo lô), nhưng hàm đặc trưng vẫn phải qua `check_future_invariance`.
+Kiểm rò rỉ cho bảng đặc trưng bất kỳ: `src/data/leakcheck.py`.
