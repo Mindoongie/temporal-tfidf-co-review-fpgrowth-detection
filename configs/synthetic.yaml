@@ -32,6 +32,8 @@ injection:
   duplicate_text_prob: 0.25
 
 evaluation:
+  calibration_seeds: [2026, 2027, 2028]
+  confirmation_seeds: [2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036]
   # Ngưỡng Jaccard thành viên từng chốt trên bộ 67k cũ; phải chọn lại trên YelpNYC
   # (scripts/evaluate_group_recovery.py).
   tau: 0.25

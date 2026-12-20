@@ -286,10 +286,8 @@ def inject_collusion(
         )
 
     # Tập (user, product) đã có trong Train + target để tránh tạo review trùng cặp.
-    known_pairs = set(zip(
-        pd.concat([train[["user_id", "product_id"]], target[["user_id", "product_id"]]],
-                  ignore_index=True).itertuples(index=False, name=None)
-    ))
+    known_pairs = set(zip(train["user_id"], train["product_id"]))
+    known_pairs.update(zip(target["user_id"], target["product_id"]))
 
     user_last = dict(zip(users["user_id"].astype(str), users["last_review"]))
     pool = users["user_id"].astype(str).tolist()

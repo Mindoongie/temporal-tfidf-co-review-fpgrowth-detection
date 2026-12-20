@@ -59,6 +59,18 @@ def test_dev_sample_ignores_products_only_in_test(reviews, split):
     assert sample_dev_products(r, split, 5, seed=1) == sample_dev_products(r, split, 5, seed=1)
 
 
+def test_load_reviews_projects_out_labels(root, monkeypatch):
+    read = pd.read_parquet
+
+    def check_columns(path, **kwargs):
+        if path.name == "reviews.parquet":
+            assert not set(kwargs["columns"]).intersection(LABEL_COLS)
+        return read(path, **kwargs)
+
+    monkeypatch.setattr(pd, "read_parquet", check_columns)
+    load_reviews("mini", root)
+
+
 def test_loader_hides_labels_and_guards_test(reviews, split, root):
     r = load_reviews("mini", root)
     assert len(r) == len(reviews) and not set(LABEL_COLS) & set(r.columns)

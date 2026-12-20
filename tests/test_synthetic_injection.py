@@ -112,6 +112,8 @@ def test_injection_contract_and_no_leakage():
 
     # Không tạo trùng cặp user–product hoặc trùng review_id.
     assert not res.injected.duplicated(["user_id", "product_id"]).any()
+    pairs = ["user_id", "product_id"]
+    assert res.injected.merge(pd.concat([train, val])[pairs], on=pairs).empty
 
     # Cờ đánh giá trên bản sao Validation: chỉ review bơm mới có cờ synthetic.
     syn_flag = res.target["is_synthetic"].eq(True)

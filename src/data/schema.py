@@ -211,6 +211,7 @@ def validate(df: pd.DataFrame, schema: TableSchema) -> list[str]:
         bad = ~df["label"].isin([0, 1])
         if bad.any():
             errors.append(f"label ngoài {{0,1}}: {int(bad.sum())} dòng")
+    if schema.name in {"reviews", "unlabeled_reviews"}:
         r = df["rating"].dropna()
         if len(r) and ((r < 1) | (r > 5)).any():
             errors.append("rating ngoài [1,5]")
