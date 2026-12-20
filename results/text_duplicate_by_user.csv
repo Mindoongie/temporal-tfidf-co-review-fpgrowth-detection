@@ -1,0 +1,12 @@
+user,kind,size,sum,mean
+1 review,giống review của user khác,285,156,0.5474
+1 review,không gần trùng,118382,21925,0.1852
+2 review,chỉ giống review của chính mình,19,11,0.5789
+2 review,giống review của user khác,69,37,0.5362
+2 review,không gần trùng,49631,4594,0.0926
+3-9 review,chỉ giống review của chính mình,38,14,0.3684
+3-9 review,giống review của user khác,162,87,0.5370
+3-9 review,không gần trùng,88612,3637,0.0410
+từ 10 review,chỉ giống review của chính mình,10,0,0.0000
+từ 10 review,giống review của user khác,76,62,0.8158
+từ 10 review,không gần trùng,44772,637,0.0142

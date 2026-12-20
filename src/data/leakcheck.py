@@ -11,6 +11,8 @@ Ba lớp kiểm tra, từ rẻ đến đắt:
    bị CẮT CỤT tại mốc c (hoặc bị xáo nhãn). Đặc trưng của review có timestamp <= c phải giữ nguyên.
    Đây là phép thử mạnh nhất: bắt được cả rò rỉ "ngầm" (ví dụ thống kê toàn cục fit trên cả tương lai)
    mà kiểm tra cấu trúc không thấy.
+   `check_order_invariance` bắt một đường rò rỉ riêng của bộ dữ liệu này: trong file nguồn, review bị lọc của mỗi
+   nhà hàng đứng TRƯỚC review hiển thị, nên `review_id` và thứ tự dòng chứa sẵn nhãn (xem docs/data.md).
 """
 from __future__ import annotations
 
@@ -147,6 +149,28 @@ def check_label_invariance(fn: Callable[[pd.DataFrame], pd.DataFrame], reviews: 
     if not np.allclose(a[cols].to_numpy(dtype=float), b[cols].to_numpy(dtype=float), equal_nan=True):
         raise LeakageError(f"[{name}] đặc trưng thay đổi khi đổi nhãn: module đang đọc nhãn")
     return {"table": name, "label_invariant": True, "columns_checked": len(cols)}
+
+
+def check_order_invariance(fn: Callable[[pd.DataFrame], pd.DataFrame], reviews: pd.DataFrame,
+                           name: str = "features", seed: int = 0, atol: float = 1e-6,
+                           full: pd.DataFrame | None = None) -> dict:
+    """Xáo thứ tự dòng và đánh lại review_id ngẫu nhiên rồi chạy lại: đặc trưng phải không đổi.
+
+    Đổi nghĩa là hàm phá hòa (review cùng ngày) theo review_id hoặc theo thứ tự dòng, mà thứ tự đó chứa nhãn.
+    """
+    full = fn(reviews) if full is None else full
+    rng = np.random.default_rng(seed)
+    ids = reviews["review_id"].astype(str).to_numpy()
+    new = np.array([f"x{i:09d}" for i in rng.permutation(len(ids))])
+    other = reviews.assign(review_id=new).iloc[rng.permutation(len(ids))].reset_index(drop=True)
+    b = fn(other).set_index("review_id").loc[new]
+    a = full.set_index("review_id").loc[ids]
+    cols = feature_columns(a.reset_index())
+    diff = ~np.isclose(a[cols].to_numpy(dtype=float), b[cols].to_numpy(dtype=float), atol=atol, equal_nan=True)
+    if diff.any():
+        raise LeakageError(f"[{name}] đặc trưng đổi khi xáo review_id/thứ tự dòng: {int(diff.any(axis=1).sum())} "
+                           f"review, cột {[cols[j] for j in np.flatnonzero(diff.any(axis=0))][:8]}")
+    return {"table": name, "order_invariant": True, "columns_checked": len(cols)}
 
 
 def _to_naive(s: pd.Series) -> pd.Series:

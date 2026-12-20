@@ -1,0 +1,5 @@
+kind,n_reviews,single_review_user,beh_n_reviews,beh_days_since_first,raw_rating,txt_n_words,txt_n_exclaim,txt_first_singular_ratio,prd_n_reviews
+"bị lọc, mô hình bắt được",1424,0.8483,1.4073,1.3750,3.7079,60.6201,1.4157,0.0309,1180.9396
+"bị lọc, mô hình bỏ sót hẳn",885,0.0655,8.3458,243.2260,4.1853,94.6057,1.1288,0.0294,831.5446
+"hiển thị, mô hình báo nhầm",3827,0.9255,1.1105,0.0881,3.4471,70.9391,1.2955,0.0331,818.3979
+"hiển thị, mô hình đúng",26508,0.0534,11.2987,603.9390,4.0184,143.5057,1.3174,0.0361,777.0903

@@ -18,10 +18,11 @@ from src.data.temporal_split import (
     temporal_train_val_test_split,
     verify_no_leakage,
 )
-from src.eval.metrics import compute_all_metrics, precision_recall_at_k, find_best_threshold
-from src.behavior.raw_features import extract_raw_features, RAW_FEATURE_NAMES
-from src.behavior.behavior_features import BehaviorFeatureExtractor
-from src.eval.baseline import train_baseline, predict_baseline
+from src.eval.metrics import bootstrap_compare, compute_all_metrics, precision_recall_at_k, find_best_threshold
+from src.behavior.behavior_features import FEATURES, behavior_features
+from src.data.leakcheck import (LeakageError, check_future_invariance, check_label_invariance,
+                                check_order_invariance)
+from src.eval.baseline import feature_importance, predict_baseline, train_baseline
 
 
 def generate_mock_data(n_reviews, seed=42):
@@ -110,123 +111,98 @@ class TestMetrics(unittest.TestCase):
         self.assertTrue(np.isnan(metrics['average_precision']))
 
 
-class TestFeaturesAndLeakage(unittest.TestCase):
-    def test_raw_features_basic_and_empty_text(self):
-        df = pd.DataFrame({
-            'rating': [5, 1],
-            'text': ['Great FOOD!! Why?', ''],
-        }, index=[10, 20])
-        feats = extract_raw_features(df)
-        self.assertListEqual(list(feats.index), [10, 20])
-        self.assertListEqual(list(feats.columns), RAW_FEATURE_NAMES)
-        self.assertEqual(feats.loc[10, 'exclamation_count'], 2.0)
-        self.assertEqual(feats.loc[10, 'question_mark_count'], 1.0)
-        self.assertEqual(feats.loc[20, 'review_length_words'], 0.0)
-        self.assertFalse(feats.isna().any().any())
+class TestBootstrap(unittest.TestCase):
+    def test_matches_sklearn_with_ties_and_weights(self):
+        from sklearn.metrics import average_precision_score, roc_auc_score
 
-    def test_behavior_strict_causal_no_future_leakage(self):
-        """
-        Kiểm chứng BẤT BIẾN NHÂN QUẢ (Causal Invariance):
-        Nếu thay đổi toàn bộ rating, user_id, product_id, text của các review ở tương lai (> T_k),
-        mọi đặc trưng hành vi cho các review ở quá khứ (<= T_k) PHẢI GIỐNG HỆT NHAU 100%.
-        """
-        df = generate_mock_data(n_reviews=600, seed=99)
-        train_df, val_df, test_df, _ = temporal_train_val_test_split(
-            df, snapshot_freq='W', align_boundary=True
-        )
+        from src.eval.metrics import _Ranked
+        rng = np.random.default_rng(0)
+        y, w = rng.integers(0, 2, 500), rng.integers(0, 4, 500).astype(float)
+        score = np.round(rng.random(500) + 0.3 * y, 1)          # làm tròn để có nhiều điểm bằng nhau
+        ap, auc = _Ranked(y, score)(w)
+        self.assertAlmostEqual(ap, average_precision_score(y, score, sample_weight=w), places=10)
+        self.assertAlmostEqual(auc, roc_auc_score(y, score, sample_weight=w), places=10)
 
-        extractor = BehaviorFeatureExtractor(
-            tfidf_max_features=40, tfidf_min_df=2, snapshot_freq='W'
-        )
-        X_train_1 = extractor.fit_transform(train_df)
-        X_val_1 = extractor.transform(val_df, history_df=train_df)
+    def test_interval_and_paired_difference(self):
+        rng = np.random.default_rng(1)
+        y = (rng.random(3000) < 0.2).astype(int)
+        good, noise = y + rng.normal(0, 1, 3000), rng.random(3000)
+        t = bootstrap_compare(y, {"noise": noise, "good": good, "same": noise}, groups=rng.integers(0, 900, 3000),
+                              baseline="noise", n_boot=200).set_index("model")
+        self.assertTrue((t["ap_lo"] < t["ap"]).all() and (t["ap"] < t["ap_hi"]).all())
+        self.assertGreater(t.loc["good", "dap_lo"], 0)
+        self.assertEqual(tuple(t.loc["same", ["dap", "dap_lo", "dap_hi"]]), (0, 0, 0))
 
-        # Chọn mốc T_k ở giữa tập validation
-        val_snaps = sorted(assign_snapshot_cutoff(val_df['timestamp'], freq='W').unique())
-        mid_cutoff = val_snaps[len(val_snaps) // 2]
 
-        # Phá/đầu độc toàn bộ dữ liệu validation SAU mid_cutoff (những review tương lai)
-        val_poisoned = val_df.copy()
-        future_mask = assign_snapshot_cutoff(val_poisoned['timestamp'], freq='W') > mid_cutoff
-        self.assertTrue(future_mask.any())
-        val_poisoned.loc[future_mask, 'rating'] = 1
-        val_poisoned.loc[future_mask, 'user_id'] = train_df['user_id'].iloc[0]
-        val_poisoned.loc[future_mask, 'product_id'] = train_df['product_id'].iloc[0]
-        val_poisoned.loc[future_mask, 'text'] = 'POISONED FUTURE SPAM TEXT!!!!!'
+def _brute_force(r):
+    """Định nghĩa đặc trưng viết lại theo cách chậm nhưng hiển nhiên, để đối chiếu với bản gộp nhóm."""
+    day, rows = r["timestamp"], []
+    for x in r.itertuples():
+        end = x.timestamp + pd.Timedelta(days=6 - x.timestamp.dayofweek)
+        seen = r[day <= end]
+        u, p = seen[seen["user_id"] == x.user_id], seen[seen["product_id"] == x.product_id]
+        uo, po = u[u["review_id"] != x.review_id]["rating"], p[p["review_id"] != x.review_id]["rating"]
+        before = u.loc[u["timestamp"] < x.timestamp, "timestamp"]
+        rows.append({
+            "review_id": x.review_id, "beh_n_reviews": len(u), "prd_n_reviews": len(p),
+            "beh_is_first_day": float(before.empty), "beh_is_single": float(len(u) == 1),
+            "beh_days_since_first": (x.timestamp - u["timestamp"].min()).days,
+            "beh_days_since_prev": (x.timestamp - before.max()).days if len(before) else np.nan,
+            "beh_n_same_day": (u["timestamp"] == x.timestamp).sum(),
+            "beh_max_per_day": u["timestamp"].value_counts().max(),
+            "beh_mean_rating_others": uo.mean(), "beh_std_rating_others": uo.std(),
+            "beh_pct_extreme_others": uo.isin([1, 5]).mean() if len(uo) else np.nan,
+            "prd_mean_rating_others": po.mean(), "prd_std_rating_others": po.std(),
+            "prd_pct_extreme_others": po.isin([1, 5]).mean() if len(po) else np.nan,
+            "prd_rating_dev": x.rating - po.mean(), "beh_rating_dev_user": x.rating - uo.mean(),
+            "prd_age_days": (x.timestamp - p["timestamp"].min()).days})
+    return pd.DataFrame(rows)
 
-        X_val_2 = extractor.transform(val_poisoned, history_df=train_df)
 
-        past_mask = ~future_mask
-        np.testing.assert_allclose(
-            X_val_1.loc[past_mask].values,
-            X_val_2.loc[past_mask].values,
-            rtol=0, atol=1e-6,
-            err_msg="Phát hiện rò rỉ tương lai trong BehaviorFeatureExtractor!",
-        )
+class TestBehaviorFeatures(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # ít user và dồn lịch lại 10 lần để có nhiều review cùng user, cùng ngày
+        cls.r = make_mock(n_users=80, n_products=12, n_reviews=600, n_groups=3, seed=5)["reviews"]
+        t0 = cls.r["timestamp"].min()
+        cls.r["timestamp"] = t0 + pd.to_timedelta((cls.r["timestamp"] - t0).dt.days // 10, unit="D")
+        cls.f = behavior_features(cls.r)
 
-        # Kiểm chứng luôn trong nội bộ tập train: sửa nửa cuối train không ảnh hưởng nửa đầu
-        train_snaps = sorted(assign_snapshot_cutoff(train_df['timestamp'], freq='W').unique())
-        mid_tr_cutoff = train_snaps[len(train_snaps) // 2]
-        tr_future = assign_snapshot_cutoff(train_df['timestamp'], freq='W') > mid_tr_cutoff
-        tr_past = ~tr_future
+    def test_matches_slow_definition(self):
+        r = self.r.astype({"rating": float, "user_id": object, "product_id": object, "review_id": object})
+        slow = _brute_force(r)
+        self.assertEqual(list(self.f.columns), ["review_id"] + list(FEATURES))
+        self.assertGreater(self.f["beh_n_same_day"].max(), 1)
+        for c in slow.columns.drop("review_id"):
+            np.testing.assert_allclose(self.f[c], slow[c].astype(float), atol=1e-4, err_msg=c)
 
-        # Giữ nguyên vectorizer đã fit, chỉ kiểm tra phần causal history
-        tr_sub_only = train_df.loc[tr_past].copy()
-        X_tr_full = extractor.transform(train_df, history_df=None).loc[tr_past]
-        X_tr_past_only = extractor.transform(tr_sub_only, history_df=None)
-        np.testing.assert_allclose(
-            X_tr_full.values, X_tr_past_only.values,
-            rtol=0, atol=1e-6,
-            err_msg="Phát hiện rò rỉ tương lai bên trong chính tập Train!",
-        )
-        self.assertFalse(X_train_1.isna().any().any())
+    def test_no_leak(self):
+        sundays = pd.date_range(self.r["timestamp"].min(), self.r["timestamp"].max(), freq="W-SUN")
+        check_future_invariance(behavior_features, self.r, [sundays[len(sundays) // 2], sundays[-5]])
+        check_label_invariance(behavior_features, self.r)
+        check_order_invariance(behavior_features, self.r)
 
-    def test_behavior_rejects_future_history_df_and_cold_start_works(self):
-        df = generate_mock_data(n_reviews=400, seed=11)
-        train_df, val_df, test_df, _ = temporal_train_val_test_split(df)
-        ext = BehaviorFeatureExtractor(tfidf_max_features=30, tfidf_min_df=2)
-        ext.fit(train_df)
+    def test_order_check_catches_tie_breaking_by_id(self):
+        def leaky(r):
+            s = r.sort_values(["user_id", "timestamp", "review_id"])
+            return s[["review_id"]].assign(beh_rank=s.groupby("user_id").cumcount())
+        with self.assertRaises(LeakageError):
+            check_order_invariance(leaky, self.r)
 
-        # Truyền test_df làm history cho val_df phải bị chặn
-        with self.assertRaises(ValueError):
-            ext.transform(val_df, history_df=test_df)
+    def test_new_user_and_restaurant_have_missing_history(self):
+        r = pd.DataFrame({"review_id": ["a"], "user_id": ["u"], "product_id": ["p"], "rating": [5],
+                          "timestamp": [pd.Timestamp("2014-01-01")]})
+        f = behavior_features(r).iloc[0]
+        self.assertEqual((f["beh_is_single"], f["beh_is_first_day"], f["prd_n_reviews"]), (1, 1, 1))
+        self.assertTrue(f[["beh_mean_rating_others", "beh_days_since_prev", "prd_rating_dev"]].isna().all())
 
-        # Cold-start user/product mới hoàn toàn
-        cold_val = val_df.iloc[:5].copy()
-        cold_val['user_id'] = ['brand_new_u_' + str(i) for i in range(5)]
-        cold_val['product_id'] = ['brand_new_p_' + str(i) for i in range(5)]
-        X_cold = ext.transform(cold_val, history_df=train_df)
-        self.assertFalse(X_cold.isna().any().any())
-        self.assertTrue((X_cold['user_is_singleton'] == 1.0).all())
-        self.assertTrue((X_cold['is_first_review_of_product'] == 1.0).all())
-        # Leave-self-out phải dùng global_mean_rating_ chứ không trả về rating_deviation == 0 giả tạo
-        expected_dev = cold_val['rating'].values - ext.global_mean_rating_
-        np.testing.assert_allclose(X_cold['rating_deviation'].values, expected_dev, atol=1e-4)
-
-    def test_end_to_end_train_and_predict_on_mock(self):
-        df = generate_mock_data(n_reviews=2500, seed=42)
-        train_df, val_df, _, _ = temporal_train_val_test_split(df)
-
-        X_tr_raw = extract_raw_features(train_df)
-        X_va_raw = extract_raw_features(val_df)
-
-        ext = BehaviorFeatureExtractor(tfidf_max_features=100, tfidf_min_df=3)
-        X_tr_beh = ext.fit_transform(train_df)
-        X_va_beh = ext.transform(val_df, history_df=train_df)
-
-        y_tr = train_df['label'].values
-        y_va = val_df['label'].values
-
-        m_raw = train_baseline(X_tr_raw, y_tr, model_type='lightgbm', model_params={'n_estimators': 80})
-        m_beh = train_baseline(X_tr_beh, y_tr, model_type='lightgbm', model_params={'n_estimators': 80})
-
-        met_raw = compute_all_metrics(y_va, predict_baseline(m_raw, X_va_raw), k_values=[100])
-        met_beh = compute_all_metrics(y_va, predict_baseline(m_beh, X_va_beh), k_values=[100])
-
-        # Dữ liệu giả không cho biết bộ đặc trưng nào hơn, chỉ kiểm cả hai chạy thông và không tách hoàn hảo
-        for met in (met_raw, met_beh):
-            self.assertGreater(met['auc_roc'], 0.5)
-            self.assertLess(met['auc_roc'], 0.99)
+    def test_both_models_accept_missing_values(self):
+        X, y = self.f.drop(columns="review_id"), self.r["label"].to_numpy(dtype=int)
+        self.assertTrue(X.isna().any().any())
+        for kind in ("lightgbm", "logistic_regression"):
+            m = train_baseline(X, y, kind, {"n_estimators": 30} if kind == "lightgbm" else None)
+            self.assertGreater(compute_all_metrics(y, predict_baseline(m, X), k_values=[50])["auc_roc"], 0.5)
+            self.assertIn("beh_n_reviews", feature_importance(m).index)
 
 
 if __name__ == '__main__':

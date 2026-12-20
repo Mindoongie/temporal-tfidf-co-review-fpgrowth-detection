@@ -1,0 +1,24 @@
+feature,meaning,ap_drop,gain,lr_coef
+beh_days_since_first,Số ngày từ review đầu tiên của user,0.0230,0.5043,-1.1184
+prd_age_days,Số ngày từ review đầu tiên của nhà hàng,0.0116,0.0273,-0.0398
+prd_std_rating_others,Độ lệch chuẩn số sao các review khác của nhà hàng,0.0110,0.0207,0.0314
+prd_pct_extreme_others,Tỷ lệ 1 hoặc 5 sao trong các review khác của nhà hàng,0.0104,0.0226,0.2394
+beh_n_reviews,"Số review user đã viết, tính tới hết tuần",0.0056,0.0542,-0.6703
+prd_n_reviews,Số review của nhà hàng tới hết tuần,0.0040,0.0226,-0.0178
+prd_mean_rating_others,Số sao TB các review khác của nhà hàng,0.0034,0.0096,-0.1077
+beh_std_rating_others,Độ lệch chuẩn số sao các review khác của user,0.0024,0.0259,-0.0477
+beh_max_per_day,Số review nhiều nhất user viết trong một ngày,0.0023,0.0107,0.1753
+beh_day_of_week,Thứ trong tuần (0 = thứ Hai),0.0022,0.0061,0.0292
+prd_rating_dev,Số sao trừ số sao TB của nhà hàng,0.0020,0.0093,0.1065
+raw_rating,Số sao của review,0.0017,0.0244,-0.2760
+beh_pct_extreme_others,Tỷ lệ 1 hoặc 5 sao trong các review khác của user,0.0017,0.0211,0.1104
+raw_is_5star,Review 5 sao,0.0011,0.0011,0.1276
+beh_days_since_prev,Số ngày từ ngày hoạt động liền trước của user,0.0009,0.0348,0.1016
+beh_rating_dev_user,Số sao trừ số sao TB các review khác của user,0.0004,0.0084,0.0573
+beh_mean_rating_others,Số sao TB các review khác của user,0.0003,0.0431,-0.0539
+beh_is_weekend,Viết vào cuối tuần,0.0002,0.0002,-0.0772
+beh_is_single,User mới có đúng 1 review tính tới hết tuần,0.0000,0.0000,0.0417
+beh_n_same_day,Số review user viết trong cùng ngày,-0.0001,0.0062,0.0818
+raw_is_1star,Review 1 sao,-0.0011,0.0029,0.0731
+prd_abs_rating_dev,Trị tuyệt đối của độ lệch so với nhà hàng,-0.0011,0.0211,0.0085
+beh_is_first_day,Review viết trong ngày đầu tiên user hoạt động,-0.0012,0.1234,-0.2237
