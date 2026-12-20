@@ -10,6 +10,7 @@ from src.data.io import write_table
 from src.eval.synthetic_injection import (
     InjectionConfig, group_recovery_curve, inject_collusion, match_groups, select_tau,
 )
+from src.graph.group_scores import WindowGraph
 from src.graph.restaurant_groups import directional_groups, restaurant_groups, weekly_windows
 from src.patterns.groups import MiningConfig, mine_once, versions_to_tables
 
@@ -48,9 +49,12 @@ def lcm_reference(window, cutoff, mining):
             for g in tables["groups"].itertuples()]
 
 
-def weekly_alerts(rows, mining, compare=True):
+def weekly_alerts(rows, mining, compare=True, *, rank=False):
     for cutoff, window in weekly_windows(rows):
-        groups = {"graph": restaurant_groups(window), "directional": directional_groups(window)}
+        graph = None
+        groups = {"directional": directional_groups(window)}
+        if not rank:
+            groups["graph"] = restaurant_groups(window)
         if compare:
             groups["lcm"] = lcm_reference(window, cutoff, mining)
         # Chỉ tính độ phủ cho review của tuần hiện tại. Không gán ngược về tuần trước.
@@ -73,6 +77,10 @@ def weekly_alerts(rows, mining, compare=True):
                     if method == "directional":
                         earlier = evidence.loc[evidence.timestamp < batch_start, "user_id"]
                         dense["recurring"] = len(set(current.user_id).intersection(earlier)) >= 2
+                        if rank:
+                            if graph is None:
+                                graph = WindowGraph(window)
+                            dense.update(graph.scores(group, evidence, batch_start))
                     yield dense
                     if dense.get("recurring"):
                         yield {**dense, "method": "recurring"}

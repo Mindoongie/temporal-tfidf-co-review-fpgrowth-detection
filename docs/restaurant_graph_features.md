@@ -75,3 +75,44 @@ của cửa sổ 30 ngày. Cờ này giúp ưu tiên xem xét và không loại 
 Các biến thể ở bước 4 phục vụ phân tích riêng. Chúng không ghi thêm cột vào
 `feat_graph.parquet`. Đọc [báo cáo tìm lại nhóm](../reports/restaurant_group_recovery.md)
 để xem quy tắc phát hiện, các lần điều chỉnh và giới hạn của thí nghiệm.
+
+## Xếp hạng nhóm bằng đồ thị ngẫu nhiên
+
+```bash
+python scripts/rank_restaurant_groups.py --dataset yelpnyc --workers 2
+python -m pytest -q tests/test_graph_ranking.py
+```
+
+Script dùng dữ liệu Train và Validation, tự tạo lại các nhóm ứng viên theo tuần.
+Mặc định dùng một tiến trình và bộ phát triển. Cấu hình nằm trong mục `ranking`
+của [synthetic.yaml](../configs/synthetic.yaml). Chạy trên YelpNYC để tái lập
+[báo cáo xếp hạng](../reports/restaurant_group_ranking.md).
+
+Với mỗi cụm đã qua lọc theo sao và mật độ, lấy đồ thị đơn gồm tất cả cạnh
+người–nhà hàng trong 30 ngày kết thúc vào Chủ nhật. Các đại lượng được
+tính trước khi đối chiếu với bảng bơm.
+
+| Cột | Cách tính |
+|---|---|
+| `popularity` | Trung bình cosine trên từng cặp nhà hàng trong cụm. Với tập người đánh giá A và B, chia số người chung cho căn bậc hai của tích hai kích thước tập. |
+| `edges_observed` | Số cạnh thực tế nối người trong cụm tới nhà hàng trong cụm. |
+| `edges_expected` | Tích tổng bậc hai phía của cụm chia cho số cạnh toàn cửa sổ. |
+| `null_score` | Âm log cơ số 10 của xác suất mô hình ngẫu nhiên sinh ít nhất số cạnh quan sát được cho hai tập đỉnh cố định. |
+| `focus` | Tỷ lệ cạnh của thành viên đi tới các nhà hàng trong cụm. |
+| `agreement` | Tỷ lệ cao hơn giữa hai nhóm review 1–2 sao và 4–5 sao trên tổng số review nội cụm. |
+| `returning_share` | Tỷ lệ thành viên viết review trong cụm ở cả tuần đang xét và phần trước của cửa sổ. |
+| `combined` | `null_score × focus × agreement × (1 + returning_share) / 2`. |
+
+Mô hình cấu hình hai phía ghép ngẫu nhiên các đầu cạnh của người dùng với
+các đầu cạnh của nhà hàng. Với M cạnh toàn cửa sổ, U đầu cạnh của nhóm người
+và P đầu cạnh thuộc nhóm nhà hàng, số cạnh nội cụm tuân theo phân phối
+siêu bội Hypergeom(M, P, U). Mô hình bảo toàn bậc hai phía và cho phép cạnh
+song song khi ghép ngẫu nhiên. Đồ thị quan sát đã gộp cạnh lặp. Cụm được
+khai phá từ chính dữ liệu nên xác suất đuôi chỉ dùng để xếp hạng.
+
+Kết quả nằm trong `outputs/graph_ranking/<bộ>/`. File `weekly_scores.csv` giữ
+mọi cụm trên Validation gốc, xếp theo điểm kết hợp trong từng tuần. Các cột
+`pass_*` đánh dấu cụm đạt từng ngưỡng. Script không thay đổi `feat_graph.parquet`.
+`development.csv` và `selection.json` lưu lưới điểm và ngưỡng đã chọn trước khi
+chấm 20 seed mới. `by_seed.csv`, `summary.csv` và `intervals.csv` lưu kết quả
+từng seed, số liệu gộp và khoảng bootstrap cho chênh lệch so với P5 cũ.

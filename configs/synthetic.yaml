@@ -46,3 +46,15 @@ evaluation:
     min_candidate_recall: 0.50
   # Top-K candidate group theo support để đo Top-K Recovery.
   top_k: [10, 20, 50]
+
+# Thử nghiệm xếp hạng P5. Không dùng lại seed đã chạy ở các vòng trên.
+ranking:
+  development: [2045, 2046, 2047, 2048, 2049, 2050]
+  holdout: [2051, 2052, 2053, 2054, 2055, 2056, 2057, 2058, 2059, 2060,
+            2061, 2062, 2063, 2064, 2065, 2066, 2067, 2068, 2069, 2070]
+  match_tau: 0.80
+  min_recall: 0.80
+  thresholds:
+    popularity: [0, 0.02, 0.04, 0.06, 0.08, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50]
+    null_score: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 60]
+    combined: [0, 2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, 40]

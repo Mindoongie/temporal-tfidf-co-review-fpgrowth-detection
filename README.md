@@ -18,6 +18,7 @@ Validation (tỷ lệ bị lọc 9,6%): hành vi AP 0,188, thêm văn bản AP 0
 [reports/text.md](reports/text.md).
 P5 đã xuất [7 đặc trưng đồ thị](docs/restaurant_graph_features.md) và
 [đánh giá tìm lại nhóm giả lập](reports/restaurant_group_recovery.md) trên Validation.
+Xem thêm [đánh giá xếp hạng nhóm theo mô hình đồ thị ngẫu nhiên](reports/restaurant_group_ranking.md).
 Đối chiếu P3 hiện dùng mã LCM tham chiếu trên cùng cửa sổ 30 ngày.
 
 ## Cài đặt
@@ -57,6 +58,7 @@ python scripts/analyze_behavior.py            # results/behavior_*.csv
 python scripts/analyze_text.py                # results/text_*.csv
 python scripts/make_graph_features.py --dataset yelpnyc      # feat_graph.parquet
 python scripts/evaluate_group_recovery.py --dataset yelpnyc  # outputs/graph_recovery/yelpnyc/
+python scripts/rank_restaurant_groups.py --dataset yelpnyc --workers 2  # outputs/graph_ranking/yelpnyc/
 ```
 
 Mã băm để đối chiếu giữa các máy, ranh giới chia tập và cách đọc dữ liệu: [docs/data.md](docs/data.md).
