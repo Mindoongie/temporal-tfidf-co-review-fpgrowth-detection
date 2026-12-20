@@ -25,6 +25,8 @@ from .lsh_similarity import (
     lsh_candidate_pairs,
     rescore_candidate_pairs,
 )
+from .near_duplicates import near_duplicate_features, near_duplicate_pairs
+from .text_features import TextFeatureExtractor, style_features
 from .lsh_audit import (
     audit_lsh_configs,
     benchmark_lsh_vs_exact_scaling,
@@ -34,7 +36,6 @@ from .lsh_audit import (
 from .text_tuning import (
     TextRepresentationSpec,
     default_text_specs,
-    evaluate_text_with_behavior_grid,
     evaluate_text_representation_grid,
     fit_transform_text_spec,
     prepare_dual_corpus_for_tuning,
@@ -45,6 +46,7 @@ __all__ = [
     "NEGATION_WORDS",
     "OFFICIAL_GCS_COLUMNS",
     "PreprocessConfig",
+    "TextFeatureExtractor",
     "TextRepresentationSpec",
     "TfidfExtractor",
     "TfidfConfig",
@@ -58,7 +60,6 @@ __all__ = [
     "compute_minhash_signatures",
     "compute_official_gcs_features",
     "default_text_specs",
-    "evaluate_text_with_behavior_grid",
     "evaluate_text_representation_grid",
     "exact_jaccard",
     "extract_shingles",
@@ -67,6 +68,8 @@ __all__ = [
     "fit_transform_text_spec",
     "load_reviews",
     "lsh_candidate_pairs",
+    "near_duplicate_features",
+    "near_duplicate_pairs",
     "parse_utc_timestamp",
     "prepare_dual_corpus_for_tuning",
     "rescore_candidate_pairs",
@@ -74,4 +77,5 @@ __all__ = [
     "save_dataframe",
     "save_eda_outputs",
     "select_audit_sample",
+    "style_features",
 ]

@@ -1,0 +1,6 @@
+users,cluster,clusters,reviews,filtered,filter_rate
+một user,2 review,29,58,13,0.2241
+một user,3-5 review,4,15,12,0.8000
+nhiều user,2 review,408,816,371,0.4547
+nhiều user,3-5 review,38,134,71,0.5299
+nhiều user,từ 6 review,7,75,21,0.2800

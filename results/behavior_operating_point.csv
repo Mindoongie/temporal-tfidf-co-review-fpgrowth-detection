@@ -1,0 +1,3 @@
+model,best_threshold,f1_at_best_threshold,precision_at_best_threshold,recall_at_best_threshold,precision@500,precision@1000,precision@5000
+LR đủ P1,0.5789,0.2467,0.1503,0.6875,0.2560,0.2440,0.1932
+LightGBM đủ P1,0.6413,0.2698,0.1808,0.5311,0.2520,0.2300,0.2300

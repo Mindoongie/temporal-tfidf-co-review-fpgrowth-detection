@@ -16,6 +16,17 @@
 `label = 1` là review **bị bộ lọc tự động của Yelp ẩn**, `0` là được hiển thị. Không ai xác nhận review nào thật sự giả.
 Trong file nguồn, nhãn `-1` là bị lọc và `1` là hiển thị; `src/data/raw_loaders.py` đã đổi lại.
 
+### Bẫy: thứ tự `review_id` chứa sẵn nhãn
+
+Trong file nguồn, review bị lọc của mỗi nhà hàng được xếp **trước** review hiển thị (đúng với cả 881 nhà hàng có mặt trong
+Train và Validation), mà `review_id` là số thứ tự dòng. Trên Train, ở những ngày một nhà hàng có cả hai loại, review có `review_id` nhỏ nhất **luôn** bị lọc và review có `review_id` lớn
+nhất **luôn** được hiển thị. `load_reviews()` sắp theo `(timestamp, review_id)` nên thứ tự dòng cũng lộ nhãn như vậy.
+
+- Không dùng `review_id` hay thứ tự dòng để phá hòa giữa các review cùng ngày (`cumcount`, `shift`, `rank(method="first")`,
+  `drop_duplicates(keep="first")`...). Review cùng ngày phải được đối xử như nhau.
+- `check_label_invariance` **không** bắt được lỗi này. Mọi hàm đặc trưng phải qua thêm `check_order_invariance`
+  (`src/data/leakcheck.py`), hàm này xáo thứ tự dòng và đánh lại `review_id`.
+
 ## Các bộ
 
 Nằm trong `data/interim/`, không commit.

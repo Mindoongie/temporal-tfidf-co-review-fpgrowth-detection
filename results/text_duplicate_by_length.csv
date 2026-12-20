@@ -1,0 +1,9 @@
+length,kind,size,sum,mean
+tới 10 từ,còn lại,7034,1636,0.2326
+tới 10 từ,giống review của user khác,174,52,0.2989
+11-25 từ,còn lại,24445,4236,0.1733
+11-25 từ,giống review của user khác,33,19,0.5758
+26-50 từ,còn lại,47220,6648,0.1408
+26-50 từ,giống review của user khác,53,33,0.6226
+trên 50 từ,còn lại,219666,17418,0.0793
+trên 50 từ,giống review của user khác,332,238,0.7169

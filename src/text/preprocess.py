@@ -294,9 +294,9 @@ def extract_surface_features(df: pd.DataFrame) -> pd.DataFrame:
         )
 
         if raw.isascii():
-            alpha_chars = char_len - len(_NOT_ALPHA_ASCII_RE.sub("", raw))
-            upper_chars = char_len - len(_NOT_UPPER_ASCII_RE.sub("", raw))
-            digit_chars = char_len - len(_NOT_DIGIT_ASCII_RE.sub("", raw))
+            alpha_chars = len(_NOT_ALPHA_ASCII_RE.sub("", raw))
+            upper_chars = len(_NOT_UPPER_ASCII_RE.sub("", raw))
+            digit_chars = len(_NOT_DIGIT_ASCII_RE.sub("", raw))
         else:
             alpha_chars = sum(1 for ch in raw if ch.isalpha())
             upper_chars = sum(1 for ch in raw if ch.isupper())

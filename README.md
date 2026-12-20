@@ -13,8 +13,9 @@ Vì sao đổi hướng: [Rà soát phản biện](<Rà soát phản biện dự
 
 Repo vừa được dọn: code, tài liệu và kết quả của hướng cũ (bộ 67k, thang B0–B3) đã xóa, chỉ giữ module dùng lại được,
 xếp theo nhánh P1–P5.
-**Đã xong bước 1 và 2** (tách dữ liệu, chia tập, gắn tuần, bộ phát triển). Chưa có file đặc trưng của nhánh nào, chưa có
-kết quả. P3, P4, P5 bắt đầu từ [docs/data.md](docs/data.md).
+**Đã xong bước 1 và 2** (tách dữ liệu, chia tập, gắn tuần, bộ phát triển). **P1 và P2 đã xong bước 3 và 4**, kết quả trên
+Validation (tỷ lệ bị lọc 9,6%): hành vi AP 0,188, thêm văn bản AP 0,240. Xem [reports/behavior.md](reports/behavior.md) và
+[reports/text.md](reports/text.md). P3, P4, P5 chưa có đặc trưng, bắt đầu từ [docs/data.md](docs/data.md).
 
 ## Cài đặt
 
@@ -42,6 +43,15 @@ npm test
 ```bash
 python scripts/make_yelpnyc.py --zip "đường/dẫn/Yelp-Dataset.zip"   # bước 1
 python scripts/make_split.py                                        # bước 2
+```
+
+Đặc trưng và phân tích của P1, P2 (bước 3 và 4), chạy sau khi có dữ liệu:
+
+```bash
+python scripts/make_features.py behavior      # feat_behavior.parquet
+python scripts/make_features.py text          # feat_text.parquet, khoảng 10 phút
+python scripts/analyze_behavior.py            # results/behavior_*.csv
+python scripts/analyze_text.py                # results/text_*.csv
 ```
 
 Mã băm để đối chiếu giữa các máy, ranh giới chia tập và cách đọc dữ liệu: [docs/data.md](docs/data.md).
@@ -94,7 +104,7 @@ Quy ước chung cho mọi nhánh: [docs/schema.md](docs/schema.md) (bảng dữ
 
    ```python
    import pandas as pd
-   from src.data.leakcheck import check_future_invariance, check_label_invariance
+   from src.data.leakcheck import check_future_invariance, check_label_invariance, check_order_invariance
    from src.data.mock import make_mock
 
    def test_my_features_no_leak():
@@ -102,6 +112,7 @@ Quy ước chung cho mọi nhánh: [docs/schema.md](docs/schema.md) (bảng dữ
        sundays = pd.date_range(r["timestamp"].min(), r["timestamp"].max(), freq="W-SUN")
        check_future_invariance(my_features, r, [sundays[len(sundays) // 2], sundays[-5]])
        check_label_invariance(my_features, r)
+       check_order_invariance(my_features, r)      # review_id chứa nhãn, xem docs/data.md
    ```
 
    Thứ cần fit (TF-IDF, Isolation Forest...) thì fit trước trên Train rồi truyền vào hàm, không fit bên trong.
