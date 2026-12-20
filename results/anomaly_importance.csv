@@ -1,0 +1,25 @@
+feature,meaning,ap_drop,gain,lr_coef
+tmp_usr_share_30d,Tỷ trọng review của user tập trung trong 30 ngày gần nhất,0.0270,0.5793,1.1471
+tmp_usr_cnt_30d,Số review user viết trong 30 ngày kết thúc ở hết tuần,0.0063,0.0672,-0.5589
+tmp_usr_burst_ratio_30d,Tỷ lệ tăng tốc độ viết 30 ngày của user so với nền 90 ngày trước,0.0041,0.1823,-0.1130
+tmp_prd_extreme_shift_30d,Chênh lệch tỷ lệ 1/5 sao 30 ngày gần nhất so với lịch sử trước đó,0.0035,0.0127,0.1108
+tmp_prd_rel_burst_30d,Đột biến 30 ngày của nhà hàng tương đối so với toàn nền tảng Yelp,0.0032,0.0075,0.0798
+tmp_prd_share_30d,Tỷ trọng review của nhà hàng tập trung trong 30 ngày gần nhất,0.0025,0.0188,-0.0127
+ano_iforest_burst,Điểm bất thường Isolation Forest trên nhóm cột đột biến nhà hàng tmp_prd_* (fit trên Train),0.0023,0.0074,-0.0243
+ano_lof_score,Điểm bất thường LOF novelty=True trên toàn bộ cột tmp_* (fit trên Train),0.0019,0.0101,0.0790
+tmp_prd_rating_shift_30d,Chênh lệch số sao TB 30 ngày gần nhất so với lịch sử trước đó,0.0011,0.0218,-0.1015
+tmp_prd_daily_spike_ratio,Tỷ lệ tăng đột ngột trong ngày so với TB ngày 30 ngày liền trước,0.0008,0.0076,0.0152
+ano_iforest_score,Điểm bất thường Isolation Forest trên toàn bộ cột tmp_* (fit trên Train),0.0004,0.0083,-0.0514
+tmp_prd_days_since_prev,Số ngày từ ngày hoạt động liền trước của nhà hàng,0.0003,0.0043,-0.0220
+tmp_prd_burst_ratio_7d,Tỷ lệ đột biến 7 ngày của nhà hàng so với nền tối đa 12 tuần trước,0.0001,0.0060,-0.0173
+tmp_prd_cnt_1d,Số review của nhà hàng trong cùng ngày,0.0001,0.0019,-0.0056
+ano_combined_score,Trung bình điểm percentile của Isolation Forest và LOF trên tmp_*,0.0001,0.0060,0.0172
+tmp_prd_cnt_7d,Số review của nhà hàng trong tuần của review,0.0001,0.0041,-0.0453
+tmp_prd_burst_z_30d,Điểm z đột biến 30 ngày của nhà hàng so với nền tối đa 90 ngày trước,0.0000,0.0071,0.0019
+tmp_prd_burst_ratio_30d,Tỷ lệ đột biến 30 ngày của nhà hàng so với nền tối đa 90 ngày trước,0.0000,0.0089,-0.1068
+tmp_prd_is_burst_30d,"Cờ đột biến 30 ngày (cnt>=5, z>=2.5, ratio>=1.8)",-0.0001,0.0001,0.0515
+tmp_prd_is_burst_7d,"Cờ đột biến 7 ngày (cnt>=3, z>=2.5, ratio>=2.0)",-0.0002,0.0001,0.0381
+tmp_prd_burst_z_7d,Điểm z đột biến 7 ngày của nhà hàng so với nền tối đa 12 tuần trước,-0.0002,0.0057,0.0462
+tmp_usr_cnt_7d,Số review user viết trong tuần của review,-0.0002,0.0217,0.2262
+tmp_prd_active_days_7d,Số ngày nhà hàng có review trong tuần,-0.0005,0.0014,-0.0541
+tmp_prd_cnt_30d,Số review của nhà hàng trong 30 ngày kết thúc ở hết tuần,-0.0026,0.0098,0.0810

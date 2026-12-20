@@ -8,7 +8,7 @@ Khi code, docstring hoặc `docs/` mâu thuẫn với kế hoạch thì theo k�
 ## Trạng thái
 
 Đã dọn hướng cũ. **Xong bước 1 và 2** (`split.parquet` đã khóa, bộ `yelpnyc_dev`, `yelpzip_other`, xem `docs/data.md`).
-**P1 và P2 xong bước 3 và 4** (`reports/behavior.md`, `reports/text.md`, bảng trong `results/`). P3, P4, P5 chưa có đặc trưng,
+**P1, P2 và P4 xong bước 3 và 4** (`reports/behavior.md`, `reports/text.md`, `reports/anomaly.md`, bảng trong `results/`). P3, P5 chưa có đặc trưng,
 bước 5 và 6 chưa làm. Code còn lại của các nhánh đó là module cũ dùng lại được, đã xếp vào thư mục của từng nhánh
 trong `src/`: `data/` và `behavior/` (P1), `text/` (P2), `patterns/` (P3), `anomaly/` (P4), `graph/` (P5),
 `eval/` (dùng chung).
@@ -21,11 +21,10 @@ cột, tài liệu. Thang mô hình là M1–M5. Nhánh git theo phần, ví d�
 ```bash
 python -m pytest -q                                   # ~20 giây
 python -m pytest -q tests/test_patterns_mining.py          # một file
-npm test                                              # chỉ cho anomaly/temporal.mjs
 python scripts/make_yelpnyc.py --zip <Yelp-Dataset.zip>   # bước 1: tạo lại yelpnyc, yelpzip_other
 python scripts/make_split.py                          # bước 2: split.parquet, yelpnyc_dev
-python scripts/make_features.py behavior              # bước 3: feat_behavior (P1); đổi thành text cho P2 (~10 phút)
-python scripts/analyze_behavior.py                    # bước 4: results/behavior_*.csv; analyze_text.py cho P2
+python scripts/make_features.py behavior              # bước 3: feat_behavior (P1); text (P2, ~10p); anomaly (P4, ~4p)
+python scripts/analyze_behavior.py                    # bước 4: results/behavior_*.csv; analyze_text.py (P2); analyze_anomaly.py (P4)
 ```
 
 ## Quy tắc bắt buộc

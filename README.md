@@ -13,20 +13,20 @@ Vì sao đổi hướng: [Rà soát phản biện](<Rà soát phản biện dự
 
 Repo vừa được dọn: code, tài liệu và kết quả của hướng cũ (bộ 67k, thang B0–B3) đã xóa, chỉ giữ module dùng lại được,
 xếp theo nhánh P1–P5.
-**Đã xong bước 1 và 2** (tách dữ liệu, chia tập, gắn tuần, bộ phát triển). **P1 và P2 đã xong bước 3 và 4**, kết quả trên
-Validation (tỷ lệ bị lọc 9,6%): hành vi AP 0,188, thêm văn bản AP 0,240. Xem [reports/behavior.md](reports/behavior.md) và
-[reports/text.md](reports/text.md). P3, P4, P5 chưa có đặc trưng, bắt đầu từ [docs/data.md](docs/data.md).
+**Đã xong bước 1 và 2** (tách dữ liệu, chia tập, gắn tuần, bộ phát triển). **P1, P2 và P4 đã xong bước 3 và 4**, kết quả trên
+Validation (tỷ lệ bị lọc 9,6%): hành vi AP 0,188, thêm văn bản AP 0,240, bất thường không nhãn tốt nhất AP 0,119 (đột biến
+rất mạnh `z_7d >= 4,0` có tỷ lệ bị lọc 28,8%). Xem [reports/behavior.md](reports/behavior.md), [reports/text.md](reports/text.md)
+và [reports/anomaly.md](reports/anomaly.md). P3, P5 chưa có đặc trưng, bắt đầu từ [docs/data.md](docs/data.md).
 
 ## Cài đặt
 
-Cần Python >= 3.10. Node.js >= 18 chỉ cần để chạy test của `anomaly/temporal.mjs`.
+Cần Python >= 3.10.
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate            # Linux/Mac: source .venv/bin/activate
 pip install -r requirements.txt
 python -m pytest -q
-npm test
 ```
 
 ## Dữ liệu
@@ -45,13 +45,15 @@ python scripts/make_yelpnyc.py --zip "đường/dẫn/Yelp-Dataset.zip"   # bư�
 python scripts/make_split.py                                        # bước 2
 ```
 
-Đặc trưng và phân tích của P1, P2 (bước 3 và 4), chạy sau khi có dữ liệu:
+Đặc trưng và phân tích của P1, P2, P4 (bước 3 và 4), chạy sau khi có dữ liệu:
 
 ```bash
 python scripts/make_features.py behavior      # feat_behavior.parquet
 python scripts/make_features.py text          # feat_text.parquet, khoảng 10 phút
+python scripts/make_features.py anomaly       # feat_anomaly.parquet, khoảng 4 phút
 python scripts/analyze_behavior.py            # results/behavior_*.csv
 python scripts/analyze_text.py                # results/text_*.csv
+python scripts/analyze_anomaly.py             # results/anomaly_*.csv, reports/figures/anomaly_*.png
 ```
 
 Mã băm để đối chiếu giữa các máy, ranh giới chia tập và cách đọc dữ liệu: [docs/data.md](docs/data.md).
@@ -72,7 +74,7 @@ Code nằm trong `src/`, mỗi nhánh một thư mục.
 | **P1** Hành vi, tầng dữ liệu chung | Baseline hành vi và số sao | `data/`, `behavior/` | cửa vào dữ liệu (`data/dataset.py`), schema, mốc tuần, chia tập, kiểm rò rỉ, đặc trưng thô và hành vi |
 | **P2** Văn bản | TF-IDF, phong cách, review gần trùng | `text/` | làm sạch văn bản, EDA, TF-IDF, MinHash/LSH |
 | **P3** Luật kết hợp, tập phổ biến | Luật dẫn tới "bị lọc", nhóm user | `patterns/` | giao dịch, khai phá tập đóng, nhóm theo tuần |
-| **P4** Bất thường, thời gian | Đột biến theo nhà hàng, Isolation Forest, LOF | `anomaly/` | `novelty.py`; `temporal.mjs` cần viết lại sang Python rồi xóa |
+| **P4** Bất thường, thời gian | Đột biến theo nhà hàng, Isolation Forest, LOF | `anomaly/` | đã viết lại bằng Python (`temporal.py`, `novelty.py`, `features.py`) |
 | **P5** Quan hệ user–nhà hàng | Đồ thị hai phía, nhóm giả lập | `graph/` | đồng đánh giá theo cặp |
 | Dùng chung | Metric, mô hình, nhóm giả lập | `eval/` | AP/AUC, LR/LightGBM, bơm và tìm lại nhóm giả lập |
 

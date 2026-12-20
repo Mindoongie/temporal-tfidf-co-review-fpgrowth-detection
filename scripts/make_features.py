@@ -1,13 +1,15 @@
-"""Bước 3 cho P1 và P2: tính đặc trưng, ghi feat_behavior.parquet hoặc feat_text.parquet. Không đọc nhãn.
+"""Bước 3 cho P1, P2 và P4: tính đặc trưng, ghi feat_<nhánh>.parquet. Không đọc nhãn.
 
     python scripts/make_features.py behavior                       # bộ chính
     python scripts/make_features.py text --dataset yelpnyc_dev     # bộ phát triển
+    python scripts/make_features.py anomaly                        # bộ chính
 """
 import argparse
 import time
 
 import _bootstrap  # noqa: F401
 
+from src.anomaly import AnomalyFeatureExtractor, temporal_features
 from src.behavior import behavior_features
 from src.data.config import PROJECT_ROOT
 from src.data.dataset import load_reviews, save_features
@@ -29,12 +31,24 @@ def text_features(r, dataset):
     return ext.transform(r, clean, pairs)
 
 
+def anomaly_features(r):
+    tmp = temporal_features(r)
+    train = (r["split"] == "train").to_numpy()
+    ext = AnomalyFeatureExtractor().fit(r.loc[train], tmp.loc[train])
+    return ext.transform(r, tmp)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("branch", choices=["behavior", "text"])
+    ap.add_argument("branch", choices=["behavior", "text", "anomaly"])
     ap.add_argument("--dataset", default="yelpnyc", choices=["yelpnyc", "yelpnyc_dev"])
     a = ap.parse_args()
     t0, r = time.time(), load_reviews(a.dataset)
-    df = behavior_features(r) if a.branch == "behavior" else text_features(r, a.dataset)
+    if a.branch == "behavior":
+        df = behavior_features(r)
+    elif a.branch == "text":
+        df = text_features(r, a.dataset)
+    else:
+        df = anomaly_features(r)
     save_features(df, a.branch, a.dataset)
     print(f"xong sau {time.time() - t0:.0f} giây")

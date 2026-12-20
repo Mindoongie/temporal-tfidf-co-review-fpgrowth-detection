@@ -1,0 +1,9 @@
+user,burst,n_reviews,n_filtered,filter_rate,rate_lo,rate_hi,lift_in_segment
+1 review,bình thường,109867,20240,0.1842,0.1820,0.1866,0.9900
+1 review,trong đợt đột biến,8800,1841,0.2092,0.2002,0.2174,1.1243
+2 review,bình thường,46254,4320,0.0934,0.0899,0.0967,1.0003
+2 review,trong đợt đột biến,3465,322,0.0929,0.0832,0.1022,0.9953
+3-9 review,bình thường,82324,3447,0.0419,0.0391,0.0446,0.9948
+3-9 review,trong đợt đột biến,6488,291,0.0449,0.0390,0.0504,1.0656
+từ 10 review,bình thường,41651,657,0.0158,0.0118,0.0199,1.0123
+từ 10 review,trong đợt đột biến,3207,42,0.0131,0.0087,0.0179,0.8405
