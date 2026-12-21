@@ -1,0 +1,6 @@
+length,n_rules,best_rule,best_train,best_val,top10_train,top10_val,top10_val_n_target
+1,11,số sao: 1,0.2949,0.1680,0.1725,0.1257,1484.9000
+2,54,số sao: 1 + user có: 1 review,0.3940,0.2082,0.3375,0.1900,197.5000
+3,146,số sao: 1 + user có: 1 review + nhà hàng có: tới 50 review,0.4751,0.3028,0.4348,0.2328,54.7000
+4,149,số sao: 1 + user có: 1 review + tuổi nhà hàng: 6 tháng-2 năm + ngày viết: trong tuần,0.4313,0.2171,0.4194,0.2042,51.1000
+5,83,số sao: 1 + tuổi user: ngày đầu + user viết trong ngày: 1 review + nhà hàng có: 51-250 review + độ dài: 101-200 từ,0.4254,0.1560,0.3752,0.2102,57.1000

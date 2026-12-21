@@ -35,6 +35,10 @@ Lưu dạng *dài*, không lưu list trong ô:
 
 Nhóm tính tại snapshot nào thì chỉ được dùng dữ liệu `<=` cutoff của snapshot đó.
 
+`python scripts/make_features.py patterns` ghi bốn bảng này cạnh `reviews.parquet`. Mỗi dòng của `groups` là một **phiên bản**, có
+`group_id` dạng `fpg_<băm thành viên>@<tuần>`. Chỉ có phiên bản mới khi nhóm thay đổi. Muốn biết các nhóm còn hiệu lực ở tuần T: với mỗi
+phần trước dấu `@`, lấy phiên bản mới nhất có `snapshot_id <= T`, rồi bỏ những dòng `support = 0` (nhóm đã rút).
+
 **Đặc trưng**: mỗi nhánh một file `feat_<nhánh>.parquet`, khóa `review_id`, nằm cạnh `reviews.parquet` của bộ tương ứng
 (`data/interim/yelpnyc/` hoặc `data/interim/yelpnyc_dev/`). Luôn lưu bằng `save_features`, hàm này kiểm mọi quy ước dưới đây
 và không ghi file nếu sai:
@@ -52,7 +56,7 @@ save_features(df, "text", "yelpnyc_dev")   # bỏ tên bộ đi là ghi cho bộ
 |---|---|---|
 | `feat_behavior` | P1 | `beh_` hành vi user, `raw_` số sao của review, `prd_` thống kê nhà hàng |
 | `feat_text` | P2 | `txt_` |
-| `feat_patterns` | P3 | `pat_` tổ hợp thuộc tính phổ biến, `fpg_` nhóm user, `gcs_` độ giống văn bản trong nhóm (kế hoạch mới không dùng) |
+| `feat_patterns` | P3 | `pat_` tổ hợp thuộc tính phổ biến, `fpg_` nhóm user, `gcs_` không còn dùng |
 | `feat_anomaly` | P4 | `tmp_` đột biến theo thời gian, `ano_` điểm bất thường |
 | `feat_graph` | P5 | `gra_` quan hệ nhìn từ nhà hàng, `pair_` đồng đánh giá theo cặp |
 

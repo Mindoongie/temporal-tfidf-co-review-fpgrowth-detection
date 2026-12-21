@@ -24,6 +24,8 @@ nhất **luôn** được hiển thị. `load_reviews()` sắp theo `(timestamp,
 
 - Không dùng `review_id` hay thứ tự dòng để phá hòa giữa các review cùng ngày (`cumcount`, `shift`, `rank(method="first")`,
   `drop_duplicates(keep="first")`...). Review cùng ngày phải được đối xử như nhau.
+- `user_id` cũng không ngẫu nhiên: trên Train, chỉ xếp hạng theo số thứ tự của user đã đoán được nhãn (AUC 0,71 sau khi lấy đúng
+  chiều). Không sắp hay cắt danh sách theo `user_id`. `check_order_invariance` chưa kiểm được đường này.
 - `check_label_invariance` **không** bắt được lỗi này. Mọi hàm đặc trưng phải qua thêm `check_order_invariance`
   (`src/data/leakcheck.py`), hàm này xáo thứ tự dòng và đánh lại `review_id`.
 

@@ -1,0 +1,12 @@
+feature,meaning,mean_shown,mean_filtered,auc_train,auc_val
+pat_n_frequent,Số tổ hợp phổ biến mà review khớp,149.6603,143.6874,0.4734,0.4841
+pat_max_support,Support cao nhất trong các tổ hợp khớp,0.5199,0.5282,0.5357,0.5148
+pat_fpof,"Tổng support các tổ hợp khớp chia cho số tổ hợp (FPOF, thấp = khác số đông)",0.0111,0.0114,0.5135,0.5139
+pat_max_len,Số thuộc tính của tổ hợp dài nhất mà review khớp,5.7805,6.6073,0.6667,0.6140
+pat_max_lift,Lift cao nhất trong các tổ hợp khớp,8.9775,12.3458,0.6441,0.5745
+pat_min_pair_lift,Lift của cặp thuộc tính ít đi cùng nhau nhất trong review,0.6609,0.6671,0.5333,0.5051
+fpg_has_group,Review thuộc ít nhất một nhóm đã lộ ra tới hết tuần,0.0083,0.0034,0.4976,0.5030
+fpg_group_count,Số nhóm chứa review,0.0097,0.0042,0.4976,0.5030
+fpg_max_size,Số thành viên của nhóm lớn nhất,0.0173,0.0084,0.4976,0.5030
+fpg_max_support,Số lần cùng review nhiều nhất của một nhóm,0.0309,0.0122,0.4976,0.5030
+fpg_max_n_products,Số nhà hàng chung nhiều nhất của một nhóm,0.0309,0.0122,0.4976,0.5030
