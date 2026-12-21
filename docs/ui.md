@@ -1,6 +1,6 @@
 # Giao diện: kế hoạch, đặc tả và lộ trình
 
-Trạng thái: **bản đề xuất, chưa có code.** Bám theo [plan.md](plan.md) và `results/` tại commit `98eb2ca`, khi cả 6 bước đã xong.
+Trạng thái: **đã xong code U1 và U2** (bảy trang chỉ cần `results/`), chờ P1–P5 soát nội dung. U3 và U4 chưa làm. Bám theo [plan.md](plan.md) và `results/` tại commit `98eb2ca`, khi cả 6 bước đã xong.
 
 ## 1. Giao diện để làm gì
 
@@ -45,15 +45,17 @@ outputs/models/lightgbm_m2.joblib ─────┘   2. chấm Validation bằ
 ```
 
 ```
-app/
+frontend/
   main.py             khung, menu, dòng nhắc ý nghĩa nhãn
-  data.py             nơi duy nhất đọc file: results/ và outputs/ui/, có cache
-  charts.py           các biểu đồ dùng chung, bảng màu
+  data.py             nơi duy nhất đọc file: results/ (U3 thêm outputs/ui/), có cache
+  charts.py           các biểu đồ dùng chung, bảng màu; nhớ sẵn biểu đồ đã dựng
+  layout.py           khuôn trang: câu hỏi, câu trả lời, biểu đồ kèm bảng số, giới hạn, nút sang trang kế
+  style.css           phần theme của Streamlit không đặt được
   text.py             định dạng số kiểu Việt, câu chữ dùng lại
-  views/              overview, behavior, text, patterns, anomaly, graph, models, review, restaurant
-scripts/make_ui_data.py
-.streamlit/config.toml
-tests/test_ui_data.py, tests/test_ui_app.py
+  views/              overview, models, behavior, text, patterns, anomaly, graph; U4 thêm review, restaurant
+  .streamlit/config.toml
+tests/test_frontend.py
+scripts/make_ui_data.py, tests/test_ui_data.py      (U3)
 ```
 
 - Đặt tên thư mục là `views/`, không phải `pages/`, vì Streamlit tự biến `pages/` thành menu riêng.
@@ -108,6 +110,7 @@ lấy từ báo cáo trong `reports/`, không để ứng dụng tự sinh.
 - **Câu trả lời ngắn:** review bị ẩn chủ yếu là của tài khoản mới và viết ngắn hơn. Ghép văn bản vào hành vi đoán tốt hơn hẳn, ba góc còn lại
   không làm mô hình chính tốt hơn một cách ổn định. Mô hình tốt nhất vẫn chưa đủ để thay bộ lọc.
 - **Kết quả chính trên Test NYC:** M2 đạt AP 0,251 (đoán bừa 0,100); trong 500 review bị nghi nhất, 46% đúng là bị ẩn.
+  Con số 46% là hình chủ đạo của trang: hai lưới 100 chấm, một bên lấy theo mô hình, một bên lấy ngẫu nhiên (10%).
 - Dải thời gian Train / Validation / Test, và cỡ dữ liệu: 354.363 review, 914 nhà hàng.
 - Năm dòng P1–P5, mỗi dòng một phát hiện, một ô "có giúp mô hình không" và liên kết tới trang:
 
@@ -116,7 +119,7 @@ lấy từ báo cáo trong `reports/`, không để ứng dụng tự sinh.
 | P1 | Độ mới của tài khoản là tín hiệu mạnh nhất | Baseline |
 | P2 | Review dài mà trùng của user khác bị ẩn 71,7%, nhưng rất hiếm. Review bị ẩn ngắn hơn (86 so với 129 từ) | **Có**, cả hai mô hình, cả ba tập |
 | P3 | "1 sao + user 1 review + nhà hàng tới 50 review" bị ẩn 47,5% trên Train, 30,3% trên Validation | Không |
-| P4 | Đợt đột biến bị ẩn nhiều hơn một chút (13,4% so với 9,4%). Phương pháp không nhãn đoán kém: AP cao nhất 0,119 | Chỉ giúp LR một chút |
+| P4 | Đợt đột biến bị ẩn nhiều hơn một chút (13,35% so với 9,44%). Phương pháp không nhãn đoán kém: AP cao nhất 0,119 | Chỉ giúp LR một chút |
 | P5 | Tìm lại 59/64 nhóm giả lập. Vẫn báo nhầm 14/16 đợt khách hợp lệ cùng chấm 5 sao | Không |
 
 ### 4.2 Năm trang phân tích P1–P5
@@ -199,6 +202,13 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
 
 ## 5. Quy tắc hiển thị
 
+- **Bố cục:** một cột, tối giản. Mỗi trang mở bằng câu hỏi và câu trả lời, rồi mới tới bằng chứng. Dòng chữ giới hạn `78ch`, tiêu đề đi đúng cấp h1, h2.
+- **Mạch trang:** Tổng quan → P1 → P2 → P3 → P4 → P5 → Kết quả mô hình. Menu xếp theo thứ tự này và cuối mỗi trang có nút sang trang kế, nên khi bảo vệ
+  chỉ cần đi thẳng.
+- **Nút, khung, menu dùng màu trung tính** (xanh đen `#1e3a5f` và xám), để cam, xanh dương và tím chỉ còn nghĩa của dữ liệu.
+- **Chuyển động:** chỉ hình 100 chấm ở Tổng quan, dưới 1 giây, và tắt khi máy đặt giảm chuyển động.
+- **Nguồn tham khảo thiết kế:** taste-skill, ui-ux-pro-max, shadcn/ui, Magic UI, React Bits, scroll-world. Chỉ lấy nguyên tắc và ý tưởng, viết lại bằng Python
+  và CSS; không cài React hay Node.js, không chép mã.
 - **Câu chữ:** "bị bộ lọc Yelp ẩn" và "được hiển thị". Cấm "review giả", "spam", "gian lận", "YelpChi". Cuối mọi trang có dòng: "Nhãn là quyết định
   của bộ lọc Yelp, không ai xác nhận review nào thật sự giả".
 - **Màu có nghĩa cố định:** cam `#f47230` là bị ẩn, xanh `#257de0` là hiển thị, tím `#6a4ce2` là kết quả mô hình. LR là chấm rỗng, LightGBM là chấm đặc.
@@ -224,12 +234,12 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
 | Mọi trang mở được | `streamlit.testing.v1.AppTest` mở từng trang, có và không có `outputs/ui/` |
 | Số khớp báo cáo | So vài số mốc trên trang với `results/`: AP của M2 trên ba tập (0,240 / 0,251 / 0,428); 59/64; 13,35% |
 | Không lộ danh tính | Test mở các trang có user, đòi hỏi không có `user_id` hay `user_key` nào trên màn hình; bật chế độ chụp ảnh thì không đoạn review nào quá 12 từ |
-| Không chạm Test | Test tìm trong `app/` và `make_ui_data.py`: không gọi `evaluate_test`, `evaluate_other_region`, `final_test=True`, không đọc `yelpzip_other` |
-| Câu chữ | Test tìm các từ cấm trong `app/` |
+| Không chạm Test | Test tìm trong `frontend/` và `make_ui_data.py`: không gọi `evaluate_test`, `evaluate_other_region`, `final_test=True`, không đọc `yelpzip_other` |
+| Câu chữ | Test tìm các từ cấm trong `frontend/` |
 | Tốc độ | Trang phân tích dưới 1 giây, tra cứu dưới 2 giây sau lần mở đầu |
 | Nhìn thật | Mở ở 1366×768 và trên máy chiếu, không chữ nào bị cắt hay đè |
 
-Xong toàn bộ khi: clone mới chạy được `streamlit run app/main.py` mà không cần `data/`; sau khi có gói dữ liệu thì các phần tra cứu và tương tác chạy đủ;
+Xong toàn bộ khi: clone mới chạy được `streamlit run frontend/main.py` mà không cần `data/`; sau khi có gói dữ liệu thì các phần tra cứu và tương tác chạy đủ;
 `python -m pytest -q` qua hết.
 
 ## 7. Lộ trình
@@ -249,7 +259,6 @@ Xong toàn bộ khi: clone mới chạy được `streamlit run app/main.py` mà
 - **U1 + U2 đã đủ để bảo vệ.** Nếu thiếu thời gian thì bỏ từ cuối U4 lên: tự ghép điều kiện, ma trận nhóm, tra cứu nhà hàng. Giữ tra cứu review tới cùng.
 - **Xin năm file đầu vào ngay từ U1,** để U3 không phải chờ.
 - Ảnh chụp ở U2 dùng luôn cho báo cáo và slide, là việc còn lại của cả nhóm trong [plan.md](plan.md).
-- Thêm `streamlit>=1.58` vào `requirements.txt` ở U1.
 
 **Kịch bản demo:** Tổng quan → P1 (người mới bị ẩn nhiều) → P2 (văn bản giúp thêm) → một review bắt đúng và một review **báo nhầm** ở trang tra cứu
 → P4 và nhà hàng `3962` (57 review trong đợt, 64,9% bị ẩn) đặt cạnh `4083` (đợt lớn hơn, 142 review, chỉ 5,6%) → P5 → Kết quả mô hình: Test NYC, rồi ngoài NYC.

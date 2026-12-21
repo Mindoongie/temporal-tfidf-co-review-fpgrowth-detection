@@ -45,6 +45,7 @@ Bảng số liệu đầy đủ nằm ở `results/`.
 | [docs/data.md](docs/data.md) | Nguồn, nhãn, các bộ, cách chia tập, mã băm, cách đọc |
 | [docs/schema.md](docs/schema.md) | Các bảng và quy ước tên cột |
 | [docs/snapshot.md](docs/snapshot.md) | Quy tắc chỉ dùng dữ liệu tới hết tuần, cách viết test chống rò rỉ |
+| [docs/ui.md](docs/ui.md) | Giao diện: đặc tả từng trang, lộ trình |
 | [docs/restaurant_graph_features.md](docs/restaurant_graph_features.md) | Cách tính đặc trưng đồ thị và điểm xếp hạng nhóm của P5 |
 | [reports/data_quality_yelpnyc.md](reports/data_quality_yelpnyc.md) | Kiểm tra chất lượng dữ liệu |
 
@@ -58,6 +59,15 @@ python -m venv .venv
 pip install -r requirements.txt
 python -m pytest -q
 ```
+
+## Giao diện
+
+```bash
+streamlit run frontend/main.py     # chạy từ gốc repo, mở http://localhost:8501
+```
+
+Bảy trang: Tổng quan, Kết quả mô hình, và một trang cho mỗi góc P1–P5. Chỉ đọc bảng trong `results/`, nên chạy được ngay sau khi clone,
+không cần `data/` hay `outputs/`.
 
 ## Dữ liệu
 
@@ -115,6 +125,7 @@ python scripts/save_final_model.py                        # outputs/models/light
 | `src/anomaly/` | P4 | Đột biến theo thời gian, Isolation Forest, LOF |
 | `src/graph/` | P5 | Đặc trưng đồ thị nhà hàng, tìm và chấm điểm nhóm |
 | `src/eval/` | Dùng chung | Metric, bootstrap, LR/LightGBM, nhóm giả lập |
+| `frontend/` | Dùng chung | Giao diện Streamlit |
 | `scripts/` | | Lệnh chạy từng bước |
 | `configs/` | | `default.yaml` (chia tập, tham số P3), `synthetic.yaml` (nhóm giả lập của P5) |
 | `results/`, `reports/` | | Bảng số liệu và báo cáo, được commit |

@@ -1,0 +1,26 @@
+[server]
+address = "localhost"          # máy khác trong mạng không mở được
+
+[client]
+toolbarMode = "minimal"        # ẩn nút Deploy
+
+[browser]
+gatherUsageStats = false
+
+# Nút và khung dùng màu trung tính. Cam, xanh dương và tím dành riêng cho dữ liệu, xem charts.py
+[theme]
+base = "light"
+primaryColor = "#1e3a5f"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f6f8"
+textColor = "#191919"
+linkColor = "#1e3a5f"
+borderColor = "#d9dde3"
+baseRadius = "8px"
+headingFontSizes = ["2.1rem", "1.45rem", "1.2rem", "1rem", "1rem", "1rem"]
+blueBackgroundColor = "#eef1f5"
+blueTextColor = "#191919"
+yellowBackgroundColor = "#fff6dc"
+yellowTextColor = "#5c4300"
+codeTextColor = "#191919"
+dataframeHeaderBackgroundColor = "#f5f6f8"

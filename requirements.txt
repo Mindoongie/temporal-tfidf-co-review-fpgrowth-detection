@@ -12,3 +12,5 @@ openpyxl>=3.1            # đọc Yelp Metadata.xlsx (scripts/make_yelpnyc.py)
 pytest>=8.0.0
 # P3
 mlxtend>=0.23            # Apriori / FP-Growth, luật kết hợp
+# Giao diện
+streamlit>=1.58          # kèm sẵn altair

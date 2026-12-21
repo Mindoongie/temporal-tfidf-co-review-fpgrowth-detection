@@ -27,7 +27,7 @@ Thang mô hình là M1–M5. Nhánh git theo phần, ví dụ `part1-behavior`.
 ## Lệnh
 
 ```bash
-python -m pytest -q                                   # 131 test, khoảng 1–2 phút
+python -m pytest -q                                   # 154 test, khoảng 3–7 phút
 python -m pytest -q tests/test_patterns_mining.py     # một file
 python scripts/make_yelpnyc.py --zip <Yelp-Dataset.zip>   # bước 1: tạo lại yelpnyc, yelpzip_other
 python scripts/make_split.py                          # bước 2: split.parquet, yelpnyc_dev; --other gắn tuần cho yelpzip_other
@@ -39,6 +39,7 @@ python scripts/evaluate_group_recovery.py --dataset yelpnyc --workers 3   # P5: 
 python scripts/rank_restaurant_groups.py --dataset yelpnyc --workers 2    # P5: xếp hạng nhóm, ghi vào outputs/
 python scripts/compare_models.py                      # bước 5: 28 mô hình; --reuse chấm lại không train, --seeds đo dao động do seed
 python scripts/save_final_model.py                    # lưu LightGBM M2 vào outputs/models/, nạp lên dùng không cần train
+streamlit run frontend/main.py                        # giao diện, chỉ đọc results/; đặc tả ở docs/ui.md
 python scripts/evaluate_test.py --reuse               # bước 6: lập lại bảng từ điểm đã lưu; evaluate_other_region.py --reuse cho vùng ngoài NYC
 ```
 

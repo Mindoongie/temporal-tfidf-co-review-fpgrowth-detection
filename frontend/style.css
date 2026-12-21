@@ -1,0 +1,23 @@
+/* Chỉ những gì theme của Streamlit không đặt được. Màu nút, viền, cỡ chữ nằm trong .streamlit/config.toml */
+.stMainBlockContainer { max-width: 1160px; padding-top: 3rem; padding-bottom: 4rem; }
+:is(.stMarkdown, .stAlert) :is(p, li) { max-width: 78ch; text-wrap: pretty; }
+.stMainBlockContainer h1 { text-wrap: balance; }
+
+/* Hình chủ đạo ở Tổng quan: 100 chấm, layout.dots().
+   Không viết dấu nhỏ hơn trong file này (dùng \3c): st.html coi đó là thẻ HTML và bỏ cả khối style. */
+@property --dots-n { syntax: "\3c integer>"; inherits: false; initial-value: 0; }
+.dots { margin: 0; }
+.dots .n { font-size: 3.4rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums;
+           --dots-n: var(--to); counter-reset: n var(--dots-n); }
+.dots .n::after { content: counter(n) "%"; }
+.dots figcaption { margin: .15rem 0 .8rem; }
+.dots .grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 5px; max-width: 420px; }
+.dots .grid i { aspect-ratio: 1; border-radius: 50%; }
+.legend { display: flex; gap: 1.2rem; font-size: .875rem; }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: .4rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .dots .n { animation: dots-count .8s ease-out; }
+  .dots .grid i { animation: dots-in .25s ease-out backwards; animation-delay: calc(var(--i) * 6ms); }
+  @keyframes dots-count { from { --dots-n: 0; } }
+  @keyframes dots-in { from { opacity: 0; } }
+}
