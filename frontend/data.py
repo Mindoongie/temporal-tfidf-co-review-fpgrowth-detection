@@ -1,18 +1,15 @@
 """Nơi duy nhất của giao diện đọc file. Chỉ đọc bảng tổng hợp đã commit trong results/, không tính lại kết quả."""
 from __future__ import annotations
 
+from functools import cache
 from pathlib import Path
 
 import pandas as pd
-import streamlit as st
 
 RESULTS = Path(__file__).resolve().parents[1] / "results"
 
 MODELS = ["M1", "M2", "M3", "M4", "M5"]
 MAIN_MODEL = "M2"
-USERS = ["1 review", "2 review", "3-9 review", "từ 10 review"]
-SIMILARITY = ["dưới 0,5", "0,5-0,7", "0,7-0,9", "0,9-1", "trùng hẳn", "quá ngắn để so"]
-LENGTHS = ["tới 10 từ", "11-25 từ", "26-50 từ", "trên 50 từ"]
 
 VAL, TEST, OTHER = "Validation NYC", "Test NYC", "Ngoài NYC"
 SETS = {VAL: "models", TEST: "test", OTHER: "other_region"}         # tập -> tiền tố của file
@@ -23,15 +20,19 @@ SPLITS = pd.DataFrame([
     ("Train", "20/10/2004 – 29/12/2013", 247_270, "Học"),
     (VAL, "30/12/2013 – 20/07/2014", 54_786, "Chọn mô hình và ngưỡng"),
     (TEST, "21/07/2014 – 07/01/2015", 52_307, "Kết quả chính, chấm một lần"),
-    (OTHER, "Cả giai đoạn", 254_095, "Kiểm tra thêm, chấm một lần"),
+    (OTHER, "Toàn bộ thời gian", 254_095, "Kiểm tra thêm, chấm một lần"),
 ], columns=["Tập", "Thời gian", "Số review", "Dùng để"])
 N_REVIEWS, N_RESTAURANTS = 354_363, 914
 
 
-@st.cache_data(show_spinner=False)
+@cache
+def _read(name: str) -> pd.DataFrame:
+    return pd.read_csv(RESULTS / f"{name}.csv")
+
+
 def load(name: str) -> pd.DataFrame:
     """Một bảng trong results/, tên không kèm .csv."""
-    return pd.read_csv(RESULTS / f"{name}.csv")
+    return _read(name).copy()
 
 
 def _region(df: pd.DataFrame) -> pd.DataFrame:
@@ -66,15 +67,6 @@ def segments() -> pd.DataFrame:
     other = other[other["by"] == "số review của user"].rename(columns={"group": "user"})
     parts = [load("models_segments").assign(set=VAL), load("test_segments").assign(set=TEST), other.assign(set=OTHER)]
     return pd.concat(parts, ignore_index=True)[["set", "user", "model", "n_reviews", "filter_rate", "ap", "auc"]]
-
-
-def pick(df: pd.DataFrame, **where) -> pd.Series:
-    """Đúng một dòng khớp điều kiện; không khớp hoặc khớp nhiều dòng thì báo lỗi thay vì hiện số sai."""
-    for col, value in where.items():
-        df = df[df[col] == value]
-    if len(df) != 1:
-        raise LookupError(f"{where}: cần đúng một dòng, có {len(df)}")
-    return df.iloc[0]
 
 
 def recovery(phase: str) -> pd.DataFrame:

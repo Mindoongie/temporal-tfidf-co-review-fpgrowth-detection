@@ -1,10 +1,10 @@
 # Giao diện: kế hoạch, đặc tả và lộ trình
 
-Trạng thái: **đã xong code U1 và U2** (bảy trang chỉ cần `results/`), chờ P1–P5 soát nội dung. U3 và U4 chưa làm. Bám theo [plan.md](plan.md) và `results/` tại commit `98eb2ca`, khi cả 6 bước đã xong.
+Trạng thái: **đã xong code U1 và U2** (bảy trang chỉ cần `results/`), dựng bằng HTML, CSS và JavaScript thuần, chờ P1–P5 soát nội dung. U3 và U4 chưa làm. Bám theo [plan.md](plan.md) và `results/` tại commit `98eb2ca`, khi cả 6 bước đã xong.
 
 ## 1. Giao diện để làm gì
 
-Một ứng dụng chạy trên máy cá nhân, dùng khi bảo vệ đề tài và khi nhóm đọc lại kết quả. Người xem cần trả lời được ba câu:
+Một trang web mở trên máy cá nhân, dùng khi bảo vệ đề tài và khi nhóm đọc lại kết quả. Người xem cần trả lời được ba câu:
 
 1. Review bị bộ lọc Yelp ẩn khác review được hiển thị ở điểm nào, theo từng góc P1–P5?
 2. Góc nào giúp đoán tốt hơn, góc nào không, và kết quả có giữ được trên Test NYC và ngoài NYC không?
@@ -14,15 +14,15 @@ Một ứng dụng chạy trên máy cá nhân, dùng khi bảo vệ đề tài 
 
 - **Không có ô "dán review vào để kiểm tra thật giả".** Mô hình cần lịch sử của user và nhà hàng, mà văn bản dán vào không có.
   Ô đó cũng khiến người xem hiểu nhầm nhãn là "giả/thật".
-- Không đưa lên mạng: ứng dụng hiện nguyên văn review, còn `data/` không được phát tán.
-- Không có đăng nhập, không sửa dữ liệu, không train mô hình trong ứng dụng.
+- Không đưa lên mạng: phần tra cứu hiện nguyên văn review, còn `data/` không được phát tán.
+- Không có đăng nhập, không sửa dữ liệu, không train mô hình trong giao diện.
 
 ## 2. Các quyết định chính
 
 | Vấn đề | Chọn | Lý do |
 |---|---|---|
-| Công cụ | **Streamlit**, biểu đồ bằng Altair (đi kèm Streamlit) | Quy tắc dự án chỉ cho viết Python. React hay Next.js cần Node.js nên bị loại |
-| Nguồn số liệu | Trang phân tích đọc thẳng `results/*.csv` | Số trên màn hình luôn khớp báo cáo. Clone repo về là chạy được, không cần `data/` |
+| Công cụ | **HTML, CSS, JavaScript thuần**. Không framework, không thư viện, không Node.js | Bấm đúp `index.html` là chạy, kể cả khi mất mạng. Bản đầu làm bằng Streamlit (commit `7d45598`) đã bỏ: khó bố cục theo ý, tương tác chậm |
+| Nguồn số liệu | `frontend/build.py` xuất `results/*.csv` ra `web/data.js`, file này được commit | Trang mở bằng `file://` không đọc được CSV. Có test so `data.js` với `results/`, nên số không lệch báo cáo. Clone về là mở được, không cần `data/` |
 | Trang tra cứu | Đọc một gói dữ liệu dựng sẵn trong `outputs/ui/` | Đọc bộ chính mất khoảng 12 giây và 350 MB RAM, nhãn thêm 9 giây, quá chậm để làm lúc mở trang |
 | Test NYC và ngoài NYC | Chỉ hiện số tổng hợp từ `results/test_*` và `other_region_*`. Không có review nào của hai tập này trong gói dữ liệu | Hai tập đã chấm xong một lần. Xem từng ca sai trên Test dễ dẫn tới chỉnh mô hình theo Test |
 | Quyền riêng tư | Luôn che mã user. Nguyên văn review chỉ hiện khi demo trực tiếp, ảnh chụp dùng trích đoạn | Slide, báo cáo và ảnh chụp dễ bị chuyển tiếp. Xem mục 5 |
@@ -31,7 +31,7 @@ Một ứng dụng chạy trên máy cá nhân, dùng khi bảo vệ đề tài 
 ## 3. Luồng dữ liệu
 
 ```
-results/*.csv  (đã commit) ────────────────────────────► Tổng quan, P1–P5, Kết quả mô hình
+results/*.csv ──► frontend/build.py ──► web/data.js ──► Tổng quan, P1–P5, Mô hình     (đều đã commit)
 
 data/interim/yelpnyc/reviews + split ──┐
 feat_behavior, feat_text, feat_anomaly ┤ scripts/make_ui_data.py
@@ -40,31 +40,33 @@ outputs/models/lightgbm_m2.joblib ─────┘   2. chấm Validation bằ
                                            3. kiểm tra, rồi mới ghi
                                                    │
                                                    ▼
-                                           outputs/ui/*.parquet ──► Tra cứu review, Tra cứu nhà hàng,
+                                           outputs/ui/*.js ──► Tra cứu review, Tra cứu nhà hàng,
                                            (không commit)           Tự ghép điều kiện, Ma trận nhóm
 ```
 
 ```
 frontend/
-  main.py             khung, menu, dòng nhắc ý nghĩa nhãn
-  data.py             nơi duy nhất đọc file: results/ (U3 thêm outputs/ui/), có cache
-  charts.py           các biểu đồ dùng chung, bảng màu; nhớ sẵn biểu đồ đã dựng
-  layout.py           khuôn trang: câu hỏi, câu trả lời, biểu đồ kèm bảng số, giới hạn, nút sang trang kế
-  style.css           phần theme của Streamlit không đặt được
-  text.py             định dạng số kiểu Việt, câu chữ dùng lại
-  views/              overview, models, behavior, text, patterns, anomaly, graph; U4 thêm review, restaurant
-  .streamlit/config.toml
-tests/test_frontend.py
+  data.py             nơi duy nhất đọc results/, đưa ba tập về một dạng cột
+  build.py            xuất các bảng cần dùng ra web/data.js
+  web/
+    index.html        khung trang; nạp các file dưới theo thứ tự
+    data.js           do build.py tạo, không sửa tay
+    charts.js         định dạng số kiểu Việt, các biểu đồ dùng chung, tooltip, bảng số
+    field.js          1.000 chấm tự xếp lại ở trang Tổng quan
+    app.js            chuyển trang theo #địa-chỉ, phím ← →
+    pages/            common, overview, behavior, text, patterns, anomaly, graph, models; index.js xếp thứ tự menu
+    style.css, fonts/ font tiếng Việt kèm giấy phép OFL
+tests/test_web.py
 scripts/make_ui_data.py, tests/test_ui_data.py      (U3)
 ```
 
-- Đặt tên thư mục là `views/`, không phải `pages/`, vì Streamlit tự biến `pages/` thành menu riêng.
-- `main.py` phải tự thêm gốc repo vào `sys.path`, giống `scripts/_bootstrap.py`, thì mới `import src...` được.
-- `config.toml` đặt `server.address = "localhost"` để máy khác trong mạng không mở được, và `gatherUsageStats = false`.
+- Dùng `<script src>` thường, không dùng `type="module"` hay `fetch`: trình duyệt chặn cả hai khi mở bằng `file://`.
+- Sửa số thì sửa ở `results/` rồi chạy `python frontend/build.py`. Câu chữ trong `pages/` lấy số từ `DATA`, không gõ tay.
+- Hàm `pick` báo lỗi khi không khớp đúng một dòng, thay vì lặng lẽ hiện số sai.
 
 ### Gói dữ liệu `outputs/ui/`
 
-Mọi bảng chỉ có Train và Validation (302.056 review, 881 nhà hàng).
+Mọi bảng chỉ có Train và Validation (302.056 review, 881 nhà hàng). Ghi thành file `.js`, chia theo nhà hàng, để trang chỉ nạp phần đang xem bằng thẻ `<script>`.
 
 | File | Mỗi dòng | Cột |
 |---|---|---|
@@ -101,18 +103,17 @@ rồi `compare_models.py` và `save_final_model.py`.
 
 ## 4. Đặc tả từng trang
 
-Mỗi trang phân tích đi theo một khuôn: **câu hỏi → câu trả lời một câu → biểu đồ chính → bảng chi tiết → giới hạn.** Câu trả lời
-lấy từ báo cáo trong `reports/`, không để ứng dụng tự sinh.
+Mỗi trang phân tích đi theo một khuôn: **tiêu đề là kết luận chính → vài phần, mỗi phần một nhận định bên trái và bằng chứng bên phải → cách đọc cho đúng.**
+Nhận định lấy từ báo cáo trong `reports/`, không để giao diện tự sinh.
 
 ### 4.1 Tổng quan
 
-- Câu hỏi chung của đề tài và ý nghĩa của nhãn.
-- **Câu trả lời ngắn:** review bị ẩn chủ yếu là của tài khoản mới và viết ngắn hơn. Ghép văn bản vào hành vi đoán tốt hơn hẳn, ba góc còn lại
-  không làm mô hình chính tốt hơn một cách ổn định. Mô hình tốt nhất vẫn chưa đủ để thay bộ lọc.
-- **Kết quả chính trên Test NYC:** M2 đạt AP 0,251 (đoán bừa 0,100); trong 500 review bị nghi nhất, 46% đúng là bị ẩn.
-  Con số 46% là hình chủ đạo của trang: hai lưới 100 chấm, một bên lấy theo mô hình, một bên lấy ngẫu nhiên (10%).
+- **Mở đầu bằng 1.000 chấm**, mỗi chấm khoảng 247 review Train, chấm đỏ là bị ẩn. Cuộn xuống thì chấm tự xếp lại qua bốn bước: lẫn vào nhau → theo số review
+  của user → user mới tách theo số sao → user từ 10 review tách theo số sao. Người xem tự thấy câu trả lời: người viết là ai quan trọng hơn họ chấm mấy sao.
+- **Kết quả chính trên Test NYC:** M2 đạt AP 0,251 (đoán bừa 0,100); trong 500 review bị nghi nhất, 46,5% đúng là bị ẩn, so với 10,0% khi chọn ngẫu nhiên.
+  Hiện bằng hai lưới 100 chấm. Ngay bên cạnh ghi rõ: vẫn chưa đủ để thay bộ lọc.
 - Dải thời gian Train / Validation / Test, và cỡ dữ liệu: 354.363 review, 914 nhà hàng.
-- Năm dòng P1–P5, mỗi dòng một phát hiện, một ô "có giúp mô hình không" và liên kết tới trang:
+- Năm dòng P1–P5, mỗi dòng một phát hiện, hai thanh so sánh, một ô "có giúp mô hình không" và liên kết tới trang:
 
 | Nhánh | Phát hiện (Train/Validation) | Giúp mô hình không |
 |---|---|---|
@@ -124,31 +125,31 @@ lấy từ báo cáo trong `reports/`, không để ứng dụng tự sinh.
 
 ### 4.2 Năm trang phân tích P1–P5
 
-| Trang | Biểu đồ chính | Phần phụ | File `results/` |
+| Trang | Hình chính | Phần phụ | File `results/` |
 |---|---|---|---|
-| **P1 Hành vi** | Bảng nhiệt tỷ lệ bị ẩn: số review của user × số sao | AP theo nhóm user; độ quan trọng đặc trưng; AUC theo quý | `behavior_filter_rate`, `_segments`, `_importance`, `_drift` |
-| **P2 Văn bản** | Tỷ lệ bị ẩn theo độ giống, Train cạnh Validation | Tách theo độ dài; từ ngữ hai phía; bốn kiểu đúng/sai của mô hình | `text_duplicate_rate`, `_duplicate_by_length`, `_terms`, `_errors`, `_style` |
-| **P3 Luật và nhóm** | Bảng luật lọc được theo số điều kiện, lift, số review; mỗi luật nối confidence Train với Validation | Tỷ lệ theo năm; trong nhóm so với user **cùng mức hoạt động** | `patterns_rules_filtered`, `_rules_by_year`, `_group_rate`, `_group_rate_by_activity` |
-| **P4 Đột biến** | Tỷ lệ bị ẩn trong và ngoài đợt, theo số review của user | Kéo ngưỡng z, hiện số review và tỷ lệ **khi bỏ nhà hàng góp nhiều nhất**; 20 đợt lớn, bấm để sang trang nhà hàng | `anomaly_burst_by_user`, `_burst_thresholds`, `_burst_episodes` |
-| **P5 Quan hệ** | Nhóm tìm lại được và báo nhầm theo phương pháp | Đổi kịch bản đối chứng (thường / 5 sao / 5 sao kéo dài); 9 cảnh báo trên dữ liệu gốc | `graph_recovery_summary`, `graph_ranking_summary`, `graph_recovery_restaurant_alerts` |
+| **P1 Hành vi** | Bảng nhiệt số review của user × số sao, đổi được giữa tỷ lệ bị ẩn và phần đóng góp vào tổng số bị ẩn | User gần như bị ẩn hết hoặc hiện hết; độ quan trọng đặc trưng; AUC theo nhóm user; AUC theo quý | `behavior_filter_rate`, `_label_by_user`, `_importance`, `_segments`, `_drift` |
+| **P2 Văn bản** | AP của hành vi, văn bản và cả hai; đổi giữa mọi user và user chỉ có 1 review | Tỷ lệ bị ẩn khi gần trùng, theo độ dài và độ giống; từ ngữ hai phía; bốn kiểu đúng/sai | `text_models`, `_segments`, `_duplicate_by_length`, `_duplicate_rate`, `_terms`, `_style`, `_errors` |
+| **P3 Luật và nhóm** | **Ghép điều kiện** trên 443 luật: bấm chọn đặc điểm, xem tỷ lệ bị ẩn và điều kiện nào nên thêm | 10 luật mạnh nhất, Train so với Validation; tỷ lệ theo năm; trong nhóm so với user **cùng mức hoạt động** | `patterns_rules_filtered`, `_rules_by_year`, `_group_rate_by_activity`, `_group_labels` |
+| **P4 Đột biến** | Tỷ lệ bị ẩn trong và ngoài đợt, theo số review của user | Tỷ lệ theo ngưỡng z, kèm đường **bỏ nhà hàng góp nhiều nhất**; 20 đợt lớn, bấm vào chấm để xem; phương pháp không nhãn | `anomaly_burst_by_user`, `_burst_thresholds`, `_burst_episodes`, `_models` |
+| **P5 Quan hệ** | Mặt phẳng tìm lại được × báo nhầm. Đổi sang "Cùng chấm 5 sao" thì chấm P5 trượt khỏi vùng tốt | Số nhóm phải xem theo cách chấm điểm; 9 cảnh báo trên dữ liệu gốc | `graph_recovery_by_seed`, `graph_ranking_summary`, `graph_recovery_restaurant_alerts` |
 
 Hai phần tương tác cần gói dữ liệu:
 
-- **P3, tự ghép điều kiện.** Chọn giá trị cho tối đa 5 trong 11 thuộc tính, xem số review khớp và tỷ lệ bị ẩn **trên Train**, khoảng tin cậy
+- **P3, ghép điều kiện ngoài 443 luật.** Hiện chỉ ghép được các tổ hợp đã thành luật. Có gói dữ liệu thì chọn giá trị cho tối đa 5 trong 11 thuộc tính, xem số review khớp và tỷ lệ bị ẩn **trên Train**, khoảng tin cậy
   lấy mẫu theo user. Số Validation chỉ hiện khi tổ hợp trùng một trong 443 luật đã có trong `patterns_rules_filtered.csv`.
   Dưới 100 review thì ghi "quá ít để kết luận" thay cho tỷ lệ. Luôn kèm dòng: "Để khám phá, không dùng để chọn luật hay tham số".
 - **P5, ma trận nhóm.** Chọn một cảnh báo, hiện bảng user × nhà hàng, ô có review thì ghi số sao. Nhóm chỉ có 4–18 user và 3–4 nhà hàng nên
   ma trận dễ đọc hơn sơ đồ mạng. Ghi rõ: "Chỉ là trường hợp nên xem, không có bằng chứng bơm review".
 
-### 4.3 Kết quả mô hình
+### 4.3 Mô hình
 
-Trang quan trọng nhất khi bảo vệ. Mặc định hiện LightGBM, đổi sang LR được. Bốn phần, theo thứ tự:
+Trang quan trọng nhất khi bảo vệ. Mặc định hiện LightGBM, đổi sang LR được. Bốn phần, theo thứ tự (cuối trang có bảng dao động theo 4 seed):
 
 | Phần | Biểu đồ | File `results/` |
 |---|---|---|
 | **1. Kết quả có giữ được không** | Ba ô cạnh nhau: Validation NYC, **Test NYC**, ngoài NYC. Mỗi ô là AP của M1–M5 kèm khoảng tin cậy và vạch đoán bừa riêng (0,096 / 0,100 / 0,173). M2 được làm nổi | `models_comparison`, `test_comparison`, `other_region_comparison` |
 | **2. Nhánh nào đóng góp** | Chênh AP kèm khoảng tin cậy và vạch 0. Chọn phép thử: thêm dần M1→M5 (có cả ba tập), bỏ từng nhánh, P1 + từng nhánh, P1+P2 + từng nhánh (chỉ có Validation) | như trên |
-| **3. Dùng để lọc thì sao** | Precision trong 500, 1.000, 5.000 review bị nghi nhất, cạnh tỷ lệ bị ẩn chung. Kèm tỷ lệ gắn cờ, precision, recall ở ngưỡng đã chốt | `models_operating_point`, `test_operating_point`, `other_region_operating_point` |
+| **3. Dùng để lọc thì sao** | 100 chấm: bắt đúng, báo oan, bỏ sót, cho qua đúng ở ngưỡng đã chốt. Precision trong 500, 1.000, 5.000 review bị nghi nhất, cạnh tỷ lệ bị ẩn chung. | `models_operating_point`, `test_operating_point`, `other_region_operating_point` |
 | **4. Mạnh yếu ở đâu** | AP và AUC theo số review của user, Validation cạnh Test. Bảng dao động theo 4 seed | `models_segments`, `test_segments`, `other_region_segments`, `models_seeds` |
 
 Câu phải có trên trang:
@@ -156,11 +157,11 @@ Câu phải có trên trang:
 - "AP ngoài NYC cao hơn chủ yếu vì vùng này có nhiều review bị ẩn hơn, không có nghĩa mô hình giỏi hơn." Không nối ba ô bằng đường hay xếp hạng chúng.
 - "M4 có AP cao nhất trên Test (0,257), nhưng mô hình chính vẫn là M2 vì đã chốt trước khi mở Test."
 - "Ở user từ 10 review, AP của M2 giảm từ 0,513 (Validation) xuống 0,148 (Test)." Đây là kết quả xấu nên phải thấy ngay, không nằm trong phần thu gọn.
-- "Khoảng 77% review bị M2 gắn cờ trên Test thực ra được Yelp hiển thị."
+- "77,1% review bị M2 nghi trên Test thực ra được Yelp hiển thị."
 
 Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Validation, kéo thử trên Test là dò lại.
 
-`data.py` phải đưa các bảng về cùng một dạng trước khi vẽ:
+`data.py` và `build.py` đưa các bảng về cùng một dạng trước khi xuất:
 
 - Ba bộ bảng `models_`, `test_`, `other_region_` ghi cột khác nhau: precision là `precision_at_best_threshold` hay `precision_binary`; ngoài NYC có thêm
   cột `subset`, mặc định lấy "toàn bộ vùng".
@@ -168,7 +169,6 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
   ghi mốc đó trong cột `compared_to`. Biểu đồ phải ghi rõ mốc.
 - Tên mô hình ở trang P1–P4 khác nhau: "LightGBM đủ P1" ở P1 và P4, còn P2 và P3 ghi "P1" kèm cột `algorithm`. P4 dùng cột `kind`.
 - Dòng "luật mạnh nhất" trong `patterns_models.csv` ghi `algorithm = LightGBM` dù không phải mô hình, phải tách riêng.
-- Các khoảng như "dưới 0,5" đang xếp theo bảng chữ cái, phải khai báo thứ tự.
 
 ### 4.4 Tra cứu review
 
@@ -202,18 +202,21 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
 
 ## 5. Quy tắc hiển thị
 
-- **Bố cục:** một cột, tối giản. Mỗi trang mở bằng câu hỏi và câu trả lời, rồi mới tới bằng chứng. Dòng chữ giới hạn `78ch`, tiêu đề đi đúng cấp h1, h2.
-- **Mạch trang:** Tổng quan → P1 → P2 → P3 → P4 → P5 → Kết quả mô hình. Menu xếp theo thứ tự này và cuối mỗi trang có nút sang trang kế, nên khi bảo vệ
-  chỉ cần đi thẳng.
-- **Nút, khung, menu dùng màu trung tính** (xanh đen `#1e3a5f` và xám), để cam, xanh dương và tím chỉ còn nghĩa của dữ liệu.
-- **Chuyển động:** chỉ hình 100 chấm ở Tổng quan, dưới 1 giây, và tắt khi máy đặt giảm chuyển động.
-- **Nguồn tham khảo thiết kế:** taste-skill, ui-ux-pro-max, shadcn/ui, Magic UI, React Bits, scroll-world. Chỉ lấy nguyên tắc và ý tưởng, viết lại bằng Python
-  và CSS; không cài React hay Node.js, không chép mã.
-- **Câu chữ:** "bị bộ lọc Yelp ẩn" và "được hiển thị". Cấm "review giả", "spam", "gian lận", "YelpChi". Cuối mọi trang có dòng: "Nhãn là quyết định
-  của bộ lọc Yelp, không ai xác nhận review nào thật sự giả".
-- **Màu có nghĩa cố định:** cam `#f47230` là bị ẩn, xanh `#257de0` là hiển thị, tím `#6a4ce2` là kết quả mô hình. LR là chấm rỗng, LightGBM là chấm đặc.
-  Không gán màu riêng cho P1–P5. Cam hơi nhạt trên nền trắng nên luôn có chữ đi kèm. Bản đầu chỉ làm nền sáng, hợp máy chiếu.
-- **Không bao giờ có tỷ lệ trơ:** đi kèm số review, và khoảng tin cậy 95% nếu bảng có. Biểu đồ AP luôn có vạch đoán bừa.
+- **Bố cục:** nhận định bên trái, bằng chứng bên phải; bên trái dính lại khi cuộn. Màn hẹp thì xếp thành một cột.
+- **Mạch trang:** Tổng quan → P1 → P2 → P3 → P4 → P5 → Mô hình. Menu xếp theo thứ tự này, cuối trang có hai nút "Trang trước" và "Trang sau" hình mũi tên, phím ← → cũng chuyển trang,
+  nên khi bảo vệ chỉ cần đi thẳng.
+- **Nút, khung, menu dùng màu trung tính** để màu chỉ còn nghĩa của dữ liệu. Nút đang chọn phải nhìn ra ngay. Riêng hai nút chuyển trang ở cuối trang tô xanh biển cho dễ thấy.
+- **Chuyển động chỉ dùng khi có nghĩa:** chấm xếp lại, thanh và chấm trượt tới giá trị mới khi đổi lựa chọn. Tắt hết khi máy đặt giảm chuyển động.
+- **Font:** VL Fourth Medium cho tiêu đề trang và tiêu đề từng phần; Inter cho nội dung, số liệu, biểu đồ và nút bấm. Để sẵn trong `web/fonts/`.
+  Inter theo giấy phép OFL. **VL Fourth là bản Việt hóa của Fourth, một font thương mại, nên chưa được đưa lên repo khi chưa có giấy phép.**
+  VL Fourth là chữ viết tay: không siết khoảng cách chữ, không dùng cho chữ nhỏ hay số liệu.
+- **Nguồn tham khảo thiết kế:** taste-skill, ui-ux-pro-max, shadcn/ui, Magic UI, React Bits, scroll-world. Chỉ lấy nguyên tắc và ý tưởng, không chép mã.
+- **Câu chữ:** "bị bộ lọc Yelp ẩn" và "được hiển thị". Cấm "review giả", "spam", "gian lận", "YelpChi".
+- **Màu có nghĩa cố định:** đỏ san hô `#ea4649` là bị ẩn, xanh biển `#006fa8` là kết quả mô hình, xám là mốc so sánh, xanh xám nhạt là được hiển thị.
+  Hai màu chính đã kiểm độ tương phản và độ phân biệt với người mù màu. Màu nền và chữ ngả cùng tông xanh.
+  Không gán màu riêng cho P1–P5. Màu luôn có chữ đi kèm. Menu, đầu trang và phần kết quả chính nằm trên nền xanh đậm `#0b3040`;
+  thân trang nền xanh rất nhạt `#e9f1f3`, biểu đồ nằm trong khung trắng.
+- **Không để tỷ lệ trơ:** số review và khoảng tin cậy 95% (nếu bảng có) nằm trên hình, trong tooltip hoặc bảng số. Biểu đồ AP luôn có vạch đoán bừa.
 - **Số kiểu Việt:** `354.363`, `9,58%`, AP ba chữ số thập phân.
 - **Che danh tính:**
   - Mã user không bao giờ hiện, kể cả trong tooltip và bảng số. Mỗi màn hình gọi là "User A", "User B" theo thứ tự xuất hiện, kèm số review:
@@ -223,23 +226,24 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
     phần gần trùng chỉ còn hai trích đoạn, độ giống và số từ.
 - Mọi số ghi rõ là của Train, Validation, Test NYC hay ngoài NYC. Không báo F1 ở ngưỡng 0,5.
 - Kết quả âm tính (P3, P4, P5 không giúp LightGBM ổn định) hiển thị cùng cỡ với kết quả dương tính.
-- Mỗi biểu đồ có tooltip và nút xem bảng số.
-- **Thiếu gói dữ liệu:** trang tra cứu hiện lệnh cần chạy, các trang khác vẫn dùng bình thường.
+- Biểu đồ có tooltip, dùng được bằng bàn phím; phần nhiều số có mục "Xem số liệu".
+- **Thiếu gói dữ liệu:** trang tra cứu (U4) hiện lệnh cần chạy, các trang khác vẫn dùng bình thường.
 
 ## 6. Kiểm tra và nghiệm thu
 
 | Kiểm tra | Cách làm |
 |---|---|
 | Không lộ Test | Test chạy `make_ui_data` trên dữ liệu giả có ba tập, đòi hỏi không bảng nào chứa mã review Test, gồm cả `pairs` |
-| Mọi trang mở được | `streamlit.testing.v1.AppTest` mở từng trang, có và không có `outputs/ui/` |
-| Số khớp báo cáo | So vài số mốc trên trang với `results/`: AP của M2 trên ba tập (0,240 / 0,251 / 0,428); 59/64; 13,35% |
+| Mọi trang mở được | `tests/test_web.py` mở từng trang bằng Chrome hoặc Edge chạy ẩn; máy không có trình duyệt thì bỏ qua |
+| Số khớp báo cáo | Test đòi `data.js` đúng bằng thứ `build.py` xuất từ `results/`, và các số mốc phải hiện trên trang: 0,240; 0,251; 59/64; 13,35% |
+| Chạy không cần mạng | Test tìm liên kết ra ngoài, `fetch`, module, và file bị thiếu |
 | Không lộ danh tính | Test mở các trang có user, đòi hỏi không có `user_id` hay `user_key` nào trên màn hình; bật chế độ chụp ảnh thì không đoạn review nào quá 12 từ |
 | Không chạm Test | Test tìm trong `frontend/` và `make_ui_data.py`: không gọi `evaluate_test`, `evaluate_other_region`, `final_test=True`, không đọc `yelpzip_other` |
 | Câu chữ | Test tìm các từ cấm trong `frontend/` |
-| Tốc độ | Trang phân tích dưới 1 giây, tra cứu dưới 2 giây sau lần mở đầu |
-| Nhìn thật | Mở ở 1366×768 và trên máy chiếu, không chữ nào bị cắt hay đè |
+| Tốc độ | Trang phân tích dưới 1 giây, tra cứu dưới 2 giây |
+| Nhìn thật | Mở ở 1366×768, 1920 và trên máy chiếu, không chữ nào bị cắt hay đè |
 
-Xong toàn bộ khi: clone mới chạy được `streamlit run frontend/main.py` mà không cần `data/`; sau khi có gói dữ liệu thì các phần tra cứu và tương tác chạy đủ;
+Xong toàn bộ khi: clone mới bấm đúp `frontend/web/index.html` là chạy, không cần `data/`; sau khi có gói dữ liệu thì các phần tra cứu và tương tác chạy đủ;
 `python -m pytest -q` qua hết.
 
 ## 7. Lộ trình
@@ -248,7 +252,7 @@ Xong toàn bộ khi: clone mới chạy được `streamlit run frontend/main.py
 
 | Mốc | Việc | Phụ thuộc | Xong khi |
 |---|---|---|---|
-| **U1. Khung và kết quả chính** | `main.py`, `data.py`, `charts.py`, `text.py`, trang Tổng quan và Kết quả mô hình | Không | Hai trang chạy trên máy chưa có `data/`, đủ số của cả ba tập |
+| **U1. Khung và kết quả chính** | `data.py`, `build.py`, `charts.js`, `app.js`, trang Tổng quan và Mô hình | Không | Hai trang chạy trên máy chưa có `data/`, đủ số của cả ba tập |
 | **U2. Năm trang phân tích** | Lần lượt trang P1, P2, P3, P4, P5, phần chỉ cần `results/` | U1 | Số trên trang khớp báo cáo, mỗi nhánh đã soát trang của mình |
 | **U3. Gói dữ liệu** | `make_ui_data.py` và test không lộ Test | Năm file đầu vào ở mục 3 | Bốn điều kiện dừng ở mục 3 đều có test |
 | **U4. Tra cứu và tương tác** | Theo thứ tự: tra cứu review, tra cứu nhà hàng, ma trận nhóm, tự ghép điều kiện | U1, U3 | Đi hết kịch bản demo không lỗi |
@@ -261,7 +265,7 @@ Xong toàn bộ khi: clone mới chạy được `streamlit run frontend/main.py
 - Ảnh chụp ở U2 dùng luôn cho báo cáo và slide, là việc còn lại của cả nhóm trong [plan.md](plan.md).
 
 **Kịch bản demo:** Tổng quan → P1 (người mới bị ẩn nhiều) → P2 (văn bản giúp thêm) → một review bắt đúng và một review **báo nhầm** ở trang tra cứu
-→ P4 và nhà hàng `3962` (57 review trong đợt, 64,9% bị ẩn) đặt cạnh `4083` (đợt lớn hơn, 142 review, chỉ 5,6%) → P5 → Kết quả mô hình: Test NYC, rồi ngoài NYC.
+→ P4 và nhà hàng `3962` (57 review trong đợt, 64,9% bị ẩn) đặt cạnh `4083` (đợt lớn hơn, 142 review, chỉ 5,6%) → P5 → Mô hình: Test NYC, rồi ngoài NYC.
 
 ## 8. Rủi ro
 

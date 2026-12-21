@@ -62,12 +62,13 @@ python -m pytest -q
 
 ## Giao diện
 
-```bash
-streamlit run frontend/main.py     # chạy từ gốc repo, mở http://localhost:8501
-```
+Bấm đúp [frontend/web/index.html](frontend/web/index.html) để mở bằng trình duyệt. Không cần cài gì, không cần mạng, `data/` hay `outputs/`.
 
-Bảy trang: Tổng quan, Kết quả mô hình, và một trang cho mỗi góc P1–P5. Chỉ đọc bảng trong `results/`, nên chạy được ngay sau khi clone,
-không cần `data/` hay `outputs/`.
+Bảy trang: Tổng quan, một trang cho mỗi góc P1–P5, và Mô hình. Phím ← → để chuyển trang. Số liệu lấy từ `results/`; khi các bảng đó đổi thì chạy lại:
+
+```bash
+python frontend/build.py
+```
 
 ## Dữ liệu
 
@@ -125,7 +126,7 @@ python scripts/save_final_model.py                        # outputs/models/light
 | `src/anomaly/` | P4 | Đột biến theo thời gian, Isolation Forest, LOF |
 | `src/graph/` | P5 | Đặc trưng đồ thị nhà hàng, tìm và chấm điểm nhóm |
 | `src/eval/` | Dùng chung | Metric, bootstrap, LR/LightGBM, nhóm giả lập |
-| `frontend/` | Dùng chung | Giao diện Streamlit |
+| `frontend/` | Dùng chung | Giao diện: trang web tĩnh trong `web/`, `build.py` xuất số từ `results/` |
 | `scripts/` | | Lệnh chạy từng bước |
 | `configs/` | | `default.yaml` (chia tập, tham số P3), `synthetic.yaml` (nhóm giả lập của P5) |
 | `results/`, `reports/` | | Bảng số liệu và báo cáo, được commit |
@@ -138,4 +139,4 @@ python scripts/save_final_model.py                        # outputs/models/light
 4. Metric chính là AP, kèm AUC và khoảng tin cậy. F1 dùng ngưỡng chọn trên Validation.
 5. Báo cáo mọi kết quả đã định trước, kể cả kết quả âm tính.
 6. Viết "bị bộ lọc Yelp ẩn", không viết "review giả".
-7. Code chỉ viết bằng Python. Không commit gì trong `data/` và `outputs/`.
+7. Code viết bằng Python, riêng giao diện dùng HTML, CSS và JavaScript thuần, không Node.js. Không commit gì trong `data/` và `outputs/`.
