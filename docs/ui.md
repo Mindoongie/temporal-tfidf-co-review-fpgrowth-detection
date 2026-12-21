@@ -1,6 +1,6 @@
 # Giao diện: kế hoạch, đặc tả và lộ trình
 
-Trạng thái: **đã xong code U1–U4**, dựng bằng HTML, CSS và JavaScript thuần, chờ P1–P5 soát nội dung. Còn U5 (tập dượt). Bảy trang đầu chỉ cần `results/`; hai trang tra cứu và phần tương tác ở P3, P5 cần gói dữ liệu ở mục 3. Bám theo [plan.md](plan.md) và `results/` tại commit `98eb2ca`, khi cả 6 bước đã xong.
+Trạng thái: **đã xong code U1–U4**, dựng bằng HTML, CSS và JavaScript thuần, chờ P1–P5 soát nội dung. U5 (tập dượt) đã xong phần chạy thử trên máy phát triển, còn phần của cả nhóm ở mục 7. Bảy trang đầu chỉ cần `results/`; hai trang tra cứu và phần tương tác ở P3, P5 cần gói dữ liệu ở mục 3. Bám theo [plan.md](plan.md) và `results/` tại commit `98eb2ca`, khi cả 6 bước đã xong.
 
 ## 1. Giao diện để làm gì
 
@@ -212,8 +212,6 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
 - **Nút, khung, menu dùng màu trung tính** để màu chỉ còn nghĩa của dữ liệu. Nút đang chọn phải nhìn ra ngay. Riêng hai nút chuyển trang ở cuối trang tô xanh biển cho dễ thấy.
 - **Chuyển động chỉ dùng khi có nghĩa:** chấm xếp lại, thanh và chấm trượt tới giá trị mới khi đổi lựa chọn. Tắt hết khi máy đặt giảm chuyển động.
 - **Font:** VL Fourth Medium cho tiêu đề trang và tiêu đề từng phần; Inter cho nội dung, số liệu, biểu đồ và nút bấm. Để sẵn trong `web/fonts/`.
-  Inter theo giấy phép OFL. **VL Fourth là bản Việt hóa của Fourth, một font thương mại, nên chưa được đưa lên repo khi chưa có giấy phép.**
-  VL Fourth là chữ viết tay: không siết khoảng cách chữ, không dùng cho chữ nhỏ hay số liệu.
 - **Nguồn tham khảo thiết kế:** taste-skill, ui-ux-pro-max, shadcn/ui, Magic UI, React Bits, scroll-world. Chỉ lấy nguyên tắc và ý tưởng, không chép mã.
 - **Câu chữ:** "bị bộ lọc Yelp ẩn" và "được hiển thị". Cấm "review giả", "spam", "gian lận", "YelpChi".
 - **Màu có nghĩa cố định:** đỏ san hô `#ea4649` là bị ẩn, xanh biển `#006fa8` là kết quả mô hình, xám là mốc so sánh, xanh xám nhạt là được hiển thị.
@@ -269,6 +267,22 @@ Xong toàn bộ khi: clone mới bấm đúp `frontend/web/index.html` là chạ
 
 **Kịch bản demo:** Tổng quan → P1 (người mới bị ẩn nhiều) → P2 (văn bản giúp thêm) → một review bắt đúng và một review **báo nhầm** ở trang tra cứu
 → P4 và nhà hàng `3962` (57 review trong đợt, 64,9% bị ẩn) đặt cạnh `4083` (đợt lớn hơn, 142 review, chỉ 5,6%) → P5 → Mô hình: Test NYC, rồi ngoài NYC.
+
+Hai review nên dùng, mở thẳng bằng cách thêm vào sau `index.html`:
+
+| | Địa chỉ | Vì sao chọn |
+|---|---|---|
+| Bắt đúng | `#tra-cuu-review/yelpzip_0504605` | Hạng 24, user chỉ có 1 review, trùng 100% với review của user khác. Yelp cũng ẩn |
+| Báo nhầm | `#tra-cuu-review/yelpzip_0029406` | Hạng 9, cũng trùng 100% với review của user khác, nhưng Yelp vẫn hiển thị |
+
+**U5 đã làm (21/12/2026, máy phát triển, Chrome):** chép riêng `frontend/web/` và `outputs/ui/` sang thư mục khác, ngắt mạng rồi đi hết kịch bản, không lỗi.
+Chụp dự phòng 50 ảnh 1920×1080 ở chế độ chụp ảnh, để ở `outputs/ui_screens/` (không commit).
+
+**U5 còn lại, cả nhóm làm:**
+
+- Chép `frontend/web/` và `outputs/ui/` sang máy sẽ bảo vệ, giữ nguyên hai đường dẫn này, tắt Wi-Fi rồi đi hết kịch bản, có nối máy chiếu.
+- Chép `outputs/ui_screens/` sang máy đó và một USB.
+- P1–P5 soát trang của mình, rồi cả nhóm đi thử một lượt.
 
 ## 8. Rủi ro
 

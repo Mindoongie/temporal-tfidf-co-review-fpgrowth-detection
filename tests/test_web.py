@@ -35,6 +35,20 @@ def test_page_shows_reported_numbers(page, expected, tmp_path):
     assert not re.search(r"NaN|undefined|\[object", shown)
 
 
+@pytest.mark.skipif(CHROME is None, reason="không có Chrome hay Edge")
+def test_arrow_key_changes_page_after_using_a_toggle(tmp_path):
+    """Vừa bấm nút chuyển biểu đồ xong thì phím mũi tên vẫn phải sang trang sau."""
+    web = shutil.copytree(WEB, tmp_path / "web")
+    page = web / "index.html"
+    page.write_text(page.read_text(encoding="utf-8") + """<script>addEventListener("load", () => {
+        const b = document.querySelector(".toggle button"); b.focus(); b.click();
+        document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+        document.body.dataset.after = document.activeElement.closest(".toggle") ? location.hash : "nút không giữ focus"; });</script>""", encoding="utf-8")
+    dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp_path / 'chrome'}", "--virtual-time-budget=3000",
+                          "--dump-dom", f"{page.as_uri()}#quan-he"], capture_output=True, encoding="utf-8", timeout=60).stdout
+    assert re.search(r'data-after="([^"]*)"', dom).group(1) == "#mo-hinh"
+
+
 def test_runs_offline_and_every_file_exists():
     for p in CODE:
         t = p.read_text(encoding="utf-8")

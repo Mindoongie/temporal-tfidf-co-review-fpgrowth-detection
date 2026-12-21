@@ -27,7 +27,7 @@ Thang mô hình là M1–M5. Nhánh git theo phần, ví dụ `part1-behavior`.
 ## Lệnh
 
 ```bash
-python -m pytest -q                                   # 166 test, khoảng 3–8 phút
+python -m pytest -q                                   # 167 test, khoảng 3–8 phút
 python -m pytest -q tests/test_patterns_mining.py     # một file
 python scripts/make_yelpnyc.py --zip <Yelp-Dataset.zip>   # bước 1: tạo lại yelpnyc, yelpzip_other
 python scripts/make_split.py                          # bước 2: split.parquet, yelpnyc_dev; --other gắn tuần cho yelpzip_other
