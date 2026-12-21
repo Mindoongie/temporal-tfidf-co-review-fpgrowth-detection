@@ -1,0 +1,15 @@
+by,group,burst,n_reviews,n_filtered,filter_rate,rate_lo,rate_hi
+số sao review,1 sao,bình thường,10622,2807,0.2643,0.2557,0.2726
+số sao review,1 sao,trong đợt đột biến,881,281,0.3190,0.2910,0.3511
+số sao review,2-4 sao,bình thường,161208,12705,0.0788,0.0768,0.0809
+số sao review,2-4 sao,trong đợt đột biến,12452,1021,0.0820,0.0769,0.0872
+số sao review,5 sao,bình thường,108266,13152,0.1215,0.1190,0.1239
+số sao review,5 sao,trong đợt đột biến,8627,1194,0.1384,0.1307,0.1458
+dịch chuyển sao 30 ngày của nhà hàng,"giảm sao (< -0,3)",bình thường,55574,6151,0.1107,0.1077,0.1137
+dịch chuyển sao 30 ngày của nhà hàng,"giảm sao (< -0,3)",trong đợt đột biến,4601,536,0.1165,0.1072,0.1261
+dịch chuyển sao 30 ngày của nhà hàng,"ổn định (-0,3 đến +0,3)",bình thường,172518,16651,0.0965,0.0944,0.0986
+dịch chuyển sao 30 ngày của nhà hàng,"ổn định (-0,3 đến +0,3)",trong đợt đột biến,13691,1438,0.1050,0.1001,0.1104
+dịch chuyển sao 30 ngày của nhà hàng,"tăng sao (> +0,3)",bình thường,44465,4557,0.1025,0.0991,0.1057
+dịch chuyển sao 30 ngày của nhà hàng,"tăng sao (> +0,3)",trong đợt đột biến,3351,458,0.1367,0.1258,0.1486
+dịch chuyển sao 30 ngày của nhà hàng,không đủ lịch sử,bình thường,7539,1305,0.1731,0.1637,0.1837
+dịch chuyển sao 30 ngày của nhà hàng,không đủ lịch sử,trong đợt đột biến,317,64,0.2019,0.1582,0.2461
