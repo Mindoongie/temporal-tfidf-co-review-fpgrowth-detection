@@ -238,8 +238,6 @@ YelpZip (chính thức) & 608.598 & 260.277 & 5.044 & $\sim$13,0\% \\
 \end{tabular}
 \end{table}
 
-\notebox{Ghi chú truy vết dữ liệu}{%
-Tệp phân phối lại \code{Yelp-Dataset.zip} được tải từ Science Data Bank~\cite{scidb} (ngày tạo tệp trên máy P1: 05/12/2026; chưa xác nhận riêng ngày tải). Để bảo đảm tính tái lập giữa các máy, nhóm khóa mã băm \code{review\_id} của \code{yelpnyc} (\code{83d41f30a268e0bf}), \code{yelpzip\_other} (\code{6f89783c9bbfc1c5}), \code{split.parquet} (\code{57bfe303f078c829}) và \code{yelpnyc\_dev} (\code{adf5929a59ee3bf4}).}
 
 \section{Kiểm tra chất lượng dữ liệu YelpNYC}
 Kết quả kiểm tra chất lượng trên 354.363 review của YelpNYC (từ 20/10/2004 đến 07/01/2015) được tóm tắt ở Bảng~\ref{tab:dq-overview} và Bảng~\ref{tab:dq-rating-year}. Không có giá trị null ở bất kỳ trường bắt buộc nào và không có review text rỗng. Độ dài văn bản trung vị là 469 ký tự; có 1.359 dòng trùng văn bản hoàn toàn và 0 dòng trùng khóa (\code{user\_id}, \code{product\_id}, ngày).

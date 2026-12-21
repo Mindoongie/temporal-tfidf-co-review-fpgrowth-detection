@@ -5,26 +5,26 @@
 \contentsline {table}{\numberline {2.1}{\ignorespaces Đối chiếu quy mô bản chính thức và các bộ dữ liệu trung gian của nhóm.}}{9}{table.caption.6}%
 \contentsline {table}{\numberline {2.2}{\ignorespaces Tổng quan chất lượng dữ liệu YelpNYC và phân bố nhãn gốc.}}{10}{table.caption.7}%
 \contentsline {table}{\numberline {2.3}{\ignorespaces Phân bố số sao và số lượng review / tỷ lệ bị lọc theo năm trên YelpNYC.}}{10}{table.caption.8}%
-\contentsline {table}{\numberline {2.4}{\ignorespaces Phân chia Train / Validation / Test theo thời gian trên YelpNYC.}}{11}{table.caption.9}%
+\contentsline {table}{\numberline {2.4}{\ignorespaces Phân chia Train / Validation / Test theo thời gian trên YelpNYC.}}{10}{table.caption.9}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {3.1}{\ignorespaces Tỷ lệ bị lọc theo số review của user và số sao (tập Train YelpNYC).}}{14}{table.caption.11}%
-\contentsline {table}{\numberline {3.2}{\ignorespaces Hiệu năng LightGBM P1 theo số review user đã viết (Validation NYC).}}{15}{table.caption.12}%
-\contentsline {table}{\numberline {3.3}{\ignorespaces Tỷ lệ bị lọc theo độ giống Jaccard cao nhất với review đã có trước đó.}}{16}{table.caption.13}%
-\contentsline {table}{\numberline {3.4}{\ignorespaces So sánh tỷ lệ bị lọc của review trùng user khác theo độ dài (Train + Validation).}}{16}{table.caption.14}%
-\contentsline {table}{\numberline {3.5}{\ignorespaces Hiệu năng bổ sung của văn bản (P2) so với hành vi (P1) trên Validation NYC.}}{17}{table.caption.15}%
-\contentsline {table}{\numberline {3.6}{\ignorespaces Một số luật kết hợp tiêu biểu dẫn tới ``bị lọc'' (Train và Validation YelpNYC).}}{18}{table.caption.16}%
-\contentsline {table}{\numberline {3.7}{\ignorespaces Tỷ lệ bị lọc của nhóm user đồng review so với user ngoài nhóm cùng mức hoạt động.}}{19}{table.caption.17}%
-\contentsline {table}{\numberline {3.8}{\ignorespaces Tỷ lệ bị lọc trong và ngoài đợt đột biến (P4, YelpNYC).}}{20}{table.caption.19}%
-\contentsline {table}{\numberline {3.9}{\ignorespaces So sánh phương pháp không nhãn và có giám sát của P4 trên Validation NYC.}}{22}{table.caption.22}%
-\contentsline {table}{\numberline {3.10}{\ignorespaces Kết quả tìm lại nhóm giả lập trên 8 seed mới (2029--2036, Jaccard 0,80).}}{23}{table.caption.23}%
-\contentsline {table}{\numberline {3.11}{\ignorespaces Kết quả xếp hạng nhóm trên 20 seed mới (2051--2070, kịch bản thông thường).}}{23}{table.caption.24}%
+\contentsline {table}{\numberline {3.1}{\ignorespaces Tỷ lệ bị lọc theo số review của user và số sao (tập Train YelpNYC).}}{13}{table.caption.11}%
+\contentsline {table}{\numberline {3.2}{\ignorespaces Hiệu năng LightGBM P1 theo số review user đã viết (Validation NYC).}}{14}{table.caption.12}%
+\contentsline {table}{\numberline {3.3}{\ignorespaces Tỷ lệ bị lọc theo độ giống Jaccard cao nhất với review đã có trước đó.}}{15}{table.caption.13}%
+\contentsline {table}{\numberline {3.4}{\ignorespaces So sánh tỷ lệ bị lọc của review trùng user khác theo độ dài (Train + Validation).}}{15}{table.caption.14}%
+\contentsline {table}{\numberline {3.5}{\ignorespaces Hiệu năng bổ sung của văn bản (P2) so với hành vi (P1) trên Validation NYC.}}{16}{table.caption.15}%
+\contentsline {table}{\numberline {3.6}{\ignorespaces Một số luật kết hợp tiêu biểu dẫn tới ``bị lọc'' (Train và Validation YelpNYC).}}{17}{table.caption.16}%
+\contentsline {table}{\numberline {3.7}{\ignorespaces Tỷ lệ bị lọc của nhóm user đồng review so với user ngoài nhóm cùng mức hoạt động.}}{18}{table.caption.17}%
+\contentsline {table}{\numberline {3.8}{\ignorespaces Tỷ lệ bị lọc trong và ngoài đợt đột biến (P4, YelpNYC).}}{19}{table.caption.19}%
+\contentsline {table}{\numberline {3.9}{\ignorespaces So sánh phương pháp không nhãn và có giám sát của P4 trên Validation NYC.}}{21}{table.caption.22}%
+\contentsline {table}{\numberline {3.10}{\ignorespaces Kết quả tìm lại nhóm giả lập trên 8 seed mới (2029--2036, Jaccard 0,80).}}{22}{table.caption.23}%
+\contentsline {table}{\numberline {3.11}{\ignorespaces Kết quả xếp hạng nhóm trên 20 seed mới (2051--2070, kịch bản thông thường).}}{22}{table.caption.24}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {4.1}{\ignorespaces Hiệu năng thang cộng dồn M1--M5 trên Validation NYC (AP đoán bừa = 0,096).}}{25}{table.caption.25}%
-\contentsline {table}{\numberline {4.2}{\ignorespaces Chênh lệch AP khi bỏ từng nhánh khỏi M5 hoặc thêm từng nhánh vào P1 / P1+P2 (dấu * biểu thị 95\% CI không chứa 0).}}{26}{table.caption.26}%
-\contentsline {table}{\numberline {4.3}{\ignorespaces Điểm vận hành trên Validation NYC của LightGBM M1, M2, M5.}}{26}{table.caption.27}%
+\contentsline {table}{\numberline {4.1}{\ignorespaces Hiệu năng thang cộng dồn M1--M5 trên Validation NYC (AP đoán bừa = 0,096).}}{24}{table.caption.25}%
+\contentsline {table}{\numberline {4.2}{\ignorespaces Chênh lệch AP khi bỏ từng nhánh khỏi M5 hoặc thêm từng nhánh vào P1 / P1+P2 (dấu * biểu thị 95\% CI không chứa 0).}}{25}{table.caption.26}%
+\contentsline {table}{\numberline {4.3}{\ignorespaces Điểm vận hành trên Validation NYC của LightGBM M1, M2, M5.}}{25}{table.caption.27}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {5.1}{\ignorespaces Kết quả đánh giá cuối cùng trên Test NYC (AP đoán bừa = 0,100).}}{28}{table.caption.28}%
-\contentsline {table}{\numberline {5.2}{\ignorespaces So sánh LightGBM M1 và M2 giữa Test NYC và vùng ngoài NYC.}}{29}{table.caption.29}%
-\contentsline {table}{\numberline {5.3}{\ignorespaces So sánh mức tăng AP của từng nhánh trên cả ba tập đánh giá (dấu * là 95\% CI không chứa 0).}}{29}{table.caption.30}%
+\contentsline {table}{\numberline {5.1}{\ignorespaces Kết quả đánh giá cuối cùng trên Test NYC (AP đoán bừa = 0,100).}}{27}{table.caption.28}%
+\contentsline {table}{\numberline {5.2}{\ignorespaces So sánh LightGBM M1 và M2 giữa Test NYC và vùng ngoài NYC.}}{28}{table.caption.29}%
+\contentsline {table}{\numberline {5.3}{\ignorespaces So sánh mức tăng AP của từng nhánh trên cả ba tập đánh giá (dấu * là 95\% CI không chứa 0).}}{28}{table.caption.30}%
 \addvspace {10\p@ }
-\contentsline {table}{\numberline {6.1}{\ignorespaces Tổng hợp phát hiện chính và vai trò mô hình của 5 nhánh P1--P5.}}{30}{table.caption.31}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Tổng hợp phát hiện chính và vai trò mô hình của 5 nhánh P1--P5.}}{29}{table.caption.31}%
