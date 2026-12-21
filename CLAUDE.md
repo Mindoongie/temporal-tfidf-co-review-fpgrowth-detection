@@ -27,7 +27,7 @@ Thang mô hình là M1–M5. Nhánh git theo phần, ví dụ `part1-behavior`.
 ## Lệnh
 
 ```bash
-python -m pytest -q                                   # 154 test, khoảng 3–7 phút
+python -m pytest -q                                   # 166 test, khoảng 3–8 phút
 python -m pytest -q tests/test_patterns_mining.py     # một file
 python scripts/make_yelpnyc.py --zip <Yelp-Dataset.zip>   # bước 1: tạo lại yelpnyc, yelpzip_other
 python scripts/make_split.py                          # bước 2: split.parquet, yelpnyc_dev; --other gắn tuần cho yelpzip_other
@@ -39,7 +39,8 @@ python scripts/evaluate_group_recovery.py --dataset yelpnyc --workers 3   # P5: 
 python scripts/rank_restaurant_groups.py --dataset yelpnyc --workers 2    # P5: xếp hạng nhóm, ghi vào outputs/
 python scripts/compare_models.py                      # bước 5: 28 mô hình; --reuse chấm lại không train, --seeds đo dao động do seed
 python scripts/save_final_model.py                    # lưu LightGBM M2 vào outputs/models/, nạp lên dùng không cần train
-streamlit run frontend/main.py                        # giao diện, chỉ đọc results/; đặc tả ở docs/ui.md
+python frontend/build.py                              # giao diện: xuất results/ ra frontend/web/data.js, rồi mở frontend/web/index.html; đặc tả ở docs/ui.md
+python scripts/make_ui_data.py                         # gói dữ liệu cho trang tra cứu, ghi outputs/ui/ (~250 MB, có nguyên văn review), chỉ Train và Validation
 python scripts/evaluate_test.py --reuse               # bước 6: lập lại bảng từ điểm đã lưu; evaluate_other_region.py --reuse cho vùng ngoài NYC
 ```
 
@@ -59,7 +60,8 @@ python scripts/evaluate_test.py --reuse               # bước 6: lập lại b
 - Khoảng tin cậy dùng `bootstrap_compare` trong `src/eval/metrics.py` với `groups=user_id`: 98,9% user có từ 2 review trở
   lên có mọi review cùng nhãn, nên lấy mẫu theo review sẽ cho khoảng hẹp giả tạo.
 - Nhánh P4 lo chiều thời gian, P5 lo chiều quan hệ; mỗi nhánh không phụ thuộc kết quả của nhánh khác.
-- Code chỉ viết bằng Python. Không thêm Node.js.
+- Code viết bằng Python. Riêng `frontend/web/` dùng HTML, CSS, JavaScript thuần: không Node.js, không thư viện, không gọi mạng, phải mở được bằng
+  cách bấm đúp `index.html`. Số trên trang lấy từ `data.js` hoặc gói `outputs/ui/`, không gõ tay.
 - Không commit hay push khi chưa được yêu cầu. Không commit gì trong `data/` và `outputs/`.
 - Sửa số trong báo cáo thì đối chiếu với bảng trong `results/`. Đổi kết quả thì sửa cả báo cáo, README và bảng.
 

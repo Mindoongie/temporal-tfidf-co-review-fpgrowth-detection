@@ -64,11 +64,20 @@ python -m pytest -q
 
 Bấm đúp [frontend/web/index.html](frontend/web/index.html) để mở bằng trình duyệt. Không cần cài gì, không cần mạng, `data/` hay `outputs/`.
 
-Bảy trang: Tổng quan, một trang cho mỗi góc P1–P5, và Mô hình. Phím ← → để chuyển trang. Số liệu lấy từ `results/`; khi các bảng đó đổi thì chạy lại:
+Bảy trang kết quả: Tổng quan, một trang cho mỗi góc P1–P5, và Mô hình. Phím ← → để chuyển trang. Số liệu lấy từ `results/`; khi các bảng đó đổi thì chạy lại:
 
 ```bash
 python frontend/build.py
 ```
+
+Hai trang tra cứu (từng review, từng nhà hàng), ma trận nhóm ở P5 và ghép điều kiện tự do ở P3 cần thêm gói dữ liệu trong `outputs/ui/`. Gói có nguyên văn review nên không được commit.
+Tạo gói cần đặc trưng đã tính và `outputs/models/lightgbm_m2.joblib` ([docs/ui.md](docs/ui.md), mục 3). Thiếu gói thì các trang khác vẫn chạy bình thường:
+
+```bash
+python scripts/make_ui_data.py
+```
+
+Trước khi chụp màn hình cho slide và báo cáo, bật **Chế độ chụp ảnh** trên menu để mọi review chỉ còn trích đoạn 12 từ.
 
 ## Dữ liệu
 

@@ -1,4 +1,16 @@
 // P5
+// Ma trận của một nhóm: dòng là user, cột là nhà hàng, ô là số sao trong cửa sổ 30 ngày
+function groupMatrix(groups) {
+  const box = h("div"), title = g => `${day(g.week)}: ${g.size} user, ${g.places.length} quán`;
+  function draw(k) {
+    const g = groups[k], name = namer(), keys = [...new Set(g.edges.map(e => e[0]))], cells = (u, p) => g.edges.filter(e => e[0] === u && e[1] === p);
+    box.replaceChildren(h("div", { class: "scroll matrix" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "User"), g.places.map(p => h("th", { scope: "col" }, linkPlace(p, "Quán " + p, [iso(dayOf(g.week) - 29), g.week]))))),
+      h("tbody", {}, keys.map(u => h("tr", {}, h("th", { scope: "row" }, name(u), h("small", {}, `có ${num(Math.max(...g.edges.filter(e => e[0] === u).map(e => e[5])))} review`)), g.places.map(p => h("td", {}, cells(u, p).map(e => h("span", { class: "mark " + (e[4] ? "hidden" : "shown"), tabindex: 0, "data-tip": `${e[2]} sao, ${dmy(e[3])}, ${e[4] ? "bị ẩn" : "được hiển thị"}` }, e[2] + "★"))))))))),
+      h("p", { class: "hint" }, `Có review ở ${num(new Set(g.edges.map(e => e[0] + "|" + e[1])).size)}/${num(g.size * g.places.length)} ô (${p0(g.density)}). ${g.recurring ? "Từ hai user trở lên đã có mặt ở các tuần trước trong cửa sổ." : "Chưa có hai user nào quay lại từ các tuần trước."} Chỉ là trường hợp nên xem, không có bằng chứng bơm review.`));
+  }
+  draw(0);
+  return h("div", { class: "groups" }, h("div", { class: "control" }, choose("Nhóm", groups.map((g, k) => [k, title(g)]), 0, v => draw(+v))), legend([["d-hidden", "bị ẩn"], ["d-shown", "được hiển thị"]]), box);
+}
 function graph() {
   const M = [["directional_dense", "P5: theo sao, lọc mật độ", "model"], ["graph_dense", "Đồ thị, không xét sao", "mute"], ["lcm", "Tập phổ biến (LCM)", "mute"], ["p3_official", "Cách tìm nhóm của P3", "mute"]];
   const pts = k => M.map(([id, name, c]) => { const d = pick(D.recovery[k], { method: id }), x = d.control_matched / d.control_n; return { id, x, y: d.n_matched / d.n_gt, c, label: name, side: x > .5 ? "left" : "", tip: `${name}: tìm lại ${d.n_matched}/${d.n_gt}, báo nhầm ${d.control_matched}/${d.control_n}, báo ra ${num(d.n_candidates)} nhóm` }; });
@@ -16,7 +28,8 @@ function graph() {
       toggle("Khách bình thường", [["normal", "Chấm sao đủ kiểu"], ["five_star", "Cùng chấm 5 sao"], ["long_five_star", "Cùng 5 sao, kéo dài"]], "normal", s => rank.update(rkRows(s))), legend([["d-model", "đúng là nhóm đã bơm"], ["d-shown", "không phải"]]),
       figure("Số nhóm phải xem", rank, [["scenario", "Khách bình thường", s => ({ normal: "đủ kiểu", five_star: "cùng 5 sao", long_five_star: "cùng 5 sao, kéo dài" })[s]], ["method", "Cách chấm", x => Object.fromEntries(R)[x]], ["candidates", "Phải xem", num], ["precision", "Đúng", pct], ["recall", "Tìm lại", pct], ["false_alarms", "Báo nhầm", num]], D.ranking)),
     claim("Trên dữ liệu gốc, P5 chỉ ra một số nhóm cần xem xét", [`Trên Validation gốc, P5 chỉ ra ${D.alerts.length} nhóm, gồm ${num(cov.covered)} trong ${num(cov.total)} review (${pct(cov.covered / cov.total, 2)}).`, `<b>Đây chỉ là các trường hợp cần xem xét</b>; kết quả không chứng minh có bơm review.`],
-      figure(null, table([["snapshot_id", "Tuần tới Chủ nhật", day], ["size", "User", num], ["n_products", "Nhà hàng", num], ["density", "Mật độ", p0], ["product_id", "Mã nhà hàng"], ["recurring", "Thành viên quay lại", x => x ? "có" : ""]], D.alerts))),
+      figure(null, table([["snapshot_id", "Tuần tới Chủ nhật", day], ["size", "User", num], ["n_products", "Nhà hàng", num], ["density", "Mật độ", p0], ["product_id", "Mã nhà hàng"], ["recurring", "Thành viên quay lại", x => x ? "có" : ""]], D.alerts)),
+      figure("Ai đã đến quán nào, trong 30 ngày tới cuối tuần đó", fromBundle("xem ma trận nhóm", ["alerts"], (M, groups) => groupMatrix(groups)))),
     limits(`<b>Không giúp mô hình.</b> Thêm P5 vào P1, AP của LightGBM trên Validation chênh ${sgn(m.dap, 4)} (${sgn(m.dap_lo, 4)} đến ${sgn(m.dap_hi, 4)}), khoảng này chứa 0.`, "Nhóm giả lập do người làm đề tài tự tạo, nên kết quả phụ thuộc cách tạo. Các lần thử dùng chung nền YelpNYC.", "Dễ bỏ qua đợt bơm chỉ nhắm một nhà hàng, hoặc chấm lẫn nhiều mức sao.", "Số đợt khách bình thường trong thí nghiệm còn ít."),
   ];
 }

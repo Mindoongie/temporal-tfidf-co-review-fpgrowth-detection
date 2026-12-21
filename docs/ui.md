@@ -1,6 +1,6 @@
 # Giao diện: kế hoạch, đặc tả và lộ trình
 
-Trạng thái: **đã xong code U1 và U2** (bảy trang chỉ cần `results/`), dựng bằng HTML, CSS và JavaScript thuần, chờ P1–P5 soát nội dung. U3 và U4 chưa làm. Bám theo [plan.md](plan.md) và `results/` tại commit `98eb2ca`, khi cả 6 bước đã xong.
+Trạng thái: **đã xong code U1–U4**, dựng bằng HTML, CSS và JavaScript thuần, chờ P1–P5 soát nội dung. Còn U5 (tập dượt). Bảy trang đầu chỉ cần `results/`; hai trang tra cứu và phần tương tác ở P3, P5 cần gói dữ liệu ở mục 3. Bám theo [plan.md](plan.md) và `results/` tại commit `98eb2ca`, khi cả 6 bước đã xong.
 
 ## 1. Giao diện để làm gì
 
@@ -54,7 +54,8 @@ frontend/
     charts.js         định dạng số kiểu Việt, các biểu đồ dùng chung, tooltip, bảng số
     field.js          1.000 chấm tự xếp lại ở trang Tổng quan
     app.js            chuyển trang theo #địa-chỉ, phím ← →
-    pages/            common, overview, behavior, text, patterns, anomaly, graph, models; index.js xếp thứ tự menu
+    pages/            common, bundle (nạp gói dữ liệu, chế độ chụp ảnh, tên User A, B), overview, behavior, text, patterns,
+                      anomaly, graph, models, review, restaurant; index.js xếp thứ tự menu
     style.css, fonts/ font tiếng Việt kèm giấy phép OFL
 tests/test_web.py
 scripts/make_ui_data.py, tests/test_ui_data.py      (U3)
@@ -66,24 +67,27 @@ scripts/make_ui_data.py, tests/test_ui_data.py      (U3)
 
 ### Gói dữ liệu `outputs/ui/`
 
-Mọi bảng chỉ có Train và Validation (302.056 review, 881 nhà hàng). Ghi thành file `.js`, chia theo nhà hàng, để trang chỉ nạp phần đang xem bằng thẻ `<script>`.
+Tạo bằng `python scripts/make_ui_data.py`, khoảng 250 MB. Mọi bảng chỉ có Train và Validation (302.056 review, 881 nhà hàng). Ghi thành file `.js`, chia theo nhà hàng, để trang chỉ nạp phần đang xem bằng thẻ `<script>`.
 
-| File | Mỗi dòng | Cột |
+| File | Nội dung | Trang dùng |
 |---|---|---|
-| `reviews` | một review | `review_id, user_key, product_id, timestamp, snapshot_id, split, rating, label`, `beh_n_reviews, beh_days_since_first, prd_rating_dev, txt_n_words, txt_dup_max_sim`, `score, score_pct, flagged` (ba cột cuối chỉ có ở Validation) |
-| `texts` | một review | `review_id, product_id, text`. Sắp theo `product_id` để chỉ đọc phần cần |
-| `contrib` | một review Validation | đóng góp vào điểm của từng cột P1, phong cách, gần trùng. 100 cột SVD cộng thành một cột "nội dung" |
-| `items` | một review | 11 thuộc tính của P3 (dạng category), `user_key, split, label` |
-| `product_week` | nhà hàng × tuần | số review, số bị ẩn, sao trung bình, `tmp_prd_burst_z_7d`, `tmp_prd_burst_z_30d`, hai cờ đột biến |
-| `pairs` | một cặp gần trùng | hai `review_id`, độ giống. Bỏ cặp có một đầu thuộc Test |
-| `alerts`, `alert_edges` | cảnh báo P5; cạnh user–nhà hàng của nó | `alert_id, snapshot_id, size, n_products, density, recurring`; `alert_id, user_key, product_id, rating, timestamp` |
-| `manifest.json` | | commit, ngày tạo, số dòng, AP tính lại |
+| `manifest.js` | commit, ngày tạo, số dòng từng bảng, AP, precision, recall tính lại, danh sách nhà hàng, tên các yếu tố của mô hình | mọi trang |
+| `index.js` | mỗi dòng một review Validation, xếp theo hạng: mã, nhà hàng, ngày, sao, số review của user, nhãn, hạng, trích đoạn 12 từ | tra cứu review |
+| `r/<nhà hàng>.js` | mọi review của nhà hàng: ngày, tập, sao, nhãn, `user_key`, hạng; 8 yếu tố lớn nhất và phần còn lại (chỉ Validation); số review, số bị ẩn, sao trung bình, z 7 và 30 ngày, cờ đột biến theo tuần | cả hai trang tra cứu |
+| `t/<nhà hàng>.js` | nguyên văn, cùng thứ tự với `r/` | cả hai trang tra cứu |
+| `u/<0–127>.js` | lịch sử của user có từ 2 review, chỉ kèm trích đoạn | tra cứu review |
+| `pairs.js` | 797 cặp gần trùng kèm nguyên văn hai phía. Đã bỏ cặp có một đầu thuộc Test | tra cứu review |
+| `alerts.js` | 9 cảnh báo P5 và các cạnh user–nhà hàng | P5 |
+| `items.js` | 11 thuộc tính của P3 và nhãn, **chỉ có Train**, mỗi review nén thành một số nguyên | P3 |
+
+Đóng góp của 100 cột SVD cộng thành một yếu tố "nội dung". Hạng là số review có điểm từ mức đó trở lên, nên hai review bằng điểm có cùng hạng. Review cùng ngày xếp ngẫu nhiên,
+vì thứ tự trong file nguồn luôn để review bị ẩn lên trước.
 
 `user_key` là số ngẫu nhiên thay cho `user_id`, chỉ để nối bảng và lấy mẫu theo user. Phải xáo ngẫu nhiên, không đánh số theo thứ tự
 `user_id`, vì thứ tự đó chứa thông tin về nhãn (`docs/data.md`). Gói dữ liệu không có `user_id`.
 
 **Lấy từ code có sẵn:** `load_reviews`, `load_labels`, `load_features(branches=("behavior", "text", "anomaly"))`, `predict_baseline`,
-`review_items`, `weekly_windows`, `directional_groups`. Đóng góp từng cột lấy bằng `pred_contrib=True` của LightGBM, không cần thêm thư viện.
+`review_items`, `weekly_alerts`. Đóng góp từng cột lấy bằng `pred_contrib=True` của LightGBM, không cần thêm thư viện.
 
 **Script dừng và không ghi gì khi:**
 
@@ -91,12 +95,12 @@ Mọi bảng chỉ có Train và Validation (302.056 review, 881 nhà hàng). Gh
 - AP Validation khác dòng LightGBM M2 của `results/models_comparison.csv` (0,2404) quá 0,0005, hoặc precision và recall ở ngưỡng đã chốt khác
   `results/models_operating_point.csv` (0,2243 và 0,4748) quá mức đó;
 - số cảnh báo P5 khác 9, hoặc danh sách khác `results/graph_recovery_restaurant_alerts.csv`;
-- tổng đóng góp của một review không khớp điểm thô của mô hình.
+- tổng đóng góp của một review không khớp điểm thô của mô hình;
+- số review khớp của bất kỳ luật nào trong 443 luật khác `results/patterns_rules_filtered.csv`.
 
-**Lấy file đầu vào ở đâu.** Máy làm giao diện hiện chỉ có `reviews`, `split`, `snapshots`, chưa có đặc trưng và mô hình. Cách nhanh nhất là xin
-người đã chạy bước 5 và 6 năm file: `feat_behavior`, `feat_text`, `feat_anomaly` (vào `data/interim/yelpnyc/`),
-`near_duplicate_pairs_yelpnyc.parquet` (vào `outputs/`) và `lightgbm_m2.joblib` (vào `outputs/models/`). Tự tạo thì phải chạy bước 3 cho cả năm nhánh,
-rồi `compare_models.py` và `save_final_model.py`.
+**File đầu vào.** Cần năm file không có trong repo: `feat_behavior`, `feat_text`, `feat_anomaly` (đặt vào `data/interim/yelpnyc/`),
+`near_duplicate_pairs_yelpnyc.parquet` (vào `outputs/`) và `lightgbm_m2.joblib` (vào `outputs/models/`). Máy khác thì xin lại năm file này, hoặc chép thẳng thư mục `outputs/ui/`.
+Tự tạo thì phải chạy bước 3 cho cả năm nhánh, rồi `compare_models.py` và `save_final_model.py`.
 
 > **Không chạy `evaluate_test.py` và `evaluate_other_region.py` trên máy làm giao diện.** Hai script chỉ từ chối chấm lần hai khi thấy file điểm trong
 > `outputs/`. Máy này không có file đó nên khóa không có tác dụng, chạy là chấm Test lần nữa. Giao diện chỉ cần bảng trong `results/`.
@@ -133,9 +137,9 @@ Nhận định lấy từ báo cáo trong `reports/`, không để giao diện t
 | **P4 Đột biến** | Tỷ lệ bị ẩn trong và ngoài đợt, theo số review của user | Tỷ lệ theo ngưỡng z, kèm đường **bỏ nhà hàng góp nhiều nhất**; 20 đợt lớn, bấm vào chấm để xem; phương pháp không nhãn | `anomaly_burst_by_user`, `_burst_thresholds`, `_burst_episodes`, `_models` |
 | **P5 Quan hệ** | Mặt phẳng tìm lại được × báo nhầm. Đổi sang "Cùng chấm 5 sao" thì chấm P5 trượt khỏi vùng tốt | Số nhóm phải xem theo cách chấm điểm; 9 cảnh báo trên dữ liệu gốc | `graph_recovery_by_seed`, `graph_ranking_summary`, `graph_recovery_restaurant_alerts` |
 
-Hai phần tương tác cần gói dữ liệu:
+Hai phần tương tác cần gói dữ liệu, thiếu gói thì phần còn lại của trang vẫn dùng được:
 
-- **P3, ghép điều kiện ngoài 443 luật.** Hiện chỉ ghép được các tổ hợp đã thành luật. Có gói dữ liệu thì chọn giá trị cho tối đa 5 trong 11 thuộc tính, xem số review khớp và tỷ lệ bị ẩn **trên Train**, khoảng tin cậy
+- **P3, ghép điều kiện ngoài 443 luật.** Không có gói thì chỉ ghép được các tổ hợp đã thành luật. Có gói dữ liệu thì chọn giá trị cho tối đa 5 trong 11 thuộc tính, xem số review khớp và tỷ lệ bị ẩn **trên Train**, khoảng tin cậy
   lấy mẫu theo user. Số Validation chỉ hiện khi tổ hợp trùng một trong 443 luật đã có trong `patterns_rules_filtered.csv`.
   Dưới 100 review thì ghi "quá ít để kết luận" thay cho tỷ lệ. Luôn kèm dòng: "Để khám phá, không dùng để chọn luật hay tham số".
 - **P5, ma trận nhóm.** Chọn một cảnh báo, hiện bảng user × nhà hàng, ô có review thì ghi số sao. Nhóm chỉ có 4–18 user và 3–4 nhà hàng nên
@@ -197,13 +201,13 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
 - Chọn mã nhà hàng, hoặc bắt đầu từ danh sách đợt đột biến và cảnh báo P5.
 - Hai biểu đồ xếp chồng, chung trục thời gian: số review mỗi tuần (tách bị ẩn và hiển thị), và điểm z đột biến 7/30 ngày. Tuần có đột biến
   được tô nền. Không gộp hai thang đo vào một trục.
-- Kéo chọn khoảng thời gian thì danh sách review bên dưới lọc theo.
+- Kéo chọn khoảng thời gian (hoặc nhập hai ô ngày) thì danh sách review bên dưới lọc theo. Khoảng kéo luôn tròn tuần. Địa chỉ `#tra-cuu-nha-hang/3962/2014-05-19/2014-06-22` mở thẳng một đợt.
 - Bộ dữ liệu chỉ có mã, không có tên nhà hàng. Không gọi nhà hàng nào là "gian lận".
 
 ## 5. Quy tắc hiển thị
 
 - **Bố cục:** nhận định bên trái, bằng chứng bên phải; bên trái dính lại khi cuộn. Màn hẹp thì xếp thành một cột.
-- **Mạch trang:** Tổng quan → P1 → P2 → P3 → P4 → P5 → Mô hình. Menu xếp theo thứ tự này, cuối trang có hai nút "Trang trước" và "Trang sau" hình mũi tên, phím ← → cũng chuyển trang,
+- **Mạch trang:** Tổng quan → P1 → P2 → P3 → P4 → P5 → Mô hình → Tra cứu review → Tra cứu nhà hàng. Menu xếp theo thứ tự này, cuối trang có hai nút "Trang trước" và "Trang sau" hình mũi tên, phím ← → cũng chuyển trang,
   nên khi bảo vệ chỉ cần đi thẳng.
 - **Nút, khung, menu dùng màu trung tính** để màu chỉ còn nghĩa của dữ liệu. Nút đang chọn phải nhìn ra ngay. Riêng hai nút chuyển trang ở cuối trang tô xanh biển cho dễ thấy.
 - **Chuyển động chỉ dùng khi có nghĩa:** chấm xếp lại, thanh và chấm trượt tới giá trị mới khi đổi lựa chọn. Tắt hết khi máy đặt giảm chuyển động.
@@ -222,7 +226,7 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
   - Mã user không bao giờ hiện, kể cả trong tooltip và bảng số. Mỗi màn hình gọi là "User A", "User B" theo thứ tự xuất hiện, kèm số review:
     "User A, có 1 review".
   - Review hiện nguyên văn khi demo trực tiếp.
-  - Nút **"Chế độ chụp ảnh"** trên menu đổi mọi review thành trích đoạn tối đa 12 từ. Bật nút này trước khi chụp cho slide và báo cáo. Ở chế độ này,
+  - Nút **"Chế độ chụp ảnh"** trên menu, hoặc `index.html?chup-anh`, đổi mọi review thành trích đoạn tối đa 12 từ. Bật nút này trước khi chụp cho slide và báo cáo. Ở chế độ này,
     phần gần trùng chỉ còn hai trích đoạn, độ giống và số từ.
 - Mọi số ghi rõ là của Train, Validation, Test NYC hay ngoài NYC. Không báo F1 ở ngưỡng 0,5.
 - Kết quả âm tính (P3, P4, P5 không giúp LightGBM ổn định) hiển thị cùng cỡ với kết quả dương tính.
@@ -237,7 +241,7 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
 | Mọi trang mở được | `tests/test_web.py` mở từng trang bằng Chrome hoặc Edge chạy ẩn; máy không có trình duyệt thì bỏ qua |
 | Số khớp báo cáo | Test đòi `data.js` đúng bằng thứ `build.py` xuất từ `results/`, và các số mốc phải hiện trên trang: 0,240; 0,251; 59/64; 13,35% |
 | Chạy không cần mạng | Test tìm liên kết ra ngoài, `fetch`, module, và file bị thiếu |
-| Không lộ danh tính | Test mở các trang có user, đòi hỏi không có `user_id` hay `user_key` nào trên màn hình; bật chế độ chụp ảnh thì không đoạn review nào quá 12 từ |
+| Không lộ danh tính | Test dựng gói từ dữ liệu giả rồi mở các trang có user, đòi hỏi không có `user_id` hay `user_key` nào trên màn hình; bật chế độ chụp ảnh thì không đoạn review nào quá 12 từ |
 | Không chạm Test | Test tìm trong `frontend/` và `make_ui_data.py`: không gọi `evaluate_test`, `evaluate_other_region`, `final_test=True`, không đọc `yelpzip_other` |
 | Câu chữ | Test tìm các từ cấm trong `frontend/` |
 | Tốc độ | Trang phân tích dưới 1 giây, tra cứu dưới 2 giây |
@@ -254,14 +258,13 @@ Xong toàn bộ khi: clone mới bấm đúp `frontend/web/index.html` là chạ
 |---|---|---|---|
 | **U1. Khung và kết quả chính** | `data.py`, `build.py`, `charts.js`, `app.js`, trang Tổng quan và Mô hình | Không | Hai trang chạy trên máy chưa có `data/`, đủ số của cả ba tập |
 | **U2. Năm trang phân tích** | Lần lượt trang P1, P2, P3, P4, P5, phần chỉ cần `results/` | U1 | Số trên trang khớp báo cáo, mỗi nhánh đã soát trang của mình |
-| **U3. Gói dữ liệu** | `make_ui_data.py` và test không lộ Test | Năm file đầu vào ở mục 3 | Bốn điều kiện dừng ở mục 3 đều có test |
-| **U4. Tra cứu và tương tác** | Theo thứ tự: tra cứu review, tra cứu nhà hàng, ma trận nhóm, tự ghép điều kiện | U1, U3 | Đi hết kịch bản demo không lỗi |
+| **U3. Gói dữ liệu** (xong) | `make_ui_data.py` và test không lộ Test | Năm file đầu vào ở mục 3 | Bốn điều kiện dừng ở mục 3 đều có test |
+| **U4. Tra cứu và tương tác** (xong) | Theo thứ tự: tra cứu review, tra cứu nhà hàng, ma trận nhóm, tự ghép điều kiện | U1, U3 | Đi hết kịch bản demo không lỗi |
 | **U5. Tập dượt** | Chạy trên máy sẽ dùng để bảo vệ, bật chế độ chụp ảnh rồi chụp dự phòng từng trang, cả nhóm đi thử một lượt | U2, U4 | Chạy được khi ngắt mạng |
 
 - **Mỗi nhánh soát gì:** câu kết luận, số liệu và phần giới hạn trên trang của mình, vì đó là người trả lời câu hỏi về trang khi bảo vệ.
   Soát một lượt sau U2, và một lượt sau U4 nếu trang có thêm phần tương tác.
 - **U1 + U2 đã đủ để bảo vệ.** Nếu thiếu thời gian thì bỏ từ cuối U4 lên: tự ghép điều kiện, ma trận nhóm, tra cứu nhà hàng. Giữ tra cứu review tới cùng.
-- **Xin năm file đầu vào ngay từ U1,** để U3 không phải chờ.
 - Ảnh chụp ở U2 dùng luôn cho báo cáo và slide, là việc còn lại của cả nhóm trong [plan.md](plan.md).
 
 **Kịch bản demo:** Tổng quan → P1 (người mới bị ẩn nhiều) → P2 (văn bản giúp thêm) → một review bắt đúng và một review **báo nhầm** ở trang tra cứu
@@ -281,4 +284,3 @@ Xong toàn bộ khi: clone mới bấm đúp `frontend/web/index.html` là chạ
 ## 9. Cần chốt
 
 1. Ngày bảo vệ, để gắn ngày cho các mốc.
-2. Ai gửi năm file đầu vào ở mục 3.

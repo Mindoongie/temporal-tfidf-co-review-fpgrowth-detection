@@ -1,18 +1,43 @@
 // P3
 // "số sao: 1 + nhà hàng có: tới 50 review" đọc thành "1 sao, quán tới 50 review"
 const PHRASE = {
-  "số sao": v => v + " sao", "so với TB nhà hàng": v => v + " so với TB quán", "user có": v => "user có " + v, "tuổi user": v => "user " + v,
-  "user viết trong ngày": v => v + " cùng ngày", "review khác của user": v => "review khác " + v, "nhà hàng có": v => "quán " + v,
+  "số sao": v => v + " sao", "so với TB nhà hàng": v => v === "chưa có để so" ? "quán chưa có review khác" : v + " so với TB quán", "user có": v => "user có " + v, "tuổi user": v => "user " + v,
+  "user viết trong ngày": v => v + " cùng ngày", "review khác của user": v => v === "chưa có" ? "user chưa có review khác" : "review khác " + v, "nhà hàng có": v => "quán " + v,
   "tuổi nhà hàng": v => "quán mở " + v, "độ dài": v => "dài " + v, "chấm than": v => (v === "không" ? "không" : v.replace(" dấu", "")) + " chấm than", "ngày viết": v => "viết " + v,
 };
 const phrase = c => { const [a, v] = c.split(": "); return PHRASE[a](v.replace(/(\d)-(\d)/g, "$1–$2")); };
 // Thứ tự ô: "tới 50" trước "51-250", "trên 1000" sau cùng
 const place = v => { const n = parseFloat((v.match(/\d+(,\d+)?/) || ["0"])[0].replace(",", ".")); return /^(không|ngày đầu)/.test(v) ? -1 : v.startsWith("tới") ? 0 : v.startsWith("trên") ? 1e6 : n; };
 const readable = rule => rule.split(" + ").map(phrase).join(", ");
+// Mã hóa mỗi review Train thành một số nguyên (scripts/make_ui_data.py). Đếm mọi tổ hợp bằng một lượt quét
+const MAX_CONDITIONS = 5, TOO_FEW = 100;
+function trainCounter(items) {
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, codes = new Uint32Array(bytes(items.codes)), perUser = new Uint16Array(bytes(items.perUser));
+  const bit = c => { const [a, v] = c.split(": "), t = items.attrs.find(t => t.name === a); return [t.mask << t.shift, t.values.indexOf(v) << t.shift]; };
+  return conds => {
+    let mask = 0, want = 0, n = 0, k = 0, i = 0;
+    for (const [m, w] of conds.map(bit)) { mask |= m; want |= w; }
+    const users = new Map();                                   // số user theo từng cặp (số review khớp, số bị ẩn)
+    for (const size of perUser) {
+      let a = 0, b = 0;
+      for (const end = i + size; i < end; i++) if ((codes[i] & mask) === want) { a++; b += codes[i] & 1; }
+      if (a) { n += a; k += b; const key = a * 1024 + b; users.set(key, (users.get(key) || 0) + 1); }
+    }
+    return { n, k, users: [...users].map(([key, count]) => [Math.floor(key / 1024), key % 1024, count]) };
+  };
+}
+// Khoảng tin cậy 95% của tỷ lệ, lấy mẫu lại theo user: mỗi user được rút số lần theo phân phối Poisson(1), 1.000 lượt
+function userInterval(users, rounds = 1000) {
+  let s = 42; const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const poisson = m => { if (m > 50) return Math.max(0, Math.round(m + Math.sqrt(m) * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(2 * Math.PI * rnd()))); let k = 0, p = rnd(); for (const stop = Math.exp(-m); p > stop; p *= rnd()) k++; return k; };
+  const rates = Array.from({ length: rounds }, () => { let n = 0, k = 0; for (const [a, b, count] of users) { const w = poisson(count); n += a * w; k += b * w; } return n ? k / n : 0; }).sort((a, b) => a - b);
+  return [rates[Math.floor(.025 * rounds)], rates[Math.ceil(.975 * rounds) - 1]];
+}
 function ruleBuilder() {
   const key = list => [...list].sort().join("|"), attr = c => c.split(": ")[0], value = c => c.split(": ")[1];
   const rules = D.rules.map(r => ({ ...r, conds: r.rule.split(" + ") })), exact = new Map(rules.map(r => [key(r.conds), r]));
-  const all = [...new Set(rules.flatMap(r => r.conds))], order = ["số sao", "so với TB nhà hàng", "user có", "tuổi user", "user viết trong ngày", "review khác của user", "nhà hàng có", "tuổi nhà hàng", "độ dài", "chấm than", "ngày viết"];
+  let all = [...new Set(rules.flatMap(r => r.conds))], order = ["số sao", "so với TB nhà hàng", "user có", "tuổi user", "user viết trong ngày", "review khác của user", "nhà hàng có", "tuổi nhà hàng", "độ dài", "chấm than", "ngày viết"];
+  let count = null;                                            // có gói dữ liệu thì ghép được cả tổ hợp ngoài các luật
   const attrs = order.filter(a => all.some(c => attr(c) === a));
   if (attrs.length !== new Set(all.map(attr)).size) throw new Error("Có thuộc tính luật chưa xếp thứ tự");
   let chosen = ["số sao: 1", "user có: 1 review"];
@@ -20,18 +45,26 @@ function ruleBuilder() {
   const inside = list => rules.some(r => list.every(c => r.conds.includes(c)));
   const chips = h("div", { class: "facets" }), out = h("div", { class: "result", "aria-live": "polite" });
   function draw(focus) {
-    chips.replaceChildren(...attrs.map(a => h("div", { class: "facet" }, h("span", {}, a[0].toUpperCase() + a.slice(1)), h("div", {}, all.filter(c => attr(c) === a).sort((x, y) => place(value(x)) - place(value(y))).map(c => h("button", { type: "button", "aria-pressed": chosen.includes(c), disabled: !chosen.includes(c) && !inside(swap(c)), "data-c": c, onclick: () => { chosen = swap(c); draw(c); } }, value(c)))))));
-    const r = exact.get(key(chosen)), line = (label, v, base, n, ci) => ({ label, sub: num(n) + " review khớp", marks: [{ t: "bar", v, c: "hidden" }, ci ? { t: "ci", lo: ci[0], hi: ci[1], c: "ink" } : { t: "ci", lo: v, hi: v, c: "none" }, { t: "tick", v: base, c: "ink", tip: `Mọi review: ${pct(base)} bị ẩn` }, { t: "text", v: ci ? Math.max(v, ci[1]) : v, s: pct(v) }] });
+    chips.replaceChildren(...attrs.map(a => h("div", { class: "facet" }, h("span", {}, a[0].toUpperCase() + a.slice(1)), h("div", {}, all.filter(c => attr(c) === a).sort((x, y) => place(value(x)) - place(value(y))).map(c => h("button", { type: "button", "aria-pressed": chosen.includes(c), disabled: !chosen.includes(c) && (count ? swap(c).length > MAX_CONDITIONS : !inside(swap(c))), "data-c": c, onclick: () => { chosen = swap(c); draw(c); } }, value(c)))))));
+    const r = exact.get(key(chosen)), free = !r && chosen.length && count ? count(chosen) : null, enough = free && free.n >= TOO_FEW, ci = enough && userInterval(free.users), wide = enough && ci[1] > .5, line = (label, v, base, n, ci) => ({ label, sub: num(n) + " review khớp", marks: [{ t: "bar", v, c: "hidden" }, ci ? { t: "ci", lo: ci[0], hi: ci[1], c: "ink" } : { t: "ci", lo: v, hi: v, c: "none" }, { t: "tick", v: base, c: "ink", tip: `Mọi review: ${pct(base)} bị ẩn` }, { t: "text", v: Math.max(v, ci ? ci[1] : 0, base), s: pct(v) }] });
     const more = rules.filter(x => x.conds.length === chosen.length + 1 && chosen.every(c => x.conds.includes(c))).sort((x, y) => y.val_confidence - x.val_confidence);
-    out.replaceChildren(h("h3", {}, chosen.length ? "Review " + chosen.map(phrase).join(", ") : "Chưa chọn điều kiện nào"),
+    out.replaceChildren(...[h("h3", {}, chosen.length ? "Review " + chosen.map(phrase).join(", ") : "Chưa chọn điều kiện nào"),
       r ? rowChart({ rows: [line("Train", r.train_confidence, overall.Train, r.train_n), line("Validation", r.val_confidence, overall[VAL], r.val_n, [r.val_conf_lo, r.val_conf_hi])], domain: [0, .5], ticks: [0, .1, .2, .3, .4, .5], fmt: p0, label: 150, pad: 60 })
-        : h("p", { class: "empty" }, chosen.length ? "Tổ hợp này chưa đủ thành một luật: quá ít review khớp, hoặc không nổi bật hơn mức chung. Thử thêm một điều kiện bên dưới." : "Chọn một ô ở trên để bắt đầu."),
+        : enough ? rowChart({ rows: [line("Train", free.k / free.n, overall.Train, free.n, ci)], domain: [0, wide ? 1 : .5], ticks: wide ? [0, .25, .5, .75, 1] : [0, .1, .2, .3, .4, .5], fmt: p0, label: 150, pad: 60 })
+        : h("p", { class: "empty" }, free ? `Chỉ có ${num(free.n)} review Train khớp, quá ít để kết luận.` : chosen.length ? "Tổ hợp này chưa đủ thành một luật: quá ít review khớp, hoặc không nổi bật hơn mức chung. Thử thêm một điều kiện bên dưới." : "Chọn một ô ở trên để bắt đầu."),
       r && h("p", { class: "hint" }, `Vạch đứng là mức chung của mọi review: ${pct(overall.Train)} và ${pct(overall[VAL])}. Khớp luật thì trên Validation bị ẩn gấp ${dec(r.val_confidence / overall[VAL], 1)} lần mức chung.`),
-      more.length ? h("div", { class: "more" }, h("h4", {}, chosen.length ? "Thêm một điều kiện nữa" : "Hoặc bắt đầu từ một luật ngắn"), more.slice(0, 5).map(x => { const c = x.conds.find(c => !chosen.includes(c)); return h("button", { type: "button", onclick: () => { chosen = swap(c); draw(c); } }, h("span", {}, phrase(c)), h("i", {}, h("u", { style: { width: x.val_confidence / .5 * 100 + "%" } })), h("b", {}, pct(x.val_confidence)), h("small", {}, num(x.val_n) + " review")); })) : null);
+      enough && h("p", { class: "hint" }, `Vạch đứng là mức chung ${pct(overall.Train)}, vạch ngang là khoảng tin cậy 95% (${pct(ci[0])}–${pct(ci[1])}). Tổ hợp này không nằm trong ${num(rules.length)} luật nên không có số Validation.`),
+      count && h("p", { class: "hint" }, h("b", {}, "Để khám phá, không dùng để chọn luật hay tham số.")),
+      more.length ? h("div", { class: "more" }, h("h4", {}, chosen.length ? "Thêm một điều kiện nữa" : "Hoặc bắt đầu từ một luật ngắn"), more.slice(0, 5).map(x => { const c = x.conds.find(c => !chosen.includes(c)); return h("button", { type: "button", onclick: () => { chosen = swap(c); draw(c); } }, h("span", {}, phrase(c)), h("i", {}, h("u", { style: { width: x.val_confidence / .5 * 100 + "%" } })), h("b", {}, pct(x.val_confidence)), h("small", {}, num(x.val_n) + " review")); })) : null].filter(Boolean));
     if (focus) chips.querySelector(`[data-c="${CSS.escape(focus)}"]`)?.focus({ preventScroll: true });
   }
   draw();
-  return h("div", { class: "builder" }, chips, out);
+  const note = h("p", {}, "Chọn một số đặc điểm để xem tỷ lệ review bị ẩn trong nhóm đó. Ô mờ là điều kiện không thuộc luật nào trong dữ liệu.");
+  Promise.all([manifest(), load("items")]).then(([, items]) => {
+    count = trainCounter(items); all = items.attrs.flatMap(t => t.values.map(v => t.name + ": " + v)); attrs.splice(0, attrs.length, ...order);
+    note.textContent = `Chọn tối đa ${MAX_CONDITIONS} đặc điểm để xem tỷ lệ review bị ẩn trong nhóm đó. Tổ hợp nằm ngoài các luật chỉ được tính trên Train.`; draw();
+  }, () => note.append(" Muốn ghép tổ hợp bất kỳ thì tạo gói dữ liệu: ", h("code", {}, COMMAND)));
+  return [note, h("div", { class: "builder" }, chips, out)];
 }
 function patterns() {
   const bestRules = D.rules.slice().sort((a, b) => b.train_confidence - a.train_confidence), r0 = bestRules[0], held = D.rules.filter(r => r.val_confidence > overall[VAL]).length;
@@ -42,7 +75,7 @@ function patterns() {
   const G = D.groupRate[0], labels = Object.fromEntries(D.groupLabels.map(d => [d.labels_in_group, d.groups])), nG = D.groupLabels.reduce((a, d) => a + d.groups, 0), m = pick(D.patternsModel, { model: "P1+P3" }), m1 = pick(D.patternsModel, { model: "P1" });
   return [
     opening("Gần một nửa review 1 sao của tài khoản mới ở quán ít review bị ẩn", `Từ các thuộc tính đơn giản, luật kết hợp tìm ra ${num(D.rules.length)} tổ hợp thường đi cùng trạng thái bị ẩn. Luật mạnh nhất đạt <b>${pct(r0.train_confidence)}</b> trên Train và ${pct(r0.val_confidence)} trên Validation.`),
-    h("section", { class: "wide" }, h("h2", {}, "Ghép điều kiện"), h("p", {}, "Chọn một số đặc điểm để xem tỷ lệ review bị ẩn trong nhóm đó. Ô mờ là điều kiện không thuộc luật nào trong dữ liệu."), ruleBuilder()),
+    h("section", { class: "wide" }, h("h2", {}, "Ghép điều kiện"), ruleBuilder()),
     claim("Hướng của luật giữ được, độ mạnh thì giảm", [`Luật tìm trên Train rồi kiểm lại trên dữ liệu viết sau đó. ${held === D.rules.length ? "Mọi" : `${num(held)}/${num(D.rules.length)}`} luật vẫn cao hơn mức chung trên Validation, nhưng 10 luật mạnh nhất đều yếu đi.`],
       legend([["d-hidden", "Validation"], ["d-mute", "Train"]]), figure("Tỷ lệ bị ẩn của 10 luật mạnh nhất", rowChart({ rows: bestRules.slice(0, 10).map(r => ({ label: readable(r.rule), marks: [{ t: "link", a: r.train_confidence, b: r.val_confidence }, { t: "dot", v: r.train_confidence, c: "mute", tip: `Train: ${pct(r.train_confidence)} trong ${num(r.train_n)} review` }, { t: "dot", v: r.val_confidence, c: "hidden", tip: `Validation: ${pct(r.val_confidence)} trong ${num(r.val_n)} review` }] })), domain: [0, .5], ticks: [0, .1, .2, .3, .4, .5], fmt: p0, label: 330, pad: 20 }),
         [["rule", "Luật"], ["train_n", "Train: review", num], ["train_confidence", "Train: bị ẩn", pct], ["val_n", "Val.: review", num], ["val_confidence", "Val.: bị ẩn", pct]], bestRules.slice(0, 40))),
