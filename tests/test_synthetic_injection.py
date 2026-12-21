@@ -112,6 +112,8 @@ def test_injection_contract_and_no_leakage():
 
     # Không tạo trùng cặp user–product hoặc trùng review_id.
     assert not res.injected.duplicated(["user_id", "product_id"]).any()
+    pairs = ["user_id", "product_id"]
+    assert res.injected.merge(pd.concat([train, val])[pairs], on=pairs).empty
 
     # Cờ đánh giá trên bản sao Validation: chỉ review bơm mới có cờ synthetic.
     syn_flag = res.target["is_synthetic"].eq(True)
@@ -143,6 +145,22 @@ def test_injection_is_deterministic_with_seed():
     pd.testing.assert_frame_equal(a.groups, b.groups)
     pd.testing.assert_frame_equal(a.group_members, b.group_members)
     assert a.metadata == b.metadata
+
+
+def test_injection_ignores_row_order_review_ids_and_labels():
+    train, val = _base_frames()
+    train["rating"] = 3  # Tất cả nhà hàng hòa điểm, dễ lộ lỗi phá hòa theo thứ tự dòng.
+    cfg = _cfg(seed=2029)
+    expected = inject_collusion(train, val, cfg)
+
+    def shuffle(frame, prefix):
+        rows = frame.sample(frac=1, random_state=29).reset_index(drop=True)
+        return rows.assign(review_id=prefix + rows.index.astype(str), label=1 - rows.label)
+
+    actual = inject_collusion(shuffle(train, "t"), shuffle(val, "v"), cfg)
+    pd.testing.assert_frame_equal(expected.injected, actual.injected)
+    for key, table in expected.ground_truth().items():
+        pd.testing.assert_frame_equal(table, actual.ground_truth()[key])
 
 
 def test_injection_attack_promotion_control_labels_and_ratings():

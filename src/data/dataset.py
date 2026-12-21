@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -18,15 +19,14 @@ import pandas as pd
 from .config import PROJECT_ROOT
 from .io import read_table
 from .leakcheck import check_feature_table
-from .schema import FEATURE_PREFIXES, SchemaError
+from .schema import FEATURE_PREFIXES, REVIEWS, SchemaError, assert_valid, coerce
 from .snapshot import LABEL_COLS, LeakageError
 
 INTERIM = PROJECT_ROOT / "data" / "interim"
 
 
-def _load(name: str, root: str | Path | None) -> pd.DataFrame:
-    d = Path(root or INTERIM) / name
-    reviews, split = read_table(d, "reviews"), read_table(d, "split")
+def _attach_split(d: Path, reviews: pd.DataFrame) -> pd.DataFrame:
+    split = read_table(d, "split")
     out = reviews.merge(split, on="review_id", how="left", validate="one_to_one")
     if len(split) != len(reviews) or out["split"].isna().any():
         raise ValueError(f"{d}: split.parquet không khớp reviews.parquet, chạy lại scripts/make_split.py")
@@ -35,7 +35,15 @@ def _load(name: str, root: str | Path | None) -> pd.DataFrame:
 
 def load_reviews(name: str = "yelpnyc", root: str | Path | None = None) -> pd.DataFrame:
     """Review kèm `split`, `snapshot_id`, sắp theo (timestamp, review_id). Không có cột nhãn."""
-    return _load(name, root).drop(columns=LABEL_COLS)
+    d = Path(root or INTERIM) / name
+    schema = replace(REVIEWS, name="unlabeled_reviews",
+                     columns=tuple(c for c in REVIEWS.columns if c.name not in LABEL_COLS))
+    path = d / "reviews.parquet"
+    raw = (pd.read_parquet(path, columns=schema.column_names) if path.exists()
+           else pd.read_csv(d / "reviews.csv", usecols=schema.column_names))
+    reviews = coerce(raw, schema)
+    assert_valid(reviews, schema)
+    return _attach_split(d, reviews)
 
 
 def load_labels(name: str = "yelpnyc", splits: tuple[str, ...] = ("train", "val"),
@@ -43,8 +51,27 @@ def load_labels(name: str = "yelpnyc", splits: tuple[str, ...] = ("train", "val"
     """Nhãn (1 = bị bộ lọc Yelp ẩn). Xin nhãn Test mà không đặt `final_test=True` thì báo lỗi."""
     if "test" in splits and not final_test:
         raise LeakageError("Nhãn Test chỉ được mở ở bước 6 (final_test=True).")
-    df = _load(name, root)
-    return df.loc[df["split"].isin(splits), ["review_id", "split", "label"]].reset_index(drop=True)
+    d = Path(root or INTERIM) / name
+    path = d / "reviews.parquet"
+    # Kiểm tra toàn bộ khóa trước, rồi chỉ yêu cầu nhãn của tập được phép.
+    ids = (pd.read_parquet(path, columns=["review_id"]) if path.exists()
+           else pd.read_csv(d / "reviews.csv", usecols=["review_id"], dtype="string"))
+    index = _attach_split(d, ids.astype("string"))
+    keep = index["split"].isin(splits)
+    selected = index.loc[keep, ["review_id", "split"]]
+    if selected.empty:
+        return selected.reset_index(drop=True).assign(label=pd.Series(dtype="Int8"))
+    cols = ["review_id", "label"]
+    if path.exists():
+        labels = pd.read_parquet(path, engine="pyarrow", columns=cols,
+                                 filters=[("review_id", "in", selected.review_id.tolist())])
+    else:
+        labels = pd.read_csv(d / "reviews.csv", usecols=cols, dtype={"review_id": "string"},
+                             skiprows=(index.index[~keep] + 1).tolist())
+    out = selected.merge(labels, on="review_id", how="left", validate="one_to_one")
+    if not out["label"].isin([0, 1]).all():
+        raise SchemaError("Thiếu nhãn hoặc nhãn ngoài {0,1} trong tập được chọn")
+    return out.astype({"label": "Int8"})
 
 
 def save_features(df: pd.DataFrame, branch: str, name: str = "yelpnyc", root: str | Path | None = None) -> Path:

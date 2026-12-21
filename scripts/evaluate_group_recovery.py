@@ -1,4 +1,5 @@
-"""P5: chốt ngưỡng Jaccard τ và đánh giá phục hồi nhóm.
+"""P5: chạy python scripts/evaluate_group_recovery.py --dataset yelpnyc
+để bơm trên Validation và đánh giá nhiều seed. Dùng --run-dir cho artifact cũ.
 
 Script này đọc artifact của một lần bơm nhóm giả lập, quét nhiều
 ngưỡng τ trên **Validation**, chọn ngưỡng theo tiêu chí đã định trước, rồi báo
@@ -453,7 +454,9 @@ def run(args) -> dict:
 
 def main():
     ap = argparse.ArgumentParser(description="P5: chốt τ & đánh giá phục hồi nhóm")
-    ap.add_argument("--run-dir", default="outputs/synthetic/yelpnyc",
+    source = ap.add_mutually_exclusive_group()
+    source.add_argument("--dataset", choices=["yelpnyc", "yelpnyc_dev"])
+    source.add_argument("--run-dir",
                     help="thư mục artifact của lần bơm giả lập")
     ap.add_argument("--output-dir", default=None,
                     help="thư mục ghi kết quả (mặc định trùng run-dir)")
@@ -467,6 +470,13 @@ def main():
     ap.add_argument("--score-column", default=None,
                     help="cột score trong scores_val.csv (mặc định tự chọn M5 tốt nhất)")
     args = ap.parse_args()
+    if args.dataset:
+        from src.eval.graph_recovery import run_experiment
+        if any([args.taus, args.top_k, args.min_candidate_recall is not None, args.metric, args.score_column]):
+            ap.error("Khi chạy --dataset, đặt tham số trong --synthetic-config")
+        output = Path(args.output_dir or ROOT / "outputs" / "graph_recovery" / args.dataset)
+        return run_experiment(args.dataset, _load_yaml(args.synthetic_config), output)
+    args.run_dir = args.run_dir or "outputs/synthetic/yelpnyc"
     warnings.filterwarnings("ignore", category=DeprecationWarning)
     warnings.filterwarnings("ignore", category=FutureWarning)
     return run(args)

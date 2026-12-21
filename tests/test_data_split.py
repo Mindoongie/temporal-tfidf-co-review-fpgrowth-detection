@@ -59,6 +59,49 @@ def test_dev_sample_ignores_products_only_in_test(reviews, split):
     assert sample_dev_products(r, split, 5, seed=1) == sample_dev_products(r, split, 5, seed=1)
 
 
+def test_load_reviews_projects_out_labels(root, monkeypatch):
+    read = pd.read_parquet
+
+    def check_columns(path, **kwargs):
+        if path.name == "reviews.parquet":
+            assert not set(kwargs["columns"]).intersection(LABEL_COLS)
+        return read(path, **kwargs)
+
+    monkeypatch.setattr(pd, "read_parquet", check_columns)
+    load_reviews("mini", root)
+
+
+def test_load_labels_filters_before_reading(root, split, monkeypatch):
+    read = pd.read_parquet
+    allowed = set(split.loc[split.split == "train", "review_id"])
+    requests = []
+
+    def check_filter(path, **kwargs):
+        if path.name == "reviews.parquet" and kwargs.get("columns") != ["review_id"]:
+            assert kwargs["columns"] == ["review_id", "label"]
+            (field, op, values), = kwargs["filters"]
+            assert (field, op) == ("review_id", "in")
+            assert set(values) == allowed
+            requests.append(path)
+        return read(path, **kwargs)
+
+    monkeypatch.setattr(pd, "read_parquet", check_filter)
+    labels = load_labels("mini", ("train",), root)
+    assert len(requests) == 1 and set(labels.review_id) == allowed
+
+
+@pytest.mark.parametrize("fmt", ["csv", "parquet"])
+def test_labels_follow_review_order_with_shuffled_split(tmp_path, reviews, split, fmt):
+    d = tmp_path / "mini"
+    r = reviews.sample(frac=1, random_state=3).reset_index(drop=True)
+    r.loc[:5, "text"] = "review\nhai dòng"
+    write_table(r, d, "reviews", fmt=fmt)
+    write_table(split, d, "split", fmt=fmt)
+    expected = r.merge(read_table(d, "split"), on="review_id").query("split == 'val'")
+    actual = load_labels("mini", ("val",), tmp_path)
+    pd.testing.assert_frame_equal(actual, expected[["review_id", "split", "label"]].reset_index(drop=True))
+
+
 def test_loader_hides_labels_and_guards_test(reviews, split, root):
     r = load_reviews("mini", root)
     assert len(r) == len(reviews) and not set(LABEL_COLS) & set(r.columns)

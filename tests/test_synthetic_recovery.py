@@ -177,6 +177,22 @@ def test_matching_maximizes_cardinality_with_dummy_columns():
         assert all(m["jaccard"] >= tau for m in rec["matches"])
 
 
+def test_maximum_match_count_precedes_total_jaccard():
+    # Mỗi tập có 3 người, hai tập kề nhau giao 1 người (Jaccard 0,2).
+    # Ghép 4 cặp giống hệt sẽ bỏ lỡ cách ghép đủ 5 cặp kề nhau.
+    def users(i):
+        return [str(x) for x in range(2 * i, 2 * i + 3)]
+
+    groups = pd.DataFrame({"group_id": [f"g{i}" for i in range(5)]})
+    members = pd.DataFrame([(f"g{i}", u) for i in range(5) for u in users(i)],
+                           columns=["group_id", "user_id"])
+    candidates = [dict(group_id=f"c{i}", user_ids=users(i), mined_through="2020-01-05")
+                  for i in range(1, 6)]
+    result = match_groups(groups, members, candidates, tau=0.2)
+    assert result["n_matched"] == 5
+    assert all(m["jaccard"] == 0.2 for m in result["matches"])
+
+
 def test_top_k_recovery_by_model_score():
     groups = pd.DataFrame({
         "group_id": ["g1"],

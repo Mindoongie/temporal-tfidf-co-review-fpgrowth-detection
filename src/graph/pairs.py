@@ -33,7 +33,7 @@ PAIR_COLUMNS = ["pair_n_coreviewers", "pair_max_common_other", "pair_max_jaccard
 
 def pair_features(reviews: pd.DataFrame, freq: str = "W") -> pd.DataFrame:
     r = reviews[["review_id", "user_id", "product_id", "timestamp"]].sort_values(
-        ["timestamp", "review_id"], kind="mergesort").reset_index(drop=True)
+        "timestamp", kind="stable").reset_index(drop=True)
     u_codes, u_index = pd.factorize(r["user_id"])
     p_codes, p_index = pd.factorize(r["product_id"])
     n_u, n_p = len(u_index), len(p_index)

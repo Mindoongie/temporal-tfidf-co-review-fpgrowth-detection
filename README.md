@@ -13,12 +13,14 @@ Vì sao đổi hướng: [Rà soát phản biện](<Rà soát phản biện dự
 
 Repo vừa được dọn: code, tài liệu và kết quả của hướng cũ (bộ 67k, thang B0–B3) đã xóa, chỉ giữ module dùng lại được,
 xếp theo nhánh P1–P5.
-**Đã xong bước 1 và 2** (tách dữ liệu, chia tập, gắn tuần, bộ phát triển). **P1, P2, P3 và P4 đã xong bước 3 và 4**, kết quả trên
+**Đã xong bước 1 và 2** (tách dữ liệu, chia tập, gắn tuần, bộ phát triển). **P1–P5 đã xong bước 3 và 4**, kết quả trên
 Validation (tỷ lệ bị lọc 9,6%): hành vi AP 0,188, thêm văn bản AP 0,240, thêm luật và nhóm vào hành vi AP 0,189 (không tăng đáng kể),
 bất thường không nhãn tốt nhất AP 0,119, thêm P4 vào hành vi AP 0,186 (không tăng).
 Xem [reports/behavior.md](reports/behavior.md), [reports/text.md](reports/text.md), [reports/patterns.md](reports/patterns.md)
 và [reports/anomaly.md](reports/anomaly.md).
-P5 làm ở nhánh git riêng.
+P5 đã xuất [7 đặc trưng đồ thị](docs/restaurant_graph_features.md), [đánh giá tìm lại nhóm giả lập](reports/restaurant_group_recovery.md)
+và [xếp hạng nhóm theo mô hình đồ thị ngẫu nhiên](reports/restaurant_group_ranking.md) trên Validation.
+Đối chiếu P3 trong báo cáo P5 dùng mã LCM của P3 trên cửa sổ 30 ngày, không phải cấu hình nhóm chính thức. Bước 5 và 6 chưa làm.
 
 ## Cài đặt
 
@@ -47,7 +49,7 @@ python scripts/make_yelpnyc.py --zip "đường/dẫn/Yelp-Dataset.zip"   # bư�
 python scripts/make_split.py                                        # bước 2
 ```
 
-Đặc trưng và phân tích của P1, P2, P3, P4 (bước 3 và 4), chạy sau khi có dữ liệu:
+Đặc trưng và phân tích của P1–P5 (bước 3 và 4), chạy sau khi có dữ liệu:
 
 ```bash
 python scripts/make_features.py behavior      # feat_behavior.parquet
@@ -58,6 +60,9 @@ python scripts/analyze_behavior.py            # results/behavior_*.csv
 python scripts/analyze_text.py                # results/text_*.csv
 python scripts/analyze_patterns.py            # results/patterns_*.csv
 python scripts/analyze_anomaly.py             # results/anomaly_*.csv, reports/figures/anomaly_*.png
+python scripts/make_graph_features.py --dataset yelpnyc      # feat_graph.parquet
+python scripts/evaluate_group_recovery.py --dataset yelpnyc  # outputs/graph_recovery/yelpnyc/
+python scripts/rank_restaurant_groups.py --dataset yelpnyc --workers 2  # outputs/graph_ranking/yelpnyc/
 ```
 
 Mã băm để đối chiếu giữa các máy, ranh giới chia tập và cách đọc dữ liệu: [docs/data.md](docs/data.md).

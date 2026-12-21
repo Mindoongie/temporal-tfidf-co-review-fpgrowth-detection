@@ -173,8 +173,9 @@ def _jaccard(a: set, b: set) -> float:
 
 
 def _prepare_users(train: pd.DataFrame, cfg: InjectionConfig) -> pd.DataFrame:
+    # Seed chọn theo vị trí trong danh sách, nên phải cố định thứ tự trước khi lấy mẫu.
     users = (
-        train.groupby("user_id", sort=False)
+        train.groupby("user_id", sort=True)
         .agg(n_reviews=("review_id", "size"), first_review=("timestamp", "min"),
              last_review=("timestamp", "max"))
         .reset_index()
@@ -184,7 +185,7 @@ def _prepare_users(train: pd.DataFrame, cfg: InjectionConfig) -> pd.DataFrame:
 
 def _prepare_products(train: pd.DataFrame, cfg: InjectionConfig) -> pd.DataFrame:
     products = (
-        train.groupby("product_id", sort=False)
+        train.groupby("product_id", sort=True)
         .agg(n_reviews=("review_id", "size"), mean_rating=("rating", "mean"))
         .reset_index()
     )
@@ -286,10 +287,8 @@ def inject_collusion(
         )
 
     # Tập (user, product) đã có trong Train + target để tránh tạo review trùng cặp.
-    known_pairs = set(zip(
-        pd.concat([train[["user_id", "product_id"]], target[["user_id", "product_id"]]],
-                  ignore_index=True).itertuples(index=False, name=None)
-    ))
+    known_pairs = set(zip(train["user_id"], train["product_id"]))
+    known_pairs.update(zip(target["user_id"], target["product_id"]))
 
     user_last = dict(zip(users["user_id"].astype(str), users["last_review"]))
     pool = users["user_id"].astype(str).tolist()
@@ -561,9 +560,14 @@ def match_groups(
     if not gt_ids or not candidates:
         return _empty_match_result(tau, len(gt_ids), len(candidates))
 
-    score = np.zeros((len(gt_ids), len(cand_sets)), dtype=np.float64)
+    # Đánh giá theo tuần có thể yêu cầu bằng chứng từ đúng chiến dịch.
+    # Các bảng cũ chỉ có thành viên vẫn chấm Jaccard như trước.
+    score = np.full((len(gt_ids), len(cand_sets)), -1.0, dtype=np.float64)
     for i, gid in enumerate(gt_ids):
         for j, cs in enumerate(cand_sets):
+            evidence = candidates[j].get("campaign_hits")
+            if evidence is not None and gid not in evidence:
+                continue
             score[i, j] = _jaccard(gt_sets[gid], cs)
 
     feasible = score >= tau
@@ -576,7 +580,9 @@ def match_groups(
     # "chiếm" candidate và làm mất một cặp Jaccard cao ở hàng khác.
     n_cols = len(cand_sets) + len(gt_ids)
     augmented = np.full((len(gt_ids), n_cols), -1e9, dtype=np.float64)
-    augmented[:, :len(cand_sets)] = np.where(feasible, score + 2.0, -1e9)
+    # Một cặp thêm phải có giá trị lớn hơn tổng Jaccard tối đa của mọi cặp.
+    bonus = min(len(cand_sets), len(gt_ids)) + 1
+    augmented[:, :len(cand_sets)] = np.where(feasible, score + bonus, -1e9)
     augmented[:, len(cand_sets):] = 0.0
     rows, cols = linear_sum_assignment(-augmented)
     matches: list[dict] = []
