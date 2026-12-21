@@ -1,0 +1,967 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ============================================================
+% Cấu hình ngôn ngữ và phông chữ (tương thích pdfLaTeX & XeLaTeX)
+% ============================================================
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T5]{fontenc}
+  \usepackage[vietnamese]{babel}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+  \usepackage[vietnamese]{babel}
+\fi
+
+% ============================================================
+% Gói trình bày, bảng biểu, đồ họa và liên kết
+% ============================================================
+\usepackage[top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.0cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{../figures/}}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\setlist[itemize]{topsep=3pt,itemsep=2pt,leftmargin=1.5em}
+\setlist[enumerate]{topsep=3pt,itemsep=2pt,leftmargin=1.5em}
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds}
+
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+
+\usepackage{fancyhdr}
+\setlength{\headheight}{15pt}
+\addtolength{\topmargin}{-3pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\nouppercase{\leftmark}}
+\fancyhead[R]{\small Khai phá review bị bộ lọc Yelp ẩn}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\usepackage{titlesec}
+\definecolor{primary}{RGB}{24,74,116}
+\definecolor{secondary}{RGB}{52,115,158}
+\definecolor{accent}{RGB}{180,62,47}
+\definecolor{lightgray}{RGB}{245,247,250}
+\definecolor{bordergray}{RGB}{200,208,216}
+
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\color{primary}}
+  {\chaptertitlename\ \thechapter}{10pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{-15pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{primary}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{secondary}}{\thesubsection}{0.8em}{}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{lightgray},
+  frame=single,
+  rulecolor=\color{bordergray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  xleftmargin=8pt,
+  xrightmargin=8pt
+}
+
+\usepackage[colorlinks=true,linkcolor=primary,citecolor=secondary,urlcolor=secondary]{hyperref}
+\hypersetup{
+  pdftitle={Báo cáo BTL Khai phá dữ liệu: Khai phá review bị bộ lọc Yelp ẩn},
+  pdfauthor={Nhóm 5 thành viên},
+  pdfsubject={YelpNYC / YelpZip Review Filtering Analysis}
+}
+
+% Tiện ích nhỏ
+\newcommand{\metric}[1]{\textbf{#1}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\notebox}[2]{%
+  \begin{center}
+  \fcolorbox{bordergray}{lightgray}{%
+    \begin{minipage}{0.95\textwidth}
+    \vspace{4pt}\textbf{\color{primary}#1}\par\vspace{2pt}#2\vspace{4pt}
+    \end{minipage}}
+  \end{center}
+}
+
+\begin{document}
+
+% ============================================================
+% TRANG BÌA
+% ============================================================
+\begin{titlepage}
+\begin{center}
+  \vspace*{0.8cm}
+  {\large\bfseries BÀI TẬP LỚN MÔN KHAI PHÁ DỮ LIỆU\par}
+  \vspace{0.3cm}
+  \textcolor{primary}{\rule{0.7\textwidth}{1.5pt}}
+
+  \vspace{2.2cm}
+  {\Huge\bfseries\color{primary} KHAI PHÁ REVIEW BỊ BỘ LỌC\\YELP ẨN TRÊN DỮ LIỆU\\YELPNYC / YELPZIP\par}
+
+  \vspace{0.8cm}
+  {\large\textit{Phân tích từ năm góc khai phá:\\Hành vi, Văn bản, Luật kết hợp và tập phổ biến,\\Bất thường theo thời gian và Quan hệ người dùng -- nhà hàng}\par}
+
+  \vspace{1.8cm}
+  \begin{tabular}{rl}
+    \textbf{Quy mô nhóm:} & 5 thành viên (nhánh P1--P5) \\
+    \textbf{Dữ liệu chính:} & YelpNYC (354.363 review, 914 nhà hàng) \\
+    \textbf{Kiểm tra mở rộng:} & YelpZip ngoài NYC (254.095 review, 4.130 nhà hàng) \\
+    \textbf{Mô hình chốt:} & LightGBM M2 (Hành vi + Văn bản, 143 đặc trưng) \\
+    \textbf{Metric chính:} & Average Precision (AP), AUC và bootstrap theo user \\
+  \end{tabular}
+
+  \vfill
+  \textcolor{bordergray}{\rule{0.5\textwidth}{0.6pt}}\par
+  \vspace{0.4cm}
+  {\small Tháng 12 năm 2026\par}
+\end{center}
+\end{titlepage}
+
+% ============================================================
+% TÓM TẮT
+% ============================================================
+\chapter*{Tóm tắt}
+\addcontentsline{toc}{chapter}{Tóm tắt}
+
+Báo cáo này trình bày toàn bộ quy trình, phương pháp và kết quả thực nghiệm của đề tài \textit{``Khai phá review bị bộ lọc Yelp ẩn''} trên bộ dữ liệu YelpNYC / YelpZip (bản phân phối lại của Rayana \& Akoglu, 2015). Câu hỏi nghiên cứu xuyên suốt là: \textit{những review bị bộ lọc Yelp ẩn đi khác review bình thường ở điểm nào khi nhìn từ năm góc khai phá (hành vi, văn bản, luật kết hợp và tập phổ biến, bất thường theo thời gian, và quan hệ người dùng -- nhà hàng), và việc ghép các góc đó lại có giúp dự đoán tốt hơn không?}
+
+Một nguyên tắc nền tảng của đề tài là diễn giải đúng bản chất nhãn: nhãn \code{label = 1} chỉ phản ánh quyết định của bộ lọc tự động của Yelp (\textit{``not recommended''}), không có người kiểm chứng review nào thực sự giả. Do đó, xuyên suốt báo cáo sử dụng cụm từ \textit{``review bị bộ lọc Yelp ẩn''} thay cho \textit{``review giả''}.
+
+Quy trình thực nghiệm gồm 6 bước khép kín, tuân thủ chặt chẽ quy tắc chống rò rỉ dữ liệu: mọi đặc trưng của một review chỉ được tính từ dữ liệu tới hết tuần (Chủ nhật) của review đó; không dùng nhãn để tạo đặc trưng; không phá hòa theo \code{review\_id} hay thứ tự dòng (do file nguồn xếp review bị lọc trước); chia tập theo thời gian 70/15/15 và chỉ mở nhãn Test NYC cũng như vùng ngoài NYC đúng một lần ở bước cuối.
+
+\begin{table}[H]
+\centering
+\caption{Tóm tắt hiệu năng của mô hình chính LightGBM M2 (hành vi + văn bản) so với M1 và M5.}
+\label{tab:exec-summary}
+\small\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Số review} & \textbf{Tỷ lệ bị lọc} & \textbf{M1 (AP)} & \textbf{M2 (AP)} & \textbf{M5 (AP)} & \textbf{M2 (AUC)} \\
+\midrule
+Validation NYC & 54.786 & 9,6\% & 0,188 & \textbf{0,240} & 0,240 & 0,757 \\
+\textbf{Test NYC (kết quả chính)} & 52.307 & 10,0\% & 0,182 & \textbf{0,251} & 0,256 & 0,752 \\
+Ngoài NYC (kiểm tra thêm) & 254.095 & 17,3\% & 0,385 & \textbf{0,428} & 0,429 & 0,804 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Kết luận chính:} Review bị bộ lọc Yelp ẩn chủ yếu đến từ tài khoản mới, viết ngắn hơn (trung bình 86 từ so với 129 từ) và có xu hướng chấm 1 sao nhiều hơn. Ghép đặc trưng văn bản (P2) vào hành vi (P1) làm AP tăng rõ rệt và ổn định trên cả hai thuật toán (Logistic Regression, LightGBM) lẫn cả ba tập dữ liệu (+0,0526 trên Validation NYC, +0,0693 trên Test NYC, +0,0429 ngoài NYC). Trên Test NYC, trong 500 review bị M2 nghi ngờ nhất có 46,5\% đúng là bị lọc (gấp 4,6 lần mức ngẫu nhiên). Ba nhánh còn lại (P3, P4, P5) đem lại những phát hiện độc lập có giá trị ở bước phân tích riêng, nhưng không cải thiện LightGBM một cách ổn định khi đã có hành vi và văn bản. AP ngoài NYC cao hơn chủ yếu do tỷ lệ bị lọc cao hơn (17,3\% so với 10,0\%), không đồng nghĩa mô hình phân biệt tốt hơn. Cuối cùng, hiệu năng của mô hình tốt nhất vẫn chưa đủ để thay thế bộ lọc tự động của Yelp.
+
+% ============================================================
+% MỤC LỤC, DANH MỤC BẢNG & HÌNH
+% ============================================================
+\tableofcontents
+\listoftables
+\listoffigures
+
+% ============================================================
+% CHƯƠNG 1: GIỚI THIỆU
+% ============================================================
+\chapter{Giới thiệu và bối cảnh bài toán}
+
+\section{Đặt vấn đề và câu hỏi nghiên cứu}
+Trên các nền tảng đánh giá trực tuyến như Yelp, hệ thống lọc tự động đóng vai trò quan trọng trong việc ẩn đi các bài đánh giá kém đáng tin cậy khỏi điểm trung bình của nhà hàng. Hiểu được đặc điểm khác biệt giữa nhóm review bị ẩn và nhóm review được hiển thị không chỉ mang giá trị học thuật về khai phá dữ liệu mà còn giúp kiểm chứng mức độ hữu ích của các nhóm kỹ thuật kinh điển (hành vi, văn bản, luật kết hợp, phát hiện bất thường và đồ thị).
+
+Đề tài đặt ra câu hỏi nghiên cứu trung tâm như sau:
+\begin{quote}
+\textit{``Những review bị bộ lọc Yelp ẩn đi khác review bình thường ở điểm nào, nhìn từ năm góc khai phá: hành vi, văn bản, luật kết hợp và tập phổ biến, bất thường theo thời gian, và quan hệ user--nhà hàng? Ghép các góc đó lại có đoán tốt hơn không?''}
+\end{quote}
+
+Các kết quả âm tính (một góc khai phá không giúp cải thiện mô hình dự đoán) được xem là phát hiện khoa học hợp lệ và được báo cáo trung thực thay vì loại bỏ hoặc tinh chỉnh hậu nghiệm.
+
+\section{Ý nghĩa nhãn và nguyên tắc diễn giải}
+Trong toàn bộ đề tài, nhãn mục tiêu \code{label = 1} biểu thị review bị \textbf{bộ lọc tự động của Yelp} đưa vào mục \textit{``not recommended''} (bị ẩn, không tính vào điểm sao nhà hàng), còn \code{label = 0} là review được hiển thị bình thường. Không có nhãn kiểm chứng của con người xác nhận review nào là gian lận.
+
+Hệ quả phương pháp luận trực tiếp:
+\begin{enumerate}
+  \item Báo cáo luôn gọi đúng bản chất nhãn là \textit{``bị bộ lọc Yelp ẩn''}, không dùng từ \textit{``review giả''}.
+  \item Bộ lọc Yelp dựa mạnh vào lịch sử tài khoản: trên Train và Validation, review của user chỉ có 1 review bị lọc khoảng 23\%, trong khi user có từ 10 review trở lên chỉ bị lọc khoảng 1,6\%. Vì vậy mọi góc khai phá khác đều phải chứng minh giá trị gia tăng vượt qua \textit{baseline} hành vi.
+  \item Quy mô bộ dữ liệu bị giới hạn ở 6 trường gốc: \code{user\_id}, \code{product\_id}, \code{rating}, \code{timestamp} (chỉ có ngày, không có giờ), \code{text}, và \code{label}.
+\end{enumerate}
+
+\section{Bố cục báo cáo và phân chia năm nhánh}
+Nhóm chia thành năm nhánh khai phá độc lập về mặt tạo đặc trưng, tương ứng với các mã \textbf{P1--P5}:
+\begin{itemize}
+  \item \textbf{P1 (Hành vi \& tầng dữ liệu chung):} Tiền xử lý, kiểm tra chất lượng dữ liệu, tạo 23 đặc trưng hành vi và số sao, xây dựng mô hình nền.
+  \item \textbf{P2 (Văn bản):} Phân tích phong cách viết, phát hiện review gần trùng bằng MinHash/LSH, biểu diễn nội dung TF-IDF + SVD (120 đặc trưng).
+  \item \textbf{P3 (Luật kết hợp và tập phổ biến):} Khai phá tổ hợp thuộc tính phổ biến bằng FP-Growth, luật \textit{X $\Rightarrow$ bị lọc}, và nhóm user đồng review bằng LCM (11 đặc trưng không nhãn).
+  \item \textbf{P4 (Bất thường và thời gian):} Phát hiện đợt đột biến 7/30 ngày theo nhà hàng, tốc độ thời gian của user, và các thuật toán không nhãn Isolation Forest / LOF (24 đặc trưng).
+  \item \textbf{P5 (Quan hệ user--nhà hàng):} Xây dựng đặc trưng đồ thị nhìn từ phía nhà hàng (7 đặc trưng), đồng thời đánh giá khả năng tìm lại và xếp hạng nhóm bơm review giả lập so với P3.
+\end{itemize}
+
+Phần còn lại của báo cáo được tổ chức như sau: Chương 2 mô tả dữ liệu, kiểm tra chất lượng và thiết kế chống rò rỉ; Chương 3 trình bày chi tiết năm nhánh P1--P5; Chương 4 ghép 185 đặc trưng để so sánh thang mô hình M1--M5 trên Validation; Chương 5 báo cáo kết quả đánh giá cuối cùng (một lần duy nhất) trên Test NYC và vùng ngoài NYC; Chương 6 thảo luận, nêu giới hạn và kết luận.
+
+% ============================================================
+% CHƯƠNG 2: DỮ LIỆU & PHƯƠNG PHÁP
+% ============================================================
+\chapter{Dữ liệu, kiểm tra chất lượng và quy trình chống rò rỉ}
+
+\section{Nguồn dữ liệu và đối chiếu}
+Nhóm sử dụng tệp \code{Yelp-Dataset.zip} (278.172.198 byte, SHA-256: \code{65f9ca0fc9f2937a...102a7}), một bản phân phối lại của bộ dữ liệu YelpNYC và YelpZip do Rayana \& Akoglu (KDD 2015) công bố~\cite{rayana2015}. Cần phân biệt rõ bộ này không phải \textit{YelpChi} (dữ liệu Chicago) và không phải \textit{Yelp Open Dataset} (không có nhãn lọc).
+
+Bảng~\ref{tab:official-vs-ours} đối chiếu quy mô giữa bản chính thức và bản nhóm sử dụng. Tệp nguồn \code{yelpzip.csv} có 608.458 review (ít hơn bản chính thức 140 dòng); phần nhà hàng ở New York (YelpNYC) được tách ra bằng dấu vân tay cặp (ngày, số sao) và ghép được 914/923 nhà hàng (904 khớp chính xác, 10 trùng trên 90\%), giữ nguyên tỷ lệ bị lọc 10,27\%.
+
+\begin{table}[H]
+\centering
+\caption{Đối chiếu quy mô bản chính thức và các bộ dữ liệu trung gian của nhóm.}
+\label{tab:official-vs-ours}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Số review} & \textbf{Số user} & \textbf{Nhà hàng} & \textbf{Tỷ lệ bị lọc} \\
+\midrule
+YelpNYC (chính thức) & 359.052 & 160.225 & 923 & 10,27\% \\
+YelpZip (chính thức) & 608.598 & 260.277 & 5.044 & $\sim$13,0\% \\
+\midrule
+\code{yelpnyc} (bộ chính) & 354.363 & 158.982 & 914 & 10,27\% \\
+\code{yelpzip\_other} (ngoài NYC) & 254.095 & 115.502 & 4.130 & 17,30\% \\
+\code{yelpnyc\_dev} (80 nhà hàng, phát triển) & 34.841 & 26.652 & 80 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\notebox{Ghi chú truy vết dữ liệu}{%
+Tệp phân phối lại \code{Yelp-Dataset.zip} được tải từ Science Data Bank~\cite{scidb} (ngày tạo tệp trên máy P1: 05/12/2026; chưa xác nhận riêng ngày tải). Để bảo đảm tính tái lập giữa các máy, nhóm khóa mã băm \code{review\_id} của \code{yelpnyc} (\code{83d41f30a268e0bf}), \code{yelpzip\_other} (\code{6f89783c9bbfc1c5}), \code{split.parquet} (\code{57bfe303f078c829}) và \code{yelpnyc\_dev} (\code{adf5929a59ee3bf4}).}
+
+\section{Kiểm tra chất lượng dữ liệu YelpNYC}
+Kết quả kiểm tra chất lượng trên 354.363 review của YelpNYC (từ 20/10/2004 đến 07/01/2015) được tóm tắt ở Bảng~\ref{tab:dq-overview} và Bảng~\ref{tab:dq-rating-year}. Không có giá trị null ở bất kỳ trường bắt buộc nào và không có review text rỗng. Độ dài văn bản trung vị là 469 ký tự; có 1.359 dòng trùng văn bản hoàn toàn và 0 dòng trùng khóa (\code{user\_id}, \code{product\_id}, ngày).
+
+Đặc trưng cấu trúc quan trọng cần lưu ý khi thiết kế thuật toán là \textbf{mức độ thưa phía người dùng}: 81,80\% user có dưới 3 review (nhưng chiếm 43,65\% tổng số review), bậc user trung vị là 1 (tối đa 180). Ngược lại, \textbf{phía nhà hàng rất dày dữ liệu}: bậc trung vị là 218 review (tối đa 7.378). Hệ quả trực tiếp là các kỹ thuật tìm nhóm user có độ phủ tự nhiên rất thấp, còn góc nhìn từ nhà hàng (P5) có mật độ dữ liệu cao hơn nhiều.
+
+\begin{table}[H]
+\centering
+\caption{Tổng quan chất lượng dữ liệu YelpNYC và phân bố nhãn gốc.}
+\label{tab:dq-overview}
+\small\setlength{\tabcolsep}{5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r @{\hspace{1.2cm}} l r}
+\toprule
+\textbf{Chỉ số} & \textbf{Giá trị} & \textbf{Chỉ số} & \textbf{Giá trị} \\
+\midrule
+Số review & 354.363 & Review text rỗng & 0 \\
+Số user & 158.982 & Null trường bắt buộc & 0,00\% \\
+Số nhà hàng & 914 & Độ dài trung vị (ký tự) & 469 \\
+Nhãn hiển thị (\code{label\_raw = 1}) & 317.977 & User có $<3$ review & 81,80\% \\
+Nhãn bị lọc (\code{label\_raw = -1}) & 36.386 & Review từ user $<3$ review & 43,65\% \\
+Tỷ lệ bị lọc & 10,27\% & Bậc user (trung vị / max) & 1 / 180 \\
+Dòng text trùng hoàn toàn & 1.359 & Bậc nhà hàng (trung vị / max) & 218 / 7.378 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Phân bố số sao và số lượng review / tỷ lệ bị lọc theo năm trên YelpNYC.}
+\label{tab:dq-rating-year}
+\begin{tabular}{c r @{\hspace{1.8cm}} c r r}
+\toprule
+\textbf{Số sao} & \textbf{Số review} & \textbf{Năm} & \textbf{Số review} & \textbf{Tỷ lệ bị lọc} \\
+\midrule
+1 sao & 14.074 & 2004--2007 & 7.022 & 0,00\%--6,00\% \\
+2 sao & 20.488 & 2008 & 10.652 & 6,99\% \\
+3 sao & 46.994 & 2009 & 20.044 & 9,79\% \\
+4 sao & 133.350 & 2010 & 33.262 & 9,88\% \\
+5 sao & 139.457 & 2011 & 47.302 & 11,65\% \\
+ & & 2012 & 54.899 & 11,04\% \\
+ & & 2013 & 74.618 & 10,75\% \\
+ & & 2014 & 104.054 & 9,85\% \\
+ & & 2015 (tới 07/01) & 2.510 & 6,53\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Chia tập theo thời gian và quy trình 6 bước}
+Để mô phỏng đúng điều kiện triển khai thực tế, dữ liệu YelpNYC được chia theo thời gian theo tỷ lệ xấp xỉ 70/15/15 và cắt tại ranh giới tuần (Chủ nhật) để không có tuần nào nằm ở cả hai tập (Bảng~\ref{tab:split}).
+
+\begin{table}[H]
+\centering
+\caption{Phân chia Train / Validation / Test theo thời gian trên YelpNYC.}
+\label{tab:split}
+\begin{tabular}{l l l r r}
+\toprule
+\textbf{Tập} & \textbf{Từ ngày} & \textbf{Đến ngày} & \textbf{Số review} & \textbf{Tỷ lệ} \\
+\midrule
+Train & 2004-10-20 & 2013-12-29 & 247.270 & 69,8\% \\
+Validation & 2013-12-30 & 2014-07-20 & 54.786 & 15,5\% \\
+Test NYC & 2014-07-21 & 2015-01-07 & 52.307 & 14,8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Toàn bộ pipeline 6 bước được mô tả trên Hình~\ref{fig:pipeline}. Năm nhánh P1--P5 tạo đặc trưng song song và độc lập từ hàm \code{load\_reviews()} (không trả về nhãn). Các bước học biểu diễn không giám sát (TF-IDF/SVD, tổ hợp phổ biến FP-Growth, Isolation Forest và LOF) chỉ được \textit{fit} trên Train.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.6cm and 0.35cm,
+  widebox/.style={rectangle,rounded corners=3pt,draw=primary,fill=primary!10,
+    text width=11.4cm,align=center,font=\footnotesize,minimum height=0.85cm,inner sep=6pt,thick},
+  branch/.style={rectangle,rounded corners=2.5pt,draw=secondary,fill=white,
+    text width=2.45cm,align=center,font=\scriptsize,minimum height=1.15cm,inner sep=4pt,thick},
+  steplabel/.style={rectangle,rounded corners=2pt,draw=secondary,fill=secondary!10,
+    font=\scriptsize\bfseries\color{primary},inner xsep=8pt,inner ysep=3.5pt},
+  arrow/.style={-{Stealth[length=2.2mm]},thick,primary}
+]
+  \node[widebox] (raw) {\textbf{Bước 1: Tách \& chuẩn hóa} (\code{make\_yelpnyc.py}) \\ \code{Yelp-Dataset.zip} $\rightarrow$ \code{yelpnyc/reviews.parquet} (+ \code{yelpzip\_other})};
+  \node[widebox,below=0.55cm of raw] (split) {\textbf{Bước 2: Chia tập theo thời gian \& mốc tuần} (\code{make\_split.py}) \\ Train (69,8\%) $|$ Validation (15,5\%) $|$ Test NYC (14,8\%)};
+
+  \node[steplabel,below=0.55cm of split] (s3title) {Bước 3: Tạo đặc trưng song song, KHÔNG dùng nhãn};
+
+  \node[branch,below=0.55cm of s3title] (p3) {\textbf{P3: Luật/Tập PB}\\11 cột + nhóm};
+  \node[branch,left=0.3cm of p3] (p2) {\textbf{P2: Văn bản}\\120 cột};
+  \node[branch,left=0.3cm of p2] (p1) {\textbf{P1: Hành vi}\\23 cột};
+  \node[branch,right=0.3cm of p3] (p4) {\textbf{P4: Thời gian}\\24 cột};
+  \node[branch,right=0.3cm of p4] (p5) {\textbf{P5: Đồ thị}\\7 cột + giả lập};
+
+  \begin{scope}[on background layer]
+    \node[draw=secondary!70,dashed,rounded corners=4pt,fill=lightgray!70,
+      inner xsep=8pt,inner ysep=8pt,fit=(s3title)(p1)(p2)(p3)(p4)(p5)] (s3box) {};
+  \end{scope}
+
+  \node[widebox,below=0.75cm of s3box] (step4) {\textbf{Bước 4: Phân tích riêng từng nhánh} (Train/Validation, không mở Test) \\ \code{analyze\_*.py}, \code{evaluate\_group\_recovery.py}, \code{rank\_restaurant\_groups.py}};
+  \node[widebox,below=0.55cm of step4] (step5) {\textbf{Bước 5: Ghép 185 đặc trưng \& so sánh M1--M5} (\code{compare\_models.py}) \\ Logistic Regression + LightGBM $\rightarrow$ Chốt \textbf{LightGBM M2 (P1+P2)}};
+  \node[widebox,fill=accent!8,draw=accent,below=0.55cm of step5] (step6) {\textbf{Bước 6: Đánh giá cuối cùng (một lần duy nhất)} \\ Test NYC (\code{evaluate\_test.py}) + Ngoài NYC (\code{evaluate\_other\_region.py})};
+
+  \draw[arrow] (raw) -- (split);
+  \draw[arrow] (split) -- (s3box.north);
+  \foreach \p in {p1,p2,p3,p4,p5} {
+    \draw[arrow] (s3title.south) -- ++(0,-0.22) -| (\p.north);
+  }
+  \draw[arrow] (s3box.south) -- (step4.north);
+  \draw[arrow] (step4) -- (step5);
+  \draw[arrow] (step5) -- (step6);
+\end{tikzpicture}
+\caption{Kiến trúc pipeline 6 bước của dự án.}
+\label{fig:pipeline}
+\end{figure}
+
+\section{Quy tắc chống rò rỉ dữ liệu và giao thức đánh giá}
+Trong quá trình kiểm tra dữ liệu nguồn, nhóm phát hiện một \textbf{bẫy rò rỉ nghiêm trọng}:
+\begin{itemize}
+  \item Trong tệp nguồn, review bị lọc của mỗi nhà hàng luôn được xếp \textbf{trước} review hiển thị (đúng với cả 881 nhà hàng có mặt trong Train và Validation). Do \code{review\_id} được đánh theo số thứ tự dòng, việc dùng \code{review\_id} hoặc thứ tự dòng để phá hòa cùng ngày sẽ làm lộ nhãn.
+  \item \code{user\_id} cũng không ngẫu nhiên: chỉ xếp hạng theo số thứ tự \code{user\_id} trên Train đã đạt AUC khoảng 0,71. Vì vậy mọi thuật toán không được sắp xếp hay cắt danh sách theo \code{user\_id}.
+\end{itemize}
+
+Mọi hàm tạo đặc trưng mới đều phải vượt qua bộ ba kiểm thử tự động trong \code{src/data/leakcheck.py}: (1) \code{check\_future\_invariance} (đặc trưng tuần $t$ không đổi khi sửa/thêm dữ liệu sau tuần $t$), (2) \code{check\_label\_invariance} (không phụ thuộc nhãn), và (3) \code{check\_order\_invariance} (bất biến khi xáo thứ tự dòng và đánh lại \code{review\_id}).
+
+\textbf{Giao thức đánh giá:}
+\begin{itemize}
+  \item \textbf{Metric chính:} Average Precision (AP), phù hợp với bài toán mất cân bằng lớp ($\sim$10\% bị lọc). AP của cách đoán ngẫu nhiên bằng đúng tỷ lệ bị lọc (0,0958 trên Validation NYC, 0,0999 trên Test NYC, 0,1730 ngoài NYC).
+  \item \textbf{Metric bổ sung:} AUC và F1 tại ngưỡng tối ưu chọn trên Validation (không dùng ngưỡng mặc định 0,5).
+  \item \textbf{Khoảng tin cậy 95\%:} Sử dụng \code{bootstrap\_compare} (1.000 lần lặp) lấy mẫu lại \textbf{theo cụm \code{user\_id}}, bởi 98,9\% user có từ 2 review trở lên có mọi review mang cùng một nhãn. Lấy mẫu theo từng review riêng lẻ sẽ tạo ra khoảng tin cậy hẹp giả tạo.
+  \item \textbf{Hai mô hình chuẩn:} Logistic Regression (vai trò baseline giải thích) và LightGBM (mô hình chính), đều đặt \code{class\_weight=balanced} và giữ nguyên tham số mặc định trên mọi bộ đặc trưng ở bước 4--5.
+\end{itemize}
+
+% ============================================================
+% CHƯƠNG 3: PHÂN TÍCH 5 NHÁNH
+% ============================================================
+\chapter{Phân tích năm nhánh khai phá dữ liệu}
+
+\section{P1: Hành vi người dùng và số sao}
+
+\subsection{Phương pháp}
+Nhánh P1 xây dựng \textbf{23 đặc trưng} (không dùng nhãn, không dùng văn bản) gồm ba nhóm: số sao của review (\code{raw\_}, 3 cột), lịch sử người dùng (\code{beh\_}, 13 cột), và lịch sử nhà hàng (\code{prd\_}, 7 cột). Số sao trung bình của user và nhà hàng đều loại chính review đang xét; khi chưa có lịch sử thì giữ giá trị thiếu (\code{NaN}).
+
+\subsection{Kết quả chính}
+Trên Validation NYC (54.786 review, 9,58\% bị lọc), mô hình hành vi đạt hiệu năng gấp đôi đoán ngẫu nhiên nhưng vẫn còn xa mới tái tạo được bộ lọc:
+\begin{itemize}
+  \item Luật đơn giản (user càng ít review càng đáng ngờ): AP = \textbf{0,136} (0,132--0,141), AUC = 0,642.
+  \item Logistic Regression (đủ P1): AP = \textbf{0,166} (0,159--0,174), AUC = 0,688.
+  \item \textbf{LightGBM (đủ P1):} AP = \textbf{0,188} (0,180--0,196), AUC = \textbf{0,723}. Tại ngưỡng tối ưu F1 (0,270), mô hình bắt được 53,1\% review bị lọc với precision 18,1\%.
+\end{itemize}
+
+\textbf{Độ mới của tài khoản là tín hiệu mạnh nhất.} Xáo trộn cột \textit{``số ngày từ review đầu tiên của user''} làm AP giảm mạnh nhất (0,023). Phép bỏ từng nhóm cho thấy bỏ nhóm user làm AP giảm 0,043, bỏ nhóm nhà hàng giảm 0,022, trong khi bỏ 3 cột số sao hầu như không làm thay đổi AP ($-$0,0002) do độ lệch so với trung bình nhà hàng đã mã hóa thông tin này. Bảng~\ref{tab:p1-user-rating} minh họa sự tương tác rõ rệt giữa độ hoạt động của user và số sao trên Train.
+
+\begin{table}[H]
+\centering
+\caption{Tỷ lệ bị lọc theo số review của user và số sao (tập Train YelpNYC).}
+\label{tab:p1-user-rating}
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Số review của user} & \textbf{1 sao} & \textbf{2 sao} & \textbf{3 sao} & \textbf{4 sao} & \textbf{5 sao} \\
+\midrule
+1 review & 39,4\% & 23,6\% & 15,6\% & 15,7\% & 19,8\% \\
+2 review & 17,3\% & 10,6\% & 8,3\% & 8,2\% & 10,2\% \\
+3--9 review & 7,0\% & 4,0\% & 3,3\% & 3,3\% & 4,9\% \\
+Từ 10 review & 2,0\% & 0,5\% & 0,6\% & 0,9\% & 1,0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Bộ lọc gần như phán theo tài khoản.} Trong 45.921 user có từ 2 review trở lên (Train + Validation), có 91,2\% có mọi review hiển thị, 7,7\% có mọi review bị lọc, và chỉ \textbf{1,1\%} lẫn lộn giữa hai nhãn.
+
+\textbf{Điểm khó nhất là user 1 review.} Nhóm này chiếm tới 62\% tổng số review bị lọc trên Validation, nhưng hành vi gần như không phân biệt được ai với ai (Bảng~\ref{tab:p1-segments}). Ngược lại, nhóm từ 10 review đạt AUC rất cao (0,922) nhưng chỉ có 63 tài khoản bị lọc nên khoảng tin cậy AP rất rộng.
+
+\begin{table}[H]
+\centering
+\caption{Hiệu năng LightGBM P1 theo số review user đã viết (Validation NYC).}
+\label{tab:p1-segments}
+\begin{tabular}{l r r l r}
+\toprule
+\textbf{Nhóm user} & \textbf{Số review} & \textbf{Tỷ lệ bị lọc} & \textbf{AP (95\% CI)} & \textbf{AUC} \\
+\midrule
+1 review & 22.151 & 14,7\% & 0,196 (0,187--0,207) & 0,594 \\
+2 review & 8.788 & 9,0\% & 0,178 (0,157--0,206) & 0,693 \\
+3--9 review & 15.062 & 5,5\% & 0,236 (0,189--0,292) & 0,791 \\
+Từ 10 review & 8.785 & 4,4\% & 0,529 (0,382--0,669) & 0,922 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Mô hình suy giảm theo thời gian (drift).} Khi train trên dữ liệu trước năm 2012 rồi chấm từng quý, AUC giảm từ 0,786 (Q1/2012) xuống 0,670 (Q3/2014). Cập nhật thêm dữ liệu giúp khắc phục một phần (tại Q1/2014, AUC tăng từ 0,682 lên 0,732 khi train tới hết 2013). Đây là cơ sở khiến báo cáo P1 dự đoán trước rằng hành vi đơn lẻ sẽ yếu đi trên Test NYC (thực tế đã giảm AUC từ 0,723 xuống 0,699).
+
+\subsection{Giới hạn}
+Nhãn phản ánh trạng thái tại thời điểm thu thập (đầu 2015), trong khi đặc trưng chỉ nhìn tới tuần viết review; do đó các tài khoản mới lúc viết nhưng sau đó hoạt động đều có thể đã được bộ lọc thả lại. Các cột lịch sử user tương quan chặt với nhau nên cần đọc tầm quan trọng theo nhóm thay vì từng cột đơn lẻ.
+
+% ------------------------------------------------------------
+\section{P2: Văn bản, phong cách và review gần trùng}
+
+\subsection{Phương pháp}
+Nhánh P2 tạo \textbf{120 đặc trưng} không dùng nhãn, chia làm ba nhóm:
+\begin{itemize}
+  \item \textbf{Phong cách (16 cột):} độ dài, dấu câu, chữ hoa, chữ số, từ phủ định, ngôi xưng (chỉ đọc chính review).
+  \item \textbf{Gần trùng (4 cột):} độ giống Jaccard cao nhất và số review tương tự (ngưỡng $\ge 0,5$) trên tập cụm 3 từ liên tiếp (3-shingles) so với mọi review tới hết tuần. Do so mọi cặp trong 354 nghìn review đòi hỏi hơn 60 tỷ phép so, nhóm dùng \textbf{MinHash/LSH} lọc ứng viên trước khi tính Jaccard chính xác. Review dưới 3 cụm được để trống và gắn cờ quá ngắn.
+  \item \textbf{Nội dung (100 cột):} TF-IDF (20.000 từ và cặp từ) nén còn 100 chiều bằng SVD. Số chiều SVD được chọn nội bộ trên Train (chia 80/20 theo thời gian), chỉ fit trên Train.
+\end{itemize}
+
+\subsection{Kết quả: review gần trùng}
+Review gần trùng rất hiếm (trên Validation chỉ 204 review, 0,4\%, có độ giống $\ge 0,5$), nhưng tỷ lệ bị lọc cao hơn hẳn (Bảng~\ref{tab:p2-dup}). Tuy nhiên câu ngắn vừa dễ trùng ngẫu nhiên vừa hay bị lọc, nên cần kiểm soát theo độ dài (Bảng~\ref{tab:p2-dup-len}).
+
+\begin{table}[H]
+\centering
+\caption{Tỷ lệ bị lọc theo độ giống Jaccard cao nhất với review đã có trước đó.}
+\label{tab:p2-dup}
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Độ giống cao nhất} & \textbf{Train: review} & \textbf{Train: bị lọc} & \textbf{Val: review} & \textbf{Val: bị lọc} \\
+\midrule
+Dưới 0,5 & 244.334 & 10,2\% & 53.964 & 9,2\% \\
+0,5--0,7 & 165 & 40,0\% & 61 & 49,2\% \\
+0,7--0,9 & 86 & 60,5\% & 36 & 63,9\% \\
+0,9--1,0 & 51 & 64,7\% & 12 & 83,3\% \\
+Trùng hẳn & 153 & 57,5\% & 95 & 68,4\% \\
+Quá ngắn để so & 2.481 & 28,3\% & 618 & 28,8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{So sánh tỷ lệ bị lọc của review trùng user khác theo độ dài (Train + Validation).}
+\label{tab:p2-dup-len}
+\begin{tabular}{l r r}
+\toprule
+\textbf{Khoảng độ dài} & \textbf{Giống review của user khác} & \textbf{Review còn lại} \\
+\midrule
+Tới 10 từ & 29,9\% (174 review) & 23,3\% \\
+11--25 từ & 57,6\% (33 review) & 17,3\% \\
+26--50 từ & 62,3\% (53 review) & 14,1\% \\
+Trên 50 từ & \textbf{71,7\%} (332 review) & 7,9\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Câu càng dài mà vẫn trùng thì càng đáng ngờ: 332 review trên 50 từ thuộc 220 user khác nhau (trung bình theo user có 67\% bị lọc). Ngay cả với user lâu năm ($\ge 10$ review), bản sao của người khác bị lọc 62/76 (so với 1,4\% ở review thường). Ngược lại, các câu khen ngắn phổ biến như \textit{``Good food and good wine!''} trùng nhau tự nhiên và chỉ 28\% bị lọc.
+
+\subsection{Kết quả: văn bản bổ sung giá trị lớn cho hành vi}
+Bảng~\ref{tab:p2-models} cho thấy chỉ riêng văn bản đã đạt AP cao hơn chỉ hành vi, và khi ghép \textbf{P1 + P2}, AP của LightGBM tăng vọt từ 0,188 lên \textbf{0,240} ($\Delta$AP = +0,053, khoảng tin cậy 95\% từ 0,044 đến 0,061). Cả ba nhóm đặc trưng văn bản đều đóng góp tích cực khi ghép vào P1: phong cách (+0,028), gần trùng (+0,026, trong đó riêng cờ \textit{``quá ngắn''} góp +0,010), và nội dung SVD (+0,030).
+
+\begin{table}[H]
+\centering
+\caption{Hiệu năng bổ sung của văn bản (P2) so với hành vi (P1) trên Validation NYC.}
+\label{tab:p2-models}
+\begin{tabular}{l r l r l}
+\toprule
+\textbf{Bộ đặc trưng} & \textbf{LR AP} & \textbf{LightGBM AP (95\%)} & \textbf{AUC} & \textbf{$\Delta$AP so với P1} \\
+\midrule
+P1 (hành vi) & 0,166 & 0,188 (0,180--0,196) & 0,723 & --- \\
+P2 (văn bản) & 0,217 & 0,221 (0,209--0,234) & 0,712 & +0,033 (0,020--0,046) \\
+\textbf{P1 + P2} & \textbf{0,232} & \textbf{0,240 (0,229--0,252)} & \textbf{0,757} & \textbf{+0,053 (0,044--0,061)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Đặc biệt, văn bản giúp đúng chỗ hành vi gặp bế tắc: ở user 1 review, AP tăng từ 0,196 lên \textbf{0,250} và AUC tăng từ 0,594 lên \textbf{0,658}. Về phong cách, review bị lọc ngắn hơn rõ rệt (trung bình \textbf{86 từ} so với 129 từ) và dùng dấu chấm than dày hơn chút ít (0,24 so với 0,16 dấu/câu, AUC đơn lẻ chỉ 0,516). Chữ hoa và ngôi xưng gần như không khác biệt (AUC 0,46--0,50, kết quả âm tính). Phân tích mô hình LR riêng trên TF-IDF cho thấy phía bị lọc hay dùng từ chung chung hoặc gay gắt (\textit{food, staff, rude, manager, worst, best}), trong khi phía hiển thị mô tả cụ thể món ăn và dè dặt hơn (\textit{pork, brunch, sauce, dumplings, pretty, definitely, probably}).
+
+\subsection{Phân tích lỗi và giới hạn}
+Khi gắn cờ đúng bằng số review bị lọc trên Validation (5.251 review): mô hình bắt đúng 1.424 (27\%, trong đó 85\% là user 1 review), báo nhầm 3.827 (93\% là user 1 review viết ngắn, trung bình 71 từ), và bỏ sót nặng 885 review (chỉ 7\% là user 1 review; trung bình đã hoạt động 243 ngày, 8 review và viết đầy đủ). Giới hạn chính: 100 chiều SVD không diễn giải trực tiếp được; LSH có thể bỏ sót khoảng 13\% cặp có độ giống sát ngưỡng 0,5 (từ 0,7 trở lên gần như không sót).
+
+% ------------------------------------------------------------
+\section{P3: Luật kết hợp và tập phổ biến}
+
+\subsection{Phương pháp}
+Mỗi review được biểu diễn thành một giỏ hàng gồm \textbf{11 thuộc tính rời rạc} (mốc chia tròn, chọn không nhìn nhãn): số sao, số review và tuổi user, số review user trong ngày, thói quen chấm cực đoan, số review và tuổi nhà hàng, độ lệch so với điểm trung bình nhà hàng, độ dài văn bản, số dấu chấm than, và cuối tuần/ngày thường.
+\begin{itemize}
+  \item \textbf{Tổ hợp phổ biến (không dùng nhãn):} FP-Growth trên Train (support $\ge 5\%$), khử tổ hợp thừa còn 1.646 tổ hợp $\rightarrow$ 6 đặc trưng \code{pat\_*}.
+  \item \textbf{Nhóm user đồng review (không dùng nhãn):} từ 2 user trở lên cùng xuất hiện ở tối thiểu 3 nhà hàng, mỗi lần trong cùng cửa sổ 28 ngày, khai phá lại mỗi tuần bằng LCM $\rightarrow$ 5 đặc trưng \code{fpg\_*} và bảng nhóm phục vụ so sánh với P5.
+  \item \textbf{Luật kết hợp \textit{X $\Rightarrow$ bị lọc} (có dùng nhãn):} chỉ dùng phân tích ở bước 4, tuyệt đối không đưa vào mô hình. Khử luật thừa (luật dài phải hơn mọi luật con ít nhất 1 điểm phần trăm) giúp rút từ 21.312 luật xuống còn 443 luật.
+\end{itemize}
+
+\subsection{Kết quả: luật kết hợp}
+Toàn bộ 30 luật mạnh nhất trên Train đều chứa điều kiện \textit{``1 sao''} kết hợp với \textit{``user mới''} (Bảng~\ref{tab:p3-rules}). Hai đến ba điều kiện là tối ưu: luật 1, 2, 3 điều kiện đạt confidence cao nhất lần lượt 29\%, 39\%, 48\% trên Train, trong khi lên 4--5 điều kiện bị quá khớp (chỉ đạt 22\% và 16\% trên Validation). Ở chiều ngược lại, user có $\ge 10$ review và hoạt động trên 1 năm được hiển thị tới \textbf{99,7\%} trên Train và \textbf{99,4\%} trên Validation.
+
+\begin{table}[H]
+\centering
+\caption{Một số luật kết hợp tiêu biểu dẫn tới ``bị lọc'' (Train và Validation YelpNYC).}
+\label{tab:p3-rules}
+\small
+\begin{tabularx}{\textwidth}{X r r r l r}
+\toprule
+\textbf{Luật $X \Rightarrow$ bị lọc} & \textbf{Train n} & \textbf{Train conf.} & \textbf{Val n} & \textbf{Val conf. (95\%)} & \textbf{Lift} \\
+\midrule
+1 sao & 9.104 & 29,5\% & 2.399 & 16,8\% & 1,8 \\
+1 sao + user có 1 review & 6.025 & 39,4\% & 1.566 & 20,8\% (18,8--22,8) & 2,2 \\
+\textbf{1 sao + user 1 review + NH $\le 50$ review} & 703 & \textbf{47,5\%} & 109 & \textbf{30,3\%} (21,1--39,5) & 3,2 \\
+1 sao + ngày đầu user + NH $\le 6$ tháng & 618 & 47,4\% & 123 & 30,9\% (22,8--39,0) & 3,2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Trong 443 luật, 97\% vẫn giữ lift $>1$ trên Validation nhưng lift trung vị giảm từ 2,6 xuống 1,7. Xu hướng theo năm cho thấy tỷ lệ bị lọc của review 1 sao giảm dần ngay trong Train (từ 38,1\% năm 2009 xuống 16,7\% nửa đầu 2014). Đáng chú ý, một kiểu luật khám phá sau khi xem Validation lại \textit{không yếu đi}: \textit{``user ngày đầu + tới 25 từ + nhà hàng trên 1.000 review''} (không cần số sao) giữ tỷ lệ bị lọc ổn định quanh 29\% (Train) và 31\% (Validation, 1.582 review).
+
+\subsection{Kết quả: nhóm user đồng review và đóng góp mô hình}
+Tới cuối Validation có \textbf{932 nhóm (1.196 user)}, 94\% là cặp 2 người, nhưng độ phủ rất thấp (\textbf{0,8\%} khi chấm ngay cuối tuần). Nếu so thô với toàn bộ user ngoài nhóm thì nhóm lại ít bị lọc hơn (do điều kiện vào nhóm đòi hỏi $\ge 3$ review). Khi so công bằng với \textbf{user ngoài nhóm cùng mức hoạt động}, tỷ lệ bị lọc trong nhóm cao gấp gần ba lần (Bảng~\ref{tab:p3-groups}). Kết quả này bền vững qua cả 9 tổ hợp tham số (cửa sổ 7/28/90 ngày $\times$ 2/3/4 lần chung, chênh lệch từ 1,5 đến 3,7 lần).
+
+\begin{table}[H]
+\centering
+\caption{Tỷ lệ bị lọc của nhóm user đồng review so với user ngoài nhóm cùng mức hoạt động.}
+\label{tab:p3-groups}
+\begin{tabular}{l l r l r r}
+\toprule
+\textbf{Cách xác định} & \textbf{Tập} & \textbf{Review} & \textbf{Trong nhóm (95\%)} & \textbf{Mọi user} & \textbf{Cùng hoạt động} \\
+\midrule
+Cuối tuần & Train & 1.919 & 4,6\% (3,2--7,6) & 10,5\% & 2,1\% \\
+Cuối tuần & Validation & 369 & 17,3\% (10,8--23,9) & 9,5\% & 4,4\% \\
+Nhìn lại toàn bộ & Train + Val & 5.401 & \textbf{5,9\%} (4,8--8,1) & 10,4\% & \textbf{2,1\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Đóng góp cho mô hình (kết quả âm tính):} Riêng 11 đặc trưng P3 đạt AP 0,166 (LightGBM) và 0,148 (LR). Khi ghép vào P1, AP gần như đứng yên: LightGBM P1+P3 đạt 0,189 so với P1 là 0,188 ($\Delta$AP = +0,001, khoảng 95\% từ $-$0,001 đến +0,002). Lý do: thông tin của tổ hợp phổ biến đã nằm sẵn trong P1 (LightGBM tự học được tương tác), còn đặc trưng nhóm chỉ chạm tới 0,8\% review.
+
+\subsection{Giới hạn}
+Các luật có độ chồng lặp cao (443 luật thực chất là vài kiểu mẫu lặp lại), mốc chia khoảng do người chọn, cửa sổ 28 ngày cố định có thể cắt ngang hai review sát ngày, và hai người cùng thích nhà hàng nổi tiếng vẫn có thể tạo nhóm.
+
+% ------------------------------------------------------------
+\section{P4: Bất thường và thời gian}
+
+\subsection{Phương pháp}
+Nhánh P4 tạo \textbf{24 đặc trưng} (không dùng nhãn, không dùng văn bản) gồm ba nhóm: đột biến và nhịp độ nhà hàng (\code{tmp\_prd\_*}, 16 cột, cửa sổ trượt 7 ngày nền 12 tuần và 30 ngày nền 90 ngày, điểm $z$ và cờ đột biến), tốc độ thời gian của user (\code{tmp\_usr\_*}, 4 cột), và điểm bất thường không nhãn (\code{ano\_*}, 4 cột: Isolation Forest trên 20 cột \code{tmp\_*} và 16 cột \code{tmp\_prd\_*}, LOF \code{novelty=True} hiệu chuẩn trên mẫu Train cố định 10.000/20.000 dòng, cùng trung bình IF+LOF).
+
+\subsection{Kết quả: đột biến theo thời gian}
+Hình~\ref{fig:p4-timeline} minh họa lưu lượng review theo tuần và hai đợt đột biến nổi bật. Bảng~\ref{tab:p4-burst} cho thấy các đợt đột biến có tỷ lệ bị lọc cao hơn nền, nhưng mức tăng ở ngưỡng chính khá khiêm tốn (Validation: 13,35\% so với 9,44\% ở đợt 7 ngày, lift 1,39). Khi siết ngưỡng lên $z_{7d} \ge 4,0$, tỷ lệ bị lọc trên Validation vọt lên 28,79\% (57/198), nhưng gần một nửa số review bị lọc đến từ duy nhất nhà hàng \code{3962} (bỏ ra còn 18,40\%).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{anomaly_burst_timeline.png}
+\caption{Lưu lượng review theo tuần và hai đợt đột biến nổi bật (P4).}
+\label{fig:p4-timeline}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Tỷ lệ bị lọc trong và ngoài đợt đột biến (P4, YelpNYC).}
+\label{tab:p4-burst}
+\begin{tabular}{l l l r l r}
+\toprule
+\textbf{Tập} & \textbf{Tiêu chí} & \textbf{Nhóm} & \textbf{Review} & \textbf{Tỷ lệ bị lọc (95\%)} & \textbf{Lift} \\
+\midrule
+Train & Đột biến 7 ngày & Bình thường & 238.899 & 10,43\% (10,24--10,62) & 1,00 \\
+Train & Đột biến 7 ngày & Đột biến & 8.371 & 11,78\% (11,11--12,49) & 1,12 \\
+Train & Đột biến 30 ngày & Đột biến & 11.222 & 11,43\% (10,85--12,07) & 1,09 \\
+\midrule
+Validation & Đột biến 7 ngày & Bình thường & 52.808 & 9,44\% (9,02--9,90) & 0,99 \\
+Validation & Đột biến 7 ngày & Đột biến & 1.978 & \textbf{13,35\%} (11,82--14,91) & 1,39 \\
+Validation & Đột biến 30 ngày & Đột biến & 2.715 & 12,30\% (11,04--13,61) & 1,28 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Khi kiểm soát số review của user (Hình~\ref{fig:p4-burst-rate}), gần như toàn bộ chênh lệch tập trung ở \textbf{user chỉ có 1 review} (20,92\% trong đột biến so với 18,42\% bình thường); ở các nhóm từ 2 review trở lên, khoảng tin cậy chồng lấp. Đợt đột biến đi kèm tăng sao trung bình $>+0,3$ có tỷ lệ bị lọc cao hơn rõ (13,67\% so với 10,25\%). Ngoài ra, nhiều đợt tăng lớn do sự kiện hợp lệ (như nhà hàng \code{4083}, 142 review, chỉ 5,6\% bị lọc; hay \code{286}, 49 review, 0\% bị lọc).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{anomaly_burst_filter_rate.png}
+\caption{Tỷ lệ bị lọc theo điểm đột biến 30 ngày và theo số review của user (P4).}
+\label{fig:p4-burst-rate}
+\end{figure}
+
+\subsection{Kết quả: phương pháp không nhãn so với P1}
+Mọi phương pháp không nhãn của P4 đều thua xa baseline hành vi P1 (Hình~\ref{fig:p4-unsup} và Bảng~\ref{tab:p4-compare}). Ngay cả khi cấp toàn bộ đặc trưng \code{P1+P4} cho IF và LOF không nhãn, AP vẫn chỉ đạt 0,1044 và 0,1187. Điều này phản ánh nút thắt bản chất: bộ lọc Yelp ưu tiên nhắm vào tài khoản mới (vốn là trạng thái \textit{phổ biến nhất} trên nền tảng), trong khi thuật toán không nhãn tìm kiếm các điểm \textit{hiếm/ngoại lệ}. Trong mô hình có giám sát \textit{LightGBM chỉ P4}, 3 cột tốc độ user chiếm khoảng 83\% tổng gain vì gián tiếp phản ánh độ mới tài khoản.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{anomaly_unsupervised_vs_behavior.png}
+\caption{So sánh AP giữa phương pháp không nhãn P4, P4 có giám sát, P1 và P1+P4.}
+\label{fig:p4-unsup}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{So sánh phương pháp không nhãn và có giám sát của P4 trên Validation NYC.}
+\label{tab:p4-compare}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l l l}
+\toprule
+\textbf{Phương pháp} & \textbf{Loại} & \textbf{AP (95\% CI)} & \textbf{AUC (95\% CI)} \\
+\midrule
+Đột biến nhà hàng $z$ 7 ngày & Không nhãn & 0,1095 (0,1035--0,1157) & 0,5169 (0,5079--0,5257) \\
+Đột biến nhà hàng $z$ 30 ngày & Không nhãn & 0,1084 (0,1026--0,1151) & 0,5194 (0,5110--0,5285) \\
+Isolation Forest (\code{tmp\_prd\_*}) & Không nhãn & \textbf{0,1186} (0,1123--0,1250) & 0,5389 (0,5296--0,5476) \\
+LOF (\code{tmp\_*}) & Không nhãn & 0,0998 (0,0932--0,1064) & 0,4849 (0,4734--0,4962) \\
+Đối chứng: LOF (\code{P1+P4}) & Không nhãn & 0,1187 (0,1110--0,1266) & 0,5447 (0,5339--0,5555) \\
+\midrule
+LR chỉ P4 & Có giám sát & 0,1507 (0,1448--0,1570) & 0,6654 (0,6493--0,6818) \\
+LightGBM chỉ P4 & Có giám sát & 0,1538 (0,1476--0,1604) & 0,6733 (0,6586--0,6880) \\
+LR P1 + P4 & Có giám sát & 0,1697 (0,1625--0,1769) & 0,6920 (0,6784--0,7062) \\
+LightGBM đủ P1 & Có giám sát & 0,1878 (0,1801--0,1961) & 0,7226 (0,7116--0,7338) \\
+LightGBM P1 + P4 & Có giám sát & 0,1861 (0,1783--0,1942) & 0,7193 (0,7083--0,7308) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Giới hạn}
+Dữ liệu không có giờ nên không phát hiện được các đợt bơm review dồn trong vài phút/giờ. LOF phải lấy mẫu con Train cố định để chạy ổn định trên 354k dòng. Nhà hàng mới mở thiếu lịch sử nền cũng có tỷ lệ bị lọc cao (20,3\% Train, 13,4\% Validation) nên phải tách riêng khi diễn giải.
+
+% ------------------------------------------------------------
+\section{P5: Quan hệ người dùng -- nhà hàng (đồ thị)}
+
+\subsection{Thiết kế thí nghiệm tìm lại nhóm giả lập}
+Ngoài 7 đặc trưng đồ thị nhà hàng đưa vào bước 5, nhánh P5 thực hiện thí nghiệm kiểm chứng khả năng \textbf{tìm lại nhóm đồng đánh giá} trên nền Train (247.270 review) và Validation (54.786 review). Mỗi seed bơm 8 nhóm tấn công (3 dìm điểm, 5 nâng điểm, mỗi nhóm 5--8 tài khoản cũ nhắm 4--7 nhà hàng) và 2 nhóm đối chứng hợp lệ. Không dùng nhãn Yelp. Thứ tự lấy mẫu cố định theo mã người dùng và nhà hàng nên bất biến trước xáo trộn dữ liệu trong ngày.
+
+Trên 3 seed hiệu chỉnh (2026--2028), P5 chọn cấu hình \textbf{tách theo chiều sao (1--2 và 4--5 sao, $\ge 85\%$ cùng chiều) kết hợp lọc mật độ ($\ge 55\%$ cặp người--nhà hàng có review)} và khóa ngưỡng ghép thành viên Jaccard $= 0,80$.
+
+\subsection{Kết quả tìm lại nhóm trên 8 seed mới (2029--2036)}
+Bảng~\ref{tab:p5-recovery} cho thấy ở ngưỡng Jaccard 0,80, P5 cuối tìm lại \textbf{59/64 nhóm} (23/24 dìm điểm, 36/40 nâng điểm; 287/336 cặp nhóm--nhà hàng mục tiêu, 85,4\%) và F1 vi mô thành viên trung bình 94,8\%. So với cách tìm nhóm chính thức của P3 (3/64 nhóm), P5 vượt trội rõ rệt vì P3 đòi mọi thành viên cùng xuất hiện ở ít nhất 3 giao dịch trong khi mỗi thành viên nhóm bơm chỉ đánh giá một phần nhà hàng.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả tìm lại nhóm giả lập trên 8 seed mới (2029--2036, Jaccard 0,80).}
+\label{tab:p5-recovery}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Phương pháp} & \textbf{Khớp / ứng viên} & \textbf{Prec. gộp} & \textbf{Recall} & \textbf{Báo nhầm / 16} & \textbf{Phủ tuần} \\
+\midrule
+P3 chính thức & 3 / 1.739 & 0,17\% & 4,7\% & 11 & 39,0\% \\
+LCM tham chiếu (30 ngày) & 7 / 1.929 & 0,36\% & 10,9\% & 13 & 51,1\% \\
+Đồ thị (chưa lọc) & 52 / 959 & 5,4\% & 81,3\% & 14 & 58,2\% \\
+Đồ thị lọc mật độ & 52 / 170 & 30,6\% & 81,3\% & 14 & 38,8\% \\
+Theo sao & 59 / 377 & 15,6\% & 92,2\% & 4 & 52,7\% \\
+\textbf{Theo sao \& lọc mật độ} & \textbf{59 / 152} & \textbf{38,8\%} & \textbf{92,2\%} & \textbf{4} & \textbf{48,4\%} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Điểm yếu lớn nhất: đối chứng hợp lệ cùng chấm 5 sao.} Giữ nguyên người, nhà hàng và ngày nhưng đổi điểm của nhóm đối chứng thành 5 sao khiến số báo nhầm của P5 tăng từ \textbf{4/16 lên 14/16} (cao hơn P3 chính thức là 11/16). Quy tắc ưu tiên nhóm lặp lại qua tuần (\code{recurring}) kiểm chứng trên 8 seed độc lập (2037--2044) giảm được 5 báo nhầm ở kịch bản toàn 5 sao (15 $\rightarrow$ 10/16) nhưng bỏ sót thêm 1 nhóm dìm điểm.
+
+\subsection{Xếp hạng nhóm bằng đồ thị ngẫu nhiên}
+Nhánh P5 tiếp tục thử 5 cách xếp hạng cụm trên 6 seed phát triển (2045--2050) và chốt \textbf{điểm kết hợp} (điều chỉnh điểm đồ thị ngẫu nhiên bảo toàn bậc theo độ tập trung thành viên, đồng thuận sao và tỷ lệ quay lại) với ngưỡng 20. Kết quả kiểm chứng trên 20 seed mới (2051--2070, 160 nhóm bơm, 40 đối chứng) ở Bảng~\ref{tab:p5-ranking}:
+
+\begin{table}[H]
+\centering
+\caption{Kết quả xếp hạng nhóm trên 20 seed mới (2051--2070, kịch bản thông thường).}
+\label{tab:p5-ranking}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r}
+\toprule
+\textbf{Phương pháp} & \textbf{Khớp / ứng viên} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{Báo nhầm / 40} \\
+\midrule
+Giữ toàn bộ & 139 / 378 & 36,8\% & 86,9\% & 51,7\% & 7 \\
+Quay lại & 135 / 253 & 53,4\% & 84,4\% & 65,4\% & 4 \\
+Cosine ($\ge 0,20$) & 125 / 175 & 71,4\% & 78,1\% & 74,6\% & 7 \\
+Đồ thị ngẫu nhiên ($\ge 25$) & 138 / 241 & 57,3\% & 86,3\% & 68,8\% & 6 \\
+\textbf{Kết hợp ($\ge 20$)} & \textbf{127 / 156} & \textbf{81,4\%} & \textbf{79,4\%} & \textbf{80,4\%} & \textbf{3} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Khoảng tin cậy bootstrap 95\% (10.000 lần theo seed) của điểm kết hợp so với giữ toàn bộ là: Precision \textbf{+44,6} điểm \% (+40,2 đến +49,7), Recall \textbf{$-$7,5} điểm \% ($-$11,88 đến $-$3,75), và F1 \textbf{+28,7} điểm \% (+25,9 đến +31,2). Tuy nhiên ở hai kịch bản \textit{đối chứng toàn 5 sao} (đợt ngắn 3--7 ngày và đợt dài 7--21 ngày), điểm kết hợp vẫn báo nhầm \textbf{35/40 nhóm đối chứng}. Trên Validation gốc (54.786 review), P5 cuối tìm được 9 cụm (phủ \textbf{46 review, 0,084\%}) và không cụm nào vượt ngưỡng 20 (cao nhất 19,93). Do đó, khuyến nghị là dùng điểm kết hợp để \textbf{sắp thứ tự xem xét} và giữ nguyên toàn bộ cảnh báo.
+
+% ============================================================
+% CHƯƠNG 4: GHÉP NĂM NHÁNH (BƯỚC 5)
+% ============================================================
+\chapter{Ghép năm nhánh và so sánh mô hình M1--M5}
+
+\section{Thiết kế thực nghiệm}
+Năm tệp đặc trưng được ghép theo \code{review\_id}, tạo thành ma trận \textbf{185 đặc trưng}: P1 (23), P2 (120), P3 (11), P4 (24) và P5 (7). Hai thuật toán Logistic Regression (LR) và LightGBM được huấn luyện trên Train (247.270 review) và đánh giá trên Validation (54.786 review, 9,58\% bị lọc) với tham số mặc định không tinh chỉnh theo Validation. Nhóm định trước 4 phép thử: (1) thang cộng dồn M1--M5; (2) bỏ từng nhánh khỏi M5; (3) P1 + từng nhánh; và (4) P1+P2 + từng nhánh. Một nhánh chỉ được xem là tín hiệu chắc chắn khi cải thiện AP trên \textbf{cả hai} mô hình.
+
+\section{Kết quả so sánh thang M1--M5}
+Bảng~\ref{tab:m1-m5} cho thấy \textbf{văn bản (P2) là nhánh duy nhất cải thiện rõ rệt cả LR lẫn LightGBM}. LightGBM M2 (P1+P2) đạt AP \textbf{0,240} (AUC \textbf{0,757}), tăng +0,0526 so với M1; từ M3 đến M5, AP đứng yên ở 0,239--0,240.
+
+\begin{table}[H]
+\centering
+\caption{Hiệu năng thang cộng dồn M1--M5 trên Validation NYC (AP đoán bừa = 0,096).}
+\label{tab:m1-m5}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l l r l r l}
+\toprule
+\textbf{Mô hình} & \textbf{Đặc trưng} & \textbf{LR AP} & \textbf{LR $\Delta$AP (bậc trước)} & \textbf{LGBM AP (95\%)} & \textbf{LGBM $\Delta$AP (bậc trước)} \\
+\midrule
+M1 & P1 & 0,166 & --- & 0,188 (0,180--0,196) & --- \\
+\textbf{M2} & \textbf{P1+P2} & \textbf{0,232} & \textbf{+0,0658*} (0,0574; 0,0747) & \textbf{0,240} (0,229--0,252) & \textbf{+0,0526*} (0,0444; 0,0610) \\
+M3 & + P3 & 0,232 & $-$0,0003 ($-$0,0009; 0,0002) & 0,239 (0,228--0,251) & $-$0,0014 ($-$0,0036; 0,0007) \\
+M4 & + P4 & 0,235 & +0,0036* (0,0022; 0,0050) & 0,240 (0,229--0,252) & +0,0006 ($-$0,0017; 0,0030) \\
+M5 & Cả 5 nhánh & 0,235 & $-$0,0006* ($-$0,0009; $-$0,0004) & 0,240 (0,228--0,252) & +0,0001 ($-$0,0021; 0,0028) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Kết quả ba phép thử kiểm tra độc lập (Bảng~\ref{tab:ablation}) hoàn toàn nhất quán với thang cộng dồn.
+
+\begin{table}[H]
+\centering
+\caption{Chênh lệch AP khi bỏ từng nhánh khỏi M5 hoặc thêm từng nhánh vào P1 / P1+P2 (dấu * biểu thị 95\% CI không chứa 0).}
+\label{tab:ablation}
+\begin{tabular}{l r r r r r r}
+\toprule
+\multirow{2}{*}{\textbf{Nhánh}} & \multicolumn{2}{c}{\textbf{Bỏ khỏi M5}} & \multicolumn{2}{c}{\textbf{Thêm vào P1}} & \multicolumn{2}{c}{\textbf{Thêm vào P1+P2}} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+ & LR & LGBM & LR & LGBM & LR & LGBM \\
+\midrule
+P1 & $-$0,0020 & $-$0,0066* & --- & --- & --- & --- \\
+\textbf{P2} & \textbf{$-$0,0637*} & \textbf{$-$0,0501*} & \textbf{+0,0658*} & \textbf{+0,0526*} & --- & --- \\
+P3 & $-$0,0001 & +0,0005 & +0,0006 & +0,0007 & $-$0,0003 & $-$0,0014 \\
+P4 & $-$0,0040* & $-$0,0000 & +0,0033* & $-$0,0017 & +0,0034* & $-$0,0016 \\
+P5 & +0,0006* & $-$0,0001 & $-$0,0018* & +0,0012 & $-$0,0009* & $-$0,0008 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Các nhận định quan trọng rút ra từ Bảng~\ref{tab:ablation}:
+\begin{itemize}
+  \item \textbf{Gain cao không đồng nghĩa có thông tin mới:} Trong M5, P4 chiếm tới 17\% gain của LightGBM (P1: 53\%, P2: 29\%, P3 và P5 mỗi nhánh $\sim$0,5\%), nhưng bỏ P4 khỏi M5 thì AP không đổi. Do đó cần đánh giá đóng góp của nhánh bằng phép bỏ ra thay vì chỉ nhìn gain.
+  \item \textbf{P4 chỉ giúp Logistic Regression:} Mức tăng ổn định khoảng +0,003 đến +0,004 AP trên LR (có thể vì cột tốc độ của P4 là dạng biến đổi phi tuyến mà LR không tự học được từ P1).
+  \item \textbf{Kiểm tra dao động do seed:} Chạy lại LightGBM với 4 seed (42, 1, 2, 3), AP của M2 dao động từ 0,2391 đến 0,2405, trong khi M3--M5 dao động 0,2363--0,2398. Khoảng cách giữa M2 và M5 hoàn toàn nằm trong sai số ngẫu nhiên khi train, còn mức tăng nhờ P2 lớn hơn dao động này hơn 10 lần.
+\end{itemize}
+
+\section{Điểm vận hành và lựa chọn mô hình chốt}
+Bảng~\ref{tab:val-op} tổng hợp hiệu năng tại các ngưỡng cắt top-$k$ và ngưỡng F1 tối ưu trên Validation NYC (để đối chiếu, gắn cờ toàn bộ review đã có F1 = 0,175). Trong 500 review bị M2 nghi ngờ nhất, 45,2\% đúng là bị lọc (gấp gần 5 lần nền).
+
+\begin{table}[H]
+\centering
+\caption{Điểm vận hành trên Validation NYC của LightGBM M1, M2, M5.}
+\label{tab:val-op}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r r r}
+\toprule
+\textbf{LightGBM} & \textbf{Prec@500} & \textbf{Prec@1000} & \textbf{Prec@5000} & \textbf{F1 tốt nhất} & \textbf{Ngưỡng} & \textbf{Prec / Rec} \\
+\midrule
+M1 (P1) & 0,252 & 0,230 & 0,230 & 0,270 & 0,6413 & 0,181 / 0,531 \\
+\textbf{M2 (P1+P2)} & \textbf{0,452} & \textbf{0,380} & \textbf{0,276} & \textbf{0,305} & \textbf{0,6907} & \textbf{0,224 / 0,475} \\
+M5 (Cả 5) & 0,434 & 0,374 & 0,273 & 0,305 & 0,6670 & 0,213 / 0,536 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Mô hình chốt cho Bước 6:} \textbf{LightGBM M2 (P1+P2)} được chọn làm mô hình chính vì đạt AP ngang M5 nhưng gọn nhẹ hơn (143 đặc trưng thay vì 185). Toàn bộ mô hình M1--M5 và ngưỡng cắt F1 chọn trên Validation được khóa lại trước khi mở nhãn Test.
+
+% ============================================================
+% CHƯƠNG 5: KẾT QUẢ CUỐI CÙNG (BƯỚC 6)
+% ============================================================
+\chapter{Đánh giá cuối cùng trên Test NYC và vùng ngoài NYC}
+
+\section{Kết quả trên Test NYC (kết quả chính)}
+Tập Test NYC gồm \textbf{52.307 review} mới nhất (21/07/2014 -- 07/01/2015), tỷ lệ bị lọc \textbf{9,99\%}. Kịch bản \code{evaluate\_test.py} kiểm tra điểm Validation trùng khớp tuyệt đối với bước 5 rồi mới đọc nhãn Test đúng một lần duy nhất.
+
+\begin{table}[H]
+\centering
+\caption{Kết quả đánh giá cuối cùng trên Test NYC (AP đoán bừa = 0,100).}
+\label{tab:test-main}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r l r r}
+\toprule
+\textbf{Mô hình} & \textbf{LR Test (95\%)} & \textbf{LR Val} & \textbf{LGBM Test (95\%)} & \textbf{LGBM Val} & \textbf{LGBM AUC Test (Val)} \\
+\midrule
+M1: P1 & 0,175 (0,167--0,183) & 0,166 & 0,182 (0,175--0,190) & 0,188 & 0,699 (0,723) \\
+\textbf{M2: + P2} & 0,236 (0,225--0,248) & 0,232 & \textbf{0,251} (0,239--0,266) & 0,240 & \textbf{0,752} (0,757) \\
+M3: + P3 & 0,237 (0,226--0,249) & 0,232 & 0,252 (0,239--0,266) & 0,239 & 0,752 (0,757) \\
+M4: + P4 & 0,240 (0,229--0,253) & 0,235 & 0,257 (0,244--0,272) & 0,240 & 0,751 (0,757) \\
+M5: + P5 & 0,240 (0,228--0,253) & 0,235 & 0,256 (0,243--0,270) & 0,240 & 0,753 (0,756) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Nhận xét chính trên Test NYC:}
+\begin{itemize}
+  \item \textbf{LightGBM M2 đạt AP = 0,251} (gấp 2,5 lần đoán bừa) và \textbf{AUC = 0,752}. Văn bản (P2) vẫn là đóng góp vượt trội và duy nhất bền vững ở cả hai mô hình: $\Delta$AP = \textbf{+0,0612*} (LR) và \textbf{+0,0693*} (LightGBM, 95\% CI 0,0594--0,0811).
+  \item Mức tăng của P4 trên LightGBM Test (+0,0050*) không xuất hiện trên Validation (+0,0006) và cũng không lặp lại ngoài NYC (+0,0009), do đó không được coi là đóng góp ổn định. Không đổi mô hình chính từ M2 sang M4 sau khi nhìn Test.
+  \item Đúng như P1 dự đoán, hành vi đơn lẻ (M1) suy giảm theo thời gian: AUC giảm từ 0,723 xuống 0,699; trong khi M2 có văn bản chỉ giảm nhẹ từ 0,757 xuống 0,752.
+  \item \textbf{Điểm vận hành tại ngưỡng chốt từ Validation (0,6907):} LightGBM M2 gắn cờ 21,9\% review, đạt Precision \textbf{0,229}, Recall \textbf{0,501}, F1 \textbf{0,314}, Precision@500 = \textbf{0,465}, Precision@1000 = \textbf{0,400}, Precision@5000 = \textbf{0,278}. Nghĩa là khoảng 77\% review bị gắn cờ thực ra vẫn được Yelp hiển thị.
+  \item \textbf{Theo nhóm user:} Nhóm 1 review giữ ổn định (M2: AP 0,249, AUC 0,645), nhóm 2 review đạt 0,293 / 0,734, nhóm 3--9 review đạt 0,329 / 0,828. Tuy nhiên nhóm từ 10 review sụp mạnh (M1: 0,529 $\rightarrow$ 0,059; M2: 0,513 $\rightarrow$ 0,148) do chỉ có rất ít tài khoản bị lọc (63 trên Val, 52 trên Test).
+\end{itemize}
+
+\section{Kiểm tra mở rộng: vùng ngoài NYC}
+Mô hình đã chốt ở New York được đem chấm một lần (không train lại, không điều chỉnh ngưỡng) trên \textbf{254.095 review} của 4.130 nhà hàng thuộc phần YelpZip ngoài NYC (tỷ lệ bị lọc \textbf{17,3\%}). Lịch sử user/nhà hàng/nhóm/gần trùng chỉ tính nội bộ vùng này; các bộ fit không giám sát giữ nguyên bản fit trên Train NYC. Bảng~\ref{tab:other-region} tổng hợp kết quả theo các lát cắt.
+
+\begin{table}[H]
+\centering
+\caption{So sánh LightGBM M1 và M2 giữa Test NYC và vùng ngoài NYC.}
+\label{tab:other-region}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r l l r}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Review} & \textbf{Bị lọc} & \textbf{M1 AP/AUC} & \textbf{M2 AP (95\%)} & \textbf{M2 AUC (95\%)} & \textbf{Gấp nền} \\
+\midrule
+Test NYC & 52.307 & 10,0\% & 0,182 / 0,699 & 0,251 (0,239--0,266) & 0,752 (0,738--0,765) & 2,5$\times$ \\
+\textbf{Ngoài NYC (toàn bộ)} & 254.095 & 17,3\% & 0,385 / 0,773 & \textbf{0,428} (0,423--0,433) & \textbf{0,804} (0,800--0,807) & 2,5$\times$ \\
+Cùng thời kỳ Test & 39.392 & 17,5\% & 0,347 / 0,749 & 0,395 (0,382--0,408) & 0,782 (0,773--0,790) & 2,3$\times$ \\
+User không ở NYC & 194.541 & 22,0\% & 0,415 / 0,741 & 0,453 (0,448--0,458) & 0,771 (0,766--0,775) & 2,1$\times$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Chênh lệch AP khi thêm từng nhánh (toàn bộ vùng ngoài NYC):}
+\begin{table}[H]
+\centering
+\caption{So sánh mức tăng AP của từng nhánh trên cả ba tập đánh giá (dấu * là 95\% CI không chứa 0).}
+\label{tab:delta-all-sets}
+\small\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{l r r r r}
+\toprule
+\textbf{Thêm nhánh} & \textbf{LR ngoài NYC} & \textbf{LGBM ngoài NYC} & \textbf{LGBM Test NYC} & \textbf{LGBM Val NYC} \\
+\midrule
+\textbf{P2 (văn bản)} & \textbf{+0,0371*} & \textbf{+0,0429*} & \textbf{+0,0693*} & \textbf{+0,0526*} \\
+P3 (tập phổ biến/nhóm) & +0,0009* & +0,0005 & +0,0005 & $-$0,0014 \\
+P4 (thời gian/bất thường) & +0,0038* & +0,0009 & +0,0050* & +0,0006 \\
+P5 (đồ thị) & +0,0001 & $-$0,0003 & $-$0,0010 & +0,0001 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+AP ngoài NYC cao hơn (0,428 so với 0,251) chủ yếu do tỷ lệ bị lọc cao hơn (17,3\% so với 10,0\%) và do phần lớn review vùng này nằm trước 2014. Tương tự, AUC cao hơn (0,804) phần lớn do chênh lệch tỷ lệ bị lọc giữa user mới và user lâu năm lớn hơn nhiều so với NYC (30,4\% xuống 1,5\% ở ngoài NYC, so với 15,4\% xuống 3,9\% ở Test NYC). Tại ngưỡng chốt từ Validation NYC, M2 gắn cờ 25,1\% review, đạt Recall 57,8\%, Precision 39,9\%, F1 0,472 và Precision@500 = 0,676. Suy giảm theo thời gian cũng lặp lại: AUC giảm từ 0,825 (2011) xuống 0,810 (2012), 0,801 (2013) và 0,786 (2014 trở đi).
+
+% ============================================================
+% CHƯƠNG 6: THẢO LUẬN, GIỚI HẠN VÀ KẾT LUẬN
+% ============================================================
+\chapter{Thảo luận, giới hạn và kết luận}
+
+\section{Tổng hợp trả lời câu hỏi nghiên cứu}
+Bảng~\ref{tab:summary-5-branches} tóm tắt phát hiện riêng và tác động lên mô hình dự đoán của cả năm nhánh khai phá.
+
+\begin{table}[H]
+\centering
+\caption{Tổng hợp phát hiện chính và vai trò mô hình của 5 nhánh P1--P5.}
+\label{tab:summary-5-branches}
+\small
+\begin{tabularx}{\textwidth}{l X X}
+\toprule
+\textbf{Nhánh} & \textbf{Phát hiện riêng (Train/Validation NYC)} & \textbf{Có giúp mô hình không?} \\
+\midrule
+\textbf{P1} Hành vi & Độ mới tài khoản mạnh nhất; bộ lọc gần như phán theo tài khoản (98,9\% user $\ge 2$ review cùng nhãn). & Baseline (M1). \\
+\textbf{P2} Văn bản & Review dài trùng user khác bị lọc 71,7\% (hiếm); review bị ẩn ngắn hơn (86 so với 129 từ). & \textbf{Có}, rõ rệt ở cả 2 mô hình và cả 3 tập. \\
+\textbf{P3} Luật / Tập PB & \textit{``1 sao + user mới + NH ít review''} bị lọc 47,5\% (Train) / 30,3\% (Val). Nhóm user cùng mức hoạt động bị lọc gấp gần 3 lần. & Không (P3 phủ quá thấp và trùng P1). \\
+\textbf{P4} Thời gian & Đợt đột biến rất mạnh có tỷ lệ bị lọc cao hơn, chủ yếu do user 1 review. Không nhãn thua xa P1 (AP cao nhất 0,119). & Chỉ giúp LR một chút (+0,003--0,004); không ổn định ở LightGBM. \\
+\textbf{P5} Đồ thị & Tìm lại 59/64 nhóm giả lập (P3: 3/64), điểm kết hợp nâng F1 lên 80,4\%, nhưng báo nhầm cao khi đối chứng cùng chấm 5 sao. & Không giúp mô hình dự đoán. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Giới hạn chung của đề tài}
+\begin{enumerate}
+  \item \textbf{Bản chất nhãn:} Nhãn là quyết định của bộ lọc tự động Yelp, không phải chân lý về review gian lận. Ngoài ra, nhãn được chụp ở đầu 2015 trong khi đặc trưng chỉ nhìn tới tuần viết review.
+  \item \textbf{Thiếu thông tin thời gian chi tiết và mạng xã hội:} Dữ liệu chỉ có ngày (không có giờ) và thiếu lịch sử xuyên nền tảng; 82\% user chỉ có 1--2 review khiến các kỹ thuật nhóm/đồ thị bị giới hạn độ phủ.
+  \item \textbf{Suy giảm theo thời gian (concept drift):} Mô hình yếu dần qua các năm ở cả NYC và ngoài NYC. Chỉ dùng một lần chia thời gian và cùng một nền tảng Yelp nên chưa kết luận được cho nền tảng thương mại điện tử khác.
+  \item \textbf{Không tinh chỉnh siêu tham số và so sánh nhiều lần:} Nhóm cố ý giữ nguyên tham số mặc định cho LR và LightGBM để cô lập tác động của đặc trưng; các chênh lệch vài phần nghìn AP chưa hiệu chỉnh cho kiểm định bội.
+  \item \textbf{Vùng ngoài NYC thưa hơn:} Trung bình 8 review/30 ngày mỗi nhà hàng (NYC là 25) và 12,3\% user trùng với NYC (những user này bị lọc rất thấp, $\sim$2\%).
+\end{enumerate}
+
+\section{Hướng phát triển}
+\begin{itemize}
+  \item Huấn luyện lại định kỳ bằng cửa sổ trượt gần nhất để giảm suy giảm theo thời gian, đồng thời theo dõi sự thay đổi của các luật 1 sao.
+  \item Thử nghiệm các biểu diễn văn bản có khả năng diễn giải tốt hơn và nắm bắt ngữ cảnh sâu (nhưng vẫn bảo đảm chống rò rỉ theo thời gian).
+  \item Kiểm chứng mô hình nhóm của P5 trên các đợt tăng hợp lệ thực tế kéo dài nhiều tuần để tách biệt hành vi khách khen đồng loạt.
+  \item Xác nhận thêm ngày tải gốc của tệp dữ liệu nguồn từ Science Data Bank trong tài liệu dự án.
+\end{itemize}
+
+\section{Hướng dẫn tái lập}
+Dự án sử dụng Python $\ge 3.10$ với bộ 131 kiểm thử tự động (\code{python -m pytest -q}). Các bước chạy lại chính từ thư mục gốc repository:
+\begin{lstlisting}
+# Buoc 1-2: Du lieu va chia tap
+python scripts/make_yelpnyc.py --zip "duong/dan/Yelp-Dataset.zip"
+python scripts/make_split.py
+
+# Buoc 3: Tao dac trung 5 nhanh (khong dung nhan)
+python scripts/make_features.py behavior
+python scripts/make_features.py text
+python scripts/make_features.py patterns
+python scripts/make_features.py anomaly
+python scripts/make_graph_features.py --dataset yelpnyc
+
+# Buoc 4-5: Phan tich rieng, so sanh M1-M5 va luu mo hinh chinh
+python scripts/analyze_behavior.py
+python scripts/analyze_text.py
+python scripts/analyze_patterns.py
+python scripts/analyze_anomaly.py
+python scripts/compare_models.py
+python scripts/save_final_model.py
+
+# Buoc 6 da chay mot lan; chi dung --reuse de lap lai bang tu diem da luu
+python scripts/evaluate_test.py --reuse
+python scripts/evaluate_other_region.py --reuse
+\end{lstlisting}
+
+% ============================================================
+% TÀI LIỆU THAM KHẢO
+% ============================================================
+\begin{thebibliography}{9}
+
+\bibitem{rayana2015}
+S. Rayana and L. Akoglu, ``Collective Opinion Spam Detection: Bridging Review Networks and Metadata,'' in \textit{Proceedings of the 21th ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD)}, 2015, pp. 985--994.
+
+\bibitem{yelpnyc}
+Stony Brook University ODDS, ``YelpNYC Dataset,'' \url{https://odds.cs.stonybrook.edu/?p=552}.
+
+\bibitem{yelpzip}
+Stony Brook University ODDS, ``YelpZip Dataset,'' \url{https://odds.cs.stonybrook.edu/?p=562}.
+
+\bibitem{scidb}
+Science Data Bank, ``Yelp-Dataset (redistributed YelpNYC / YelpZip),'' \url{https://www.scidb.cn/en/detail?dataSetId=76673646fb7241f58aada7b9f24b25fe}.
+
+\bibitem{lightgbm}
+G. Ke et al., ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, 2017.
+
+\bibitem{fpgrowth}
+J. Han, J. Pei, and Y. Yin, ``Mining Frequent Patterns without Candidate Generation,'' in \textit{Proceedings of the ACM SIGMOD International Conference on Management of Data}, 2000.
+
+\bibitem{lcm}
+T. Uno, M. Kiyomi, and H. Arimura, ``LCM ver. 2: Efficient Mining Algorithms for Frequent/Closed/Maximal Itemsets,'' in \textit{FIMI}, 2004.
+
+\bibitem{iforest}
+F. T. Liu, K. M. Ting, and Z.-H. Zhou, ``Isolation Forest,'' in \textit{IEEE International Conference on Data Mining (ICDM)}, 2008.
+
+\bibitem{lof}
+M. M. Breunig, H.-P. Kriegel, R. T. Ng, and J. Sander, ``LOF: Identifying Density-Based Local Outliers,'' in \textit{ACM SIGMOD}, 2000.
+
+\bibitem{minhash}
+A. Z. Broder, ``On the Resemblance and Containment of Documents,'' in \textit{Proceedings of the Compression and Complexity of Sequences}, 1997.
+
+\end{thebibliography}
+
+\end{document}
