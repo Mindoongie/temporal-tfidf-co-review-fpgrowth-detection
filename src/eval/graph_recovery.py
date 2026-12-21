@@ -12,8 +12,9 @@ from src.eval.synthetic_injection import (
 )
 from src.graph.group_scores import WindowGraph
 from src.graph.restaurant_groups import directional_groups, restaurant_groups, weekly_windows
-from src.patterns.groups import MiningConfig, mine_once, versions_to_tables
+from src.patterns.groups import MiningConfig, mine_group_versions, mine_once, versions_to_tables
 
+OFFICIAL = "p3_official"
 INPUT = ["review_id", "user_id", "product_id", "timestamp", "rating", "split"]
 
 
@@ -47,6 +48,38 @@ def lcm_reference(window, cutoff, mining):
     products = tables["group_products"].groupby("group_id").product_id.agg(list)
     return [dict(user_ids=members[g.group_id], product_ids=products[g.group_id], support=g.support)
             for g in tables["groups"].itertuples()]
+
+
+def official_alerts(rows, mining):
+    """Nhóm theo cấu hình chính thức của P3 (feat_patterns), khai phá trên dữ liệu đã bơm.
+
+    Khác `lcm_reference`: giao dịch là nhà hàng × 28 ngày trên toàn bộ lịch sử, không phải cửa sổ 30 ngày.
+    Cùng quy tắc phát cảnh báo: chỉ ở tuần có review của thành viên tại nhà hàng chung.
+    """
+    val_start = rows.loc[rows.split == "val", "timestamp"].min()
+    cfg = MiningConfig(tx=mining)
+    # Bỏ các mốc trước Validation cho nhanh. Tuần Validation đầu tiên vẫn xuất mọi nhóm đang có.
+    cfg.min_history_days = max(cfg.min_history_days, (val_start - rows.timestamp.min()).days)
+    history = defaultdict(list)
+    for version in mine_group_versions(rows, cfg):
+        history[version["group_id"]].append(version)
+    members = {u for versions in history.values() for u in versions[0]["user_ids"]}
+    reviews = defaultdict(list)
+    kept = rows.loc[rows.user_id.isin(members)]
+    for rid, user, place, day in zip(kept.review_id, kept.user_id, kept.product_id, kept.timestamp):
+        reviews[user, place].append((rid, day))
+    week = pd.Timedelta(days=7)
+    for versions in history.values():
+        starts = [pd.Timestamp(v["mined_through"][:10]) for v in versions]
+        for version, start, end in zip(versions, starts, [*starts[1:], pd.Timestamp.max]):
+            evidence = [r for u in version["user_ids"] for p in version["product_ids"] for r in reviews[u, p]]
+            weeks = {day.to_period("W-SUN").end_time.normalize() for _, day in evidence if day >= val_start}
+            for cutoff in sorted(c for c in weeks if start <= c < end):
+                seen = [(rid, day) for rid, day in evidence if day <= cutoff]
+                yield dict(user_ids=version["user_ids"], product_ids=version["product_ids"],
+                           support=version["support"], method=OFFICIAL, mined_through=str(cutoff.date()),
+                           review_ids=[rid for rid, day in seen if day > cutoff - week],
+                           window_review_ids=[rid for rid, _ in seen])
 
 
 def weekly_alerts(rows, mining, compare=True, *, rank=False):
@@ -179,6 +212,8 @@ def evaluate(truth, candidates, covered, tau, top_k):
 
 METHODS = ("lcm", "graph", "graph_dense", "directional", "directional_dense", "recurring")
 FINAL = "directional_dense"
+# Hai phương pháp chỉ dùng quan hệ người–nhà hàng, không phụ thuộc số sao.
+FROM_P3 = (OFFICIAL, "lcm")
 
 
 def _five_star_controls(rows, truth):
@@ -206,7 +241,9 @@ def check_priority(base, config, tau, seeds):
     return pd.DataFrame(records)
 
 
-def run_experiment(name, config, output):
+def run_experiment(name, config, output, workers=1):
+    from joblib import Parallel, delayed
+
     evaluation = config["evaluation"]
     pilot = evaluation["calibration_seeds"]
     confirmation = evaluation["confirmation_seeds"]
@@ -215,58 +252,62 @@ def run_experiment(name, config, output):
     output.mkdir(parents=True, exist_ok=True)
     mining = load_config()["mining"]
     base = experiment_data(name)
-    curves, metrics, details = [], [], []
 
     def score(phase, seed, truth, alerts, tau):
-        for method in METHODS:
+        metrics, details = [], []
+        for method in (OFFICIAL, *METHODS):
             info = dict(phase=phase, seed=seed, method=method)
             candidates, covered = summarize_alerts(alerts, method)
             result, groups = evaluate(truth, candidates, covered, tau, evaluation["top_k"])
             metrics.append({**info, **result})
             details.extend({**info, "tau": tau, **g} for g in groups)
+        return metrics, details
 
     def trial(seed):
         rows, truth = simulate(base, config, seed)
         for key, table in truth.ground_truth().items():
             if key != "group_meta":
                 write_table(table, output / str(seed), key)
-        alerts = list(weekly_alerts(rows, mining))
+        alerts = [*official_alerts(rows, mining), *weekly_alerts(rows, mining)]
         return rows, truth, alerts
 
-    for seed in pilot:
-        print(f"Hiệu chỉnh {seed}", flush=True)
+    def calibrate_seed(seed):
         rows, truth, alerts = trial(seed)
         candidates, _ = summarize_alerts(alerts, FINAL)
-        curves.append(calibration_curve(truth, candidates, evaluation).assign(seed=seed))
-        score("pilot", seed, truth, alerts, 0.5)
+        curve = calibration_curve(truth, candidates, evaluation).assign(seed=seed)
+        return curve, [score("pilot", seed, truth, alerts, 0.5)]
+
+    pool = Parallel(n_jobs=workers, verbose=10)
+    pilots = pool(delayed(calibrate_seed)(seed) for seed in pilot)
+    curves = [curve for curve, _ in pilots]
     chosen = calibrate(curves, evaluation)
     tau = chosen["tau"]
     print(f"Chốt Jaccard {tau}", flush=True)
     pd.concat(curves).to_csv(output / "tau_curve.csv", index=False)
     (output / "selection.json").write_text(json.dumps(chosen, indent=2), encoding="utf-8")
 
-    for seed in confirmation:
-        print(f"Kiểm tra {seed}", flush=True)
+    def confirm_seed(seed):
         rows, truth, alerts = trial(seed)
-        score("confirmation", seed, truth, alerts, tau)
+        scored = [score("confirmation", seed, truth, alerts, tau)]
         if tau != 0.5:
-            score("fixed_05", seed, truth, alerts, 0.5)
-        # LCM chỉ dùng quan hệ người–nhà hàng, không phụ thuộc số sao.
-        stressed = [a for a in alerts if a["method"] == "lcm"]
+            scored.append(score("fixed_05", seed, truth, alerts, 0.5))
+        stressed = [a for a in alerts if a["method"] in FROM_P3]
         stressed.extend(weekly_alerts(_five_star_controls(rows, truth), mining, compare=False))
-        score("five_star_controls", seed, truth, stressed, tau)
+        return [*scored, score("five_star_controls", seed, truth, stressed, tau)]
 
-    results = pd.DataFrame(metrics)
+    scored = [s for _, batch in pilots for s in batch]
+    scored += [s for batch in pool(delayed(confirm_seed)(seed) for seed in confirmation) for s in batch]
+    results = pd.DataFrame([m for metrics, _ in scored for m in metrics])
     results.to_csv(output / "by_seed.csv", index=False)
-    pd.DataFrame(details).to_csv(output / "by_group.csv", index=False)
+    pd.DataFrame([d for _, details in scored for d in details]).to_csv(output / "by_group.csv", index=False)
     summary = results.groupby(["phase", "method"]).mean().drop(columns="seed")
     summary.to_csv(output / "summary.csv")
     print(summary[["candidate_recall", "candidate_precision", "control_rate", "target_recall"]])
 
     # Độ phủ và địa điểm cần xem xét trên Validation nguyên bản, không gắn nhãn.
-    original = list(weekly_alerts(base, mining))
+    original = [*official_alerts(base, mining), *weekly_alerts(base, mining)]
     coverage = []
-    for method in METHODS:
+    for method in (OFFICIAL, *METHODS):
         candidates, covered = summarize_alerts(original, method)
         coverage.append(dict(method=method, groups=len(candidates), covered=len(covered),
                              total=int(base.split.eq("val").sum())))
@@ -277,6 +318,6 @@ def run_experiment(name, config, output):
     pd.DataFrame(places, columns=["snapshot_id", "product_id", "size", "n_products", "density", "recurring"]
                  ).to_csv(output / "restaurant_alerts.csv", index=False)
     if evaluation.get("priority_seeds"):
-        check_priority(base, config, tau, evaluation["priority_seeds"]).to_csv(
-            output / "priority_by_seed.csv", index=False)
+        parts = pool(delayed(check_priority)(base, config, tau, [seed]) for seed in evaluation["priority_seeds"])
+        pd.concat(parts).to_csv(output / "priority_by_seed.csv", index=False)
     return summary

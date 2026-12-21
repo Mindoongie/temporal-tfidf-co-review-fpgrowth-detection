@@ -33,14 +33,14 @@ python scripts/make_graph_features.py --dataset yelpnyc
 
 Script mặc định chạy trên `yelpnyc_dev`.
 Mỗi bộ lưu `feat_graph.parquet` trong thư mục tương ứng dưới `data/interim/`.
-Không cần nhãn để tạo bảng. Việc so sánh khả năng tìm lại nhóm giả lập với P3
-cần bảng nhóm trên cùng dữ liệu đã bơm và cùng mốc tuần.
+Không cần nhãn để tạo bảng. Để so với P3, script đánh giá chạy lại cấu hình nhóm
+chính thức của P3 trên cùng dữ liệu đã bơm và cùng mốc tuần (`p3_official`).
 
 
 ## Tìm lại nhóm giả lập trên Validation
 
 ```bash
-python scripts/evaluate_group_recovery.py --dataset yelpnyc
+python scripts/evaluate_group_recovery.py --dataset yelpnyc --workers 3   # khoảng 5 phút
 python -m pytest -q tests/test_graph_recovery.py tests/test_synthetic_injection.py
 ```
 
@@ -62,6 +62,8 @@ có review bơm của chiến dịch trong các review dùng làm bằng chứng
 Cờ `recurring` đánh dấu cụm đã qua lọc theo sao và mật độ, có ít nhất hai
 thành viên đánh giá các nhà hàng trong cụm ở cả tuần hiện tại lẫn phần trước
 của cửa sổ 30 ngày. Cờ này giúp ưu tiên xem xét và không loại cảnh báo khác.
+
+Các bảng CSV, trừ `by_group.csv`, được chép vào `results/` với tiền tố `graph_recovery_`.
 
 | File | Nội dung |
 |---|---|

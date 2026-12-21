@@ -458,6 +458,7 @@ def main():
     source.add_argument("--dataset", choices=["yelpnyc", "yelpnyc_dev"])
     source.add_argument("--run-dir",
                     help="thư mục artifact của lần bơm giả lập")
+    ap.add_argument("--workers", type=int, default=1, help="số seed chạy cùng lúc khi dùng --dataset")
     ap.add_argument("--output-dir", default=None,
                     help="thư mục ghi kết quả (mặc định trùng run-dir)")
     ap.add_argument("--synthetic-config", default="configs/synthetic.yaml")
@@ -475,7 +476,7 @@ def main():
         if any([args.taus, args.top_k, args.min_candidate_recall is not None, args.metric, args.score_column]):
             ap.error("Khi chạy --dataset, đặt tham số trong --synthetic-config")
         output = Path(args.output_dir or ROOT / "outputs" / "graph_recovery" / args.dataset)
-        return run_experiment(args.dataset, _load_yaml(args.synthetic_config), output)
+        return run_experiment(args.dataset, _load_yaml(args.synthetic_config), output, args.workers)
     args.run_dir = args.run_dir or "outputs/synthetic/yelpnyc"
     warnings.filterwarnings("ignore", category=DeprecationWarning)
     warnings.filterwarnings("ignore", category=FutureWarning)

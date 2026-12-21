@@ -40,8 +40,9 @@ Tỷ lệ bị bộ lọc Yelp ẩn trong và ngoài đợt đột biến (`resu
 | Validation | Đột biến 30 ngày | Trong đợt đột biến | 2.715 | 5,0% | 334 | 12,30% (11,04–13,61%) | 1,28 |
 | Validation | Bất kỳ (7 hoặc 30 ngày) | Trong đợt đột biến | 4.276 | 7,8% | 506 | 11,83% (10,78–12,96%) | 1,23 |
 
-- **Độ nhạy theo cường độ đột biến (`results/anomaly_burst_thresholds.csv`):** càng tăng ngưỡng `z`, tỷ lệ bị lọc càng cao nhưng độ phủ giảm mạnh. Trên Validation, ở ngưỡng `z_7d >= 4,0` (chỉ 198 review, 0,36%), tỷ lệ bị lọc vọt lên **28,79%** (57/198, CI 22,73–35,35%, **lift 3,00**); trên Train là 13,16% (110/836, lift 1,26). Với `z_30d >= 4,0`, tỷ lệ bị lọc là 15,92% trên Validation (898 review, lift 1,66) và 12,94% trên Train (3.764 review, lift 1,23).
-- **Nhà hàng mới thiếu lịch sử nền cũng có tỷ lệ bị lọc cao:** nhóm chưa đủ 7 ngày nền có 20,31% bị lọc trên Train (3.727 review) và 13,40% trên Validation (724 review).
+- **Độ nhạy theo cường độ đột biến (`results/anomaly_burst_rate.csv`):** càng tăng ngưỡng `z`, tỷ lệ bị lọc càng cao nhưng độ phủ giảm mạnh. Trên Validation, ở ngưỡng `z_7d >= 4,0` (chỉ 198 review, 0,36%), tỷ lệ bị lọc vọt lên **28,79%** (57/198, CI 22,73–35,35%, **lift 3,00**); trên Train là 13,16% (110/836, lift 1,26). Với `z_30d >= 4,0`, tỷ lệ bị lọc là 15,92% trên Validation (898 review, lift 1,66) và 12,94% trên Train (3.764 review, lift 1,23).
+- **Gần một nửa review bị lọc trong con số 28,79% đến từ một nhà hàng (`results/anomaly_burst_thresholds.csv`):** 198 review đó thuộc 20 nhà hàng, riêng `3962` góp 27 trong 57 review bị lọc. Bỏ nhà hàng này ra, tỷ lệ còn **18,40%** (30/163), vẫn cao hơn mức chung 9,58% nhưng cách xa 28,79%. Ở ngưỡng chính (`z_7d >= 2,5`, 233 nhà hàng), bỏ `3962` chỉ làm tỷ lệ giảm từ 13,35% xuống 12,24%, nên kết luận chung không đổi. Khoảng tin cậy ở trên lấy mẫu theo user nên chưa tính tới việc review dồn vào ít nhà hàng.
+- **Nhà hàng mới thiếu lịch sử nền cũng có tỷ lệ bị lọc cao:** nhóm thiếu nền cho điểm 7 ngày (review đầu tiên của nhà hàng chưa cách tuần đang xét đủ 14 ngày) có 20,31% bị lọc trên Train (3.727 review) và 13,40% trên Validation (724 review).
 
 ![Tỷ lệ bị lọc theo điểm đột biến 30 ngày và theo số review của user](figures/anomaly_burst_filter_rate.png)
 

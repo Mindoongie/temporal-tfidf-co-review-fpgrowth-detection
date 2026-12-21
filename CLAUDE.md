@@ -9,8 +9,8 @@ Khi code, docstring hoặc `docs/` mâu thuẫn với kế hoạch thì theo k�
 
 Đã dọn hướng cũ. **Xong bước 1 và 2** (`split.parquet` đã khóa, bộ `yelpnyc_dev`, `yelpzip_other`, xem `docs/data.md`).
 **P1–P5 xong bước 3 và 4** (`reports/behavior.md`, `text.md`, `patterns.md`, `anomaly.md`, `restaurant_group_recovery.md`,
-`restaurant_group_ranking.md`, bảng trong `results/`). Bước 5 và 6 chưa làm. Code xếp theo nhánh trong `src/`: `data/` và `behavior/` (P1), `text/` (P2), `patterns/` (P3), `anomaly/` (P4), `graph/` (P5),
-`eval/` (dùng chung).
+`restaurant_group_ranking.md`, bảng trong `results/`). Bước 5 và 6 chưa làm. Code xếp theo nhánh trong `src/`:
+`data/` và `behavior/` (P1), `text/` (P2), `patterns/` (P3), `anomaly/` (P4), `graph/` (P5), `eval/` (dùng chung).
 
 **Đặt tên theo P1–P5 và theo nội dung.** Không dùng TV1–TV5, tên người, "giai đoạn"/"stage", hay thang B0–B4 cho file, hàm,
 cột, tài liệu. Thang mô hình là M1–M5. Nhánh git theo phần, ví dụ `part1-behavior`.
@@ -25,6 +25,7 @@ python scripts/make_split.py                          # bước 2: split.parquet
 python scripts/make_features.py behavior              # bước 3: feat_behavior (P1); text cho P2 (~10 phút), patterns cho P3 (~1,5 phút), anomaly cho P4 (~4 phút)
 python scripts/make_graph_features.py --dataset yelpnyc   # bước 3: feat_graph (P5, ~20 giây)
 python scripts/analyze_behavior.py                    # bước 4: results/behavior_*.csv; analyze_text.py cho P2, analyze_patterns.py cho P3, analyze_anomaly.py cho P4
+python scripts/evaluate_group_recovery.py --dataset yelpnyc --workers 3   # bước 4 của P5: tìm lại nhóm giả lập (~5 phút), ghi vào outputs/
 ```
 
 ## Quy tắc bắt buộc

@@ -201,6 +201,9 @@ def analyze_bursts(d: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.Data
             for label_w, mask in (("7 ngày (cnt>=3, ratio>=2.0)", m7), ("30 ngày (cnt>=5, ratio>=1.8)", m30)):
                 sub = g_sp[mask]
                 rate = float(sub["label"].mean()) if len(sub) else np.nan
+                # Nhà hàng góp nhiều review bị lọc nhất: kết quả có dựa vào một nơi duy nhất không?
+                by_prd = sub.groupby("product_id")["label"].sum()
+                rest = sub[sub["product_id"] != by_prd.idxmax()] if len(sub) else sub
                 th_rows.append(
                     {
                         "split": sp_name,
@@ -211,6 +214,10 @@ def analyze_bursts(d: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.Data
                         "n_filtered": int(sub["label"].sum()) if len(sub) else 0,
                         "filter_rate": rate,
                         "lift": rate / base if len(sub) and base > 0 else np.nan,
+                        "n_restaurants": len(by_prd),
+                        "top_restaurant": by_prd.idxmax() if len(sub) else "",
+                        "top_n_filtered": int(by_prd.max()) if len(sub) else 0,
+                        "filter_rate_without_top": float(rest["label"].mean()) if len(rest) else np.nan,
                     }
                 )
     save_csv(pd.DataFrame(th_rows), "burst_thresholds")

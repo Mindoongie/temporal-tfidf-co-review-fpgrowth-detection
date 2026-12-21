@@ -38,6 +38,34 @@ def test_weekly_detection_has_no_lookahead_or_labels():
     assert covered == set(r.loc[r.split == "val", "review_id"])
 
 
+def official_example():
+    """Lịch sử đủ dài để P3 khai phá: a, b cùng ghé X, Y trong Train rồi Z trong Validation."""
+    rows = [(u, p, "2024-01-07", 5, "train") for u, p in product("ab", "XY")]
+    rows += [("c", "X", "2024-04-07", 4, "train")]
+    rows += [(u, "Z", "2024-04-14", 4, "val") for u in "ab"] + [("a", "Z", "2024-04-16", 4, "val")]
+    rows += [(u, "W", "2024-04-23", 5, "val") for u in "ab"]
+    frame = pd.DataFrame(rows, columns=["user_id", "product_id", "timestamp", "rating", "split"])
+    frame["timestamp"] = pd.to_datetime(frame.timestamp)
+    frame["review_id"] = "r" + frame.index.astype(str)
+    return frame
+
+
+def test_official_p3_alerts_match_group_versions_without_lookahead():
+    rows, mining = official_example(), load_config()["mining"]
+    full = list(recovery.official_alerts(rows, mining))
+    assert [(a["mined_through"], a["product_ids"], a["support"], a["review_ids"]) for a in full] == [
+        ("2024-04-14", ["X", "Y", "Z"], 3, ["r5", "r6"]),
+        ("2024-04-21", ["X", "Y", "Z"], 3, ["r7"]),
+        ("2024-04-28", ["W", "X", "Y", "Z"], 4, ["r8", "r9"]),
+    ]
+    assert all(set(a["user_ids"]) == {"a", "b"} for a in full)
+    assert set(full[0]["window_review_ids"]) == {"r0", "r1", "r2", "r3", "r5", "r6"}
+    past = rows[rows.timestamp <= "2024-04-21"].sample(frac=1, random_state=2)
+    assert [a["mined_through"] for a in recovery.official_alerts(past, mining)] == ["2024-04-14", "2024-04-21"]
+    # Không có nhóm nào thì không có cảnh báo, không báo lỗi.
+    assert not list(recovery.official_alerts(rows[rows.user_id != "b"], mining))
+
+
 def test_weekly_alerts_ignore_order_and_review_ids():
     rows = example()
     shuffled = rows.sample(frac=1, random_state=7).reset_index(drop=True)
@@ -139,6 +167,7 @@ def test_end_to_end_separate_seeds(tmp_path, monkeypatch):
     selected = json.loads((tmp_path / "selection.json").read_text())
     assert selected["method"] == recovery.FINAL and selected["n_gt"] == 2
     assert len(read_table(tmp_path / "2", "groups")) == 3
+    assert set(metrics.method) == {recovery.OFFICIAL, *recovery.METHODS}
     assert metrics.n_gt.eq(2).all() and metrics.control_n.eq(1).all()
     assert metrics.candidate_precision.between(0, 1).all()
     assert metrics.coverage.between(0, 1).all()

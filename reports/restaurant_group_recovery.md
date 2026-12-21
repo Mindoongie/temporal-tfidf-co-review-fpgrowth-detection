@@ -19,14 +19,19 @@ và mã nhà hàng. Trước đó, cùng seed có thể sinh nhóm khác nếu t
 Đã chạy lại cả 11 seed với dữ liệu xáo trong ngày và thay toàn bộ `review_id`.
 Các review bơm và bảng nhóm giả lập trùng khớp ở từng seed.
 
-Vào Chủ nhật, mỗi phương pháp nhận cùng 30 ngày gần nhất. Chỉ phát cảnh báo
+Vào Chủ nhật, mỗi phương pháp nhận cùng 30 ngày gần nhất, trừ P3 chính thức dùng
+toàn bộ lịch sử. Chỉ phát cảnh báo
 khi có review của thành viên tại một nhà hàng trong nhóm ở tuần đang xét.
 Độ phủ chỉ tính review của tuần đó. Các mã nhóm giả lập chỉ dùng khi chấm.
 
+- **P3 chính thức** chạy đúng cấu hình tạo `feat_patterns` và bảng nhóm của P3
+  ([báo cáo P3](patterns.md)) trên từng bộ đã bơm. Giao dịch là nhà hàng trong cửa sổ
+  28 ngày, nhóm gồm từ hai người cùng có mặt trong ít nhất ba giao dịch. Bảng nhóm P3 lưu
+  sẵn tính trên dữ liệu gốc, không chứa nhóm bơm, nên phải khai phá lại.
 - **LCM tham chiếu** dùng mã khai phá tập phổ biến đóng hiện có của P3.
   Mỗi nhà hàng là một giao dịch trong cửa sổ, tối thiểu hai người và ba giao dịch
-  chung. Đây là cấu hình đối chiếu cùng 30 ngày, khác cấu hình mặc định chia
-  cửa sổ 28 ngày. Chưa có bảng chính thức từ P3 trên từng bộ đã bơm.
+  chung. Đây là cấu hình đối chiếu có cùng 30 ngày dữ liệu với đồ thị, để chênh lệch
+  không đến từ độ dài lịch sử.
 - **Đồ thị** nối hai nhà hàng có ít nhất ba người chung. Mỗi thành phần liên thông
   tạo một nhóm gồm những người xuất hiện trên ít nhất một giao như vậy.
 - **Theo sao** tách các cạnh 1–2 và 4–5 sao trước khi tìm nhóm. Giữ nhóm có ít
@@ -54,6 +59,7 @@ một phần trong số đó cùng ghé nhiều nơi. Vì vậy thử thêm đi�
 
 | Phiên bản | Nhóm tìm lại | Ứng viên | Báo nhầm |
 |---|---:|---:|---:|
+| P3 chính thức | 10/24 | 673 | 5/6 |
 | LCM tham chiếu | 15/24 | 758 | 6/6 |
 | Đồ thị | 19/24 | 353 | 6/6 |
 | Đồ thị lọc mật độ | 17/24 | 63 | 6/6 |
@@ -81,6 +87,7 @@ năm nhóm này có thể ghép được ở ngưỡng 0,50.
 
 | Phương pháp | Nhóm khớp / ứng viên | Precision gộp | Recall nhóm | Đối chứng bị báo nhầm | Phủ review bơm trong tuần |
 |---|---:|---:|---:|---:|---:|
+| P3 chính thức | 3/1.739 | 0,17% | 4,7% | 11/16 | 39,0% |
 | LCM tham chiếu | 7/1.929 | 0,36% | 10,9% | 13/16 | 51,1% |
 | Đồ thị | 52/959 | 5,4% | 81,3% | 14/16 | 58,2% |
 | Đồ thị lọc mật độ | 52/170 | 30,6% | 81,3% | 14/16 | 38,8% |
@@ -113,13 +120,21 @@ của thành viên lần lượt là 99,0%, 91,1% và 94,8%. Precision thành vi
 
 | Phương pháp | Khớp tại 0,50 | Báo nhầm tại 0,50 | Báo nhầm khi đối chứng toàn 5 sao tại 0,80 |
 |---|---:|---:|---:|
+| P3 chính thức | 30/64 | 15/16 | 11/16 |
 | LCM tham chiếu | 45/64 | 16/16 | 13/16 |
 | Đồ thị | 57/64 | 14/16 | 14/16 |
 | Đồ thị lọc mật độ | 54/64 | 14/16 | 14/16 |
 | Theo sao | 61/64 | 5/16 | 14/16 |
 | Theo sao và lọc mật độ | 61/64 | 5/16 | 14/16 |
 
-LCM thường tìm được tập con của nhóm. Số nhóm ghép được tăng từ 7 lên 45
+**So với cách tìm nhóm chính thức của P3, P5 tìm lại nhiều nhóm hơn và ít báo nhầm hơn
+ở cả hai ngưỡng chấm:** 59 so với 3 nhóm ở 0,80 và 61 so với 30 nhóm ở 0,50. P3 đòi các
+thành viên cùng có mặt ở ít nhất ba giao dịch, trong khi mỗi người trong nhóm bơm chỉ
+đánh giá một phần nhà hàng, nên P3 thường chỉ ra cặp hoặc nhóm con. P3 được thiết kế để
+mô tả nhóm hay review cùng nhau, không phải để dò chiến dịch, và không dùng số sao.
+Khi đối chứng toàn 5 sao, P5 mất lợi thế về báo nhầm (14/16 so với 11/16).
+
+LCM tham chiếu cũng thường tìm được tập con của nhóm. Số nhóm ghép được tăng từ 7 lên 45
 khi hạ ngưỡng. Khác biệt giữa các phương pháp vì thế phụ thuộc nhiều vào mức
 trùng thành viên yêu cầu. P5 theo sao còn dùng thêm dữ liệu đánh giá sao,
 nên không thể quy toàn bộ chênh lệch cho cấu trúc đồ thị.
@@ -161,8 +176,8 @@ kéo dài qua nhiều tuần.
 
 Trên 54.786 review gốc, P5 cuối có 9 tập thành viên khác nhau, phủ **46 review
 (0,084%)** tại tuần đăng. Trong đó 4 nhóm được ưu tiên, phủ 20 review.
-Đồ thị ban đầu phủ 1.193 review, còn LCM tham chiếu
-phủ 408. Trong 25 nhà hàng xuất hiện trong cảnh báo P5, mã `3745` và `4698`
+Đồ thị ban đầu phủ 1.193 review, LCM tham chiếu
+phủ 408 và P3 chính thức phủ 369. Trong 25 nhà hàng xuất hiện trong cảnh báo P5, mã `3745` và `4698`
 cùng xuất hiện ở 3 tuần mỗi nơi, mã `3237` ở 2 tuần. Cửa sổ 30 ngày chồng lấn,
 nên nhiều tuần có thể phản ánh cùng một đợt hoạt động. Các mã này chỉ giúp
 chọn trường hợp để kiểm tra. Không có bằng chứng xác nhận hành vi bơm thực tế.
@@ -172,4 +187,13 @@ Phương pháp dễ bỏ qua chiến dịch chỉ nhắm một nhà hàng hoặc
 mức sao. Nên dùng kết quả để ưu tiên xem xét nhóm và giữ riêng bảy đặc trưng
 bước 3 cho bước ghép mô hình. Chưa đánh giá trên Test.
 
-[Xem lệnh tái lập và các bảng kết quả](../docs/restaurant_graph_features.md).
+### Bảng số liệu
+
+[Kết quả từng seed](../results/graph_recovery_by_seed.csv) ·
+[Tổng hợp](../results/graph_recovery_summary.csv) ·
+[Quét ngưỡng ghép](../results/graph_recovery_tau_curve.csv) ·
+[Mức ưu tiên](../results/graph_recovery_priority_by_seed.csv) ·
+[Độ phủ](../results/graph_recovery_coverage.csv) ·
+[Nhà hàng cần xem xét](../results/graph_recovery_restaurant_alerts.csv)
+
+[Xem lệnh tái lập và ý nghĩa các bảng](../docs/restaurant_graph_features.md).

@@ -20,7 +20,8 @@ Xem [reports/behavior.md](reports/behavior.md), [reports/text.md](reports/text.m
 và [reports/anomaly.md](reports/anomaly.md).
 P5 đã xuất [7 đặc trưng đồ thị](docs/restaurant_graph_features.md), [đánh giá tìm lại nhóm giả lập](reports/restaurant_group_recovery.md)
 và [xếp hạng nhóm theo mô hình đồ thị ngẫu nhiên](reports/restaurant_group_ranking.md) trên Validation.
-Đối chiếu P3 trong báo cáo P5 dùng mã LCM của P3 trên cửa sổ 30 ngày, không phải cấu hình nhóm chính thức. Bước 5 và 6 chưa làm.
+Trên 64 nhóm giả lập (trùng thành viên từ 0,80), P5 tìm lại 59 nhóm và báo nhầm 4/16 đợt tăng hợp lệ, cách tìm nhóm chính thức của P3 được 3 nhóm và 11/16.
+Bước 5 và 6 chưa làm.
 
 ## Cài đặt
 
@@ -61,7 +62,7 @@ python scripts/analyze_text.py                # results/text_*.csv
 python scripts/analyze_patterns.py            # results/patterns_*.csv
 python scripts/analyze_anomaly.py             # results/anomaly_*.csv, reports/figures/anomaly_*.png
 python scripts/make_graph_features.py --dataset yelpnyc      # feat_graph.parquet
-python scripts/evaluate_group_recovery.py --dataset yelpnyc  # outputs/graph_recovery/yelpnyc/
+python scripts/evaluate_group_recovery.py --dataset yelpnyc --workers 3  # outputs/graph_recovery/yelpnyc/
 python scripts/rank_restaurant_groups.py --dataset yelpnyc --workers 2  # outputs/graph_ranking/yelpnyc/
 ```
 
@@ -84,7 +85,7 @@ Code nằm trong `src/`, mỗi nhánh một thư mục.
 | **P2** Văn bản | TF-IDF, phong cách, review gần trùng | `text/` | làm sạch văn bản, EDA, TF-IDF, MinHash/LSH |
 | **P3** Luật kết hợp, tập phổ biến | Luật dẫn tới "bị lọc", nhóm user | `patterns/` | thuộc tính rời rạc, tổ hợp phổ biến, luật kết hợp, nhóm theo tuần |
 | **P4** Bất thường, thời gian | Đột biến theo nhà hàng, Isolation Forest, LOF | `anomaly/` | đột biến theo ngày/tuần (`temporal.py`), điểm bất thường (`novelty.py`), ghép hai phần (`features.py`) |
-| **P5** Quan hệ user–nhà hàng | Đồ thị hai phía, nhóm giả lập | `graph/` | đồng đánh giá theo cặp |
+| **P5** Quan hệ user–nhà hàng | Đồ thị hai phía, nhóm giả lập | `graph/` | đặc trưng đồ thị nhà hàng, tìm và xếp hạng nhóm theo tuần, đồng đánh giá theo cặp |
 | Dùng chung | Metric, mô hình, nhóm giả lập | `eval/` | AP/AUC, LR/LightGBM, bơm và tìm lại nhóm giả lập |
 
 Quy ước chung cho mọi nhánh: [docs/schema.md](docs/schema.md) (bảng dữ liệu) và [docs/snapshot.md](docs/snapshot.md)

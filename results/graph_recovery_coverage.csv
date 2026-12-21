@@ -1,0 +1,8 @@
+method,groups,covered,total
+p3_official,158,369,54786
+lcm,164,408,54786
+graph,107,1193,54786
+graph_dense,11,58,54786
+directional,36,412,54786
+directional_dense,9,46,54786
+recurring,4,20,54786
