@@ -14,10 +14,9 @@ hợp lệ. Mỗi nhóm có 5–8 tài khoản cũ, nhắm đến 4–7 nhà hà
 chỉ đánh giá một phần các nhà hàng. Đối chứng có thể cùng ghé nhiều nơi và
 đăng bài dồn dập hơn nhóm bơm. Không dùng nhãn Yelp.
 
-Các bảng dưới đây dùng kết quả sau khi cố định thứ tự lấy mẫu theo mã người dùng
-và mã nhà hàng. Trước đó, cùng seed có thể sinh nhóm khác nếu thứ tự dòng thay đổi.
-Đã chạy lại cả 11 seed với dữ liệu xáo trong ngày và thay toàn bộ `review_id`.
-Các review bơm và bảng nhóm giả lập trùng khớp ở từng seed.
+Thứ tự lấy mẫu cố định theo mã người dùng và mã nhà hàng, nên cùng seed luôn sinh
+cùng nhóm. Đã kiểm trên 11 seed bằng cách xáo dữ liệu trong ngày và thay toàn bộ
+`review_id`: các review bơm và bảng nhóm giả lập trùng khớp ở từng seed.
 
 Vào Chủ nhật, mỗi phương pháp nhận cùng 30 ngày gần nhất, trừ P3 chính thức dùng
 toàn bộ lịch sử. Chỉ phát cảnh báo
@@ -185,7 +184,7 @@ chọn trường hợp để kiểm tra. Không có bằng chứng xác nhận h
 Các seed dùng chung nền YelpNYC, chỉ thay đổi nhóm bơm. Số đối chứng còn ít.
 Phương pháp dễ bỏ qua chiến dịch chỉ nhắm một nhà hàng hoặc đánh giá lẫn nhiều
 mức sao. Nên dùng kết quả để ưu tiên xem xét nhóm và giữ riêng bảy đặc trưng
-bước 3 cho bước ghép mô hình. Chưa đánh giá trên Test.
+bước 3 cho bước ghép mô hình ([models.md](models.md)). Phần tìm nhóm không dùng Test.
 
 ### Bảng số liệu
 

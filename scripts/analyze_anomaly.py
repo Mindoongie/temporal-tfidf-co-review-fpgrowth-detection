@@ -345,7 +345,7 @@ def analyze_models(d: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, np.ndarray]
         "LightGBM P1+P4",
         "LR P1+P4",
     ]
-    op_rows = [{"model": k} | compute_all_metrics(y, scores[k], k_values=[500, 1000, 5000]) for k in op_keys]
+    op_rows = [{"model": k} | compute_all_metrics(y, scores[k], k_values=[500, 1000, 5000], tune_threshold=True) for k in op_keys]
     save_csv(
         pd.DataFrame(op_rows)[
             [

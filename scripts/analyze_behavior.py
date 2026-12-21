@@ -53,7 +53,7 @@ def main() -> None:
     score["LR đủ P1"], score["LightGBM đủ P1"] = predict_baseline(lr, va), predict_baseline(gb, va)
     m = bootstrap_compare(y, score, groups=va["user_id"], baseline="LightGBM đủ P1")
     save(m.assign(filter_rate=y.mean()), "models")
-    op = [{"model": k} | compute_all_metrics(y, score[k], k_values=[500, 1000, 5000])
+    op = [{"model": k} | compute_all_metrics(y, score[k], k_values=[500, 1000, 5000], tune_threshold=True)
           for k in ("LR đủ P1", "LightGBM đủ P1")]
     save(pd.DataFrame(op)[["model", "best_threshold", "f1_at_best_threshold", "precision_at_best_threshold",
                            "recall_at_best_threshold", "precision@500", "precision@1000", "precision@5000"]],

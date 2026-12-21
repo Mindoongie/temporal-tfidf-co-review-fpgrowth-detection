@@ -9,7 +9,7 @@ dataset:
 
 snapshot:
   freq: W                  # W = cuối mỗi tuần (Chủ nhật), M = cuối mỗi tháng
-  # Mốc cắt tính theo ngày (YelpChi chỉ có ngày, không có giờ).
+  # Mốc cắt tính theo ngày (dữ liệu Yelp chỉ có ngày, không có giờ).
   # Review có date <= cutoff được coi là "đã quan sát" tại cutoff.
   # Lô chấm điểm của cutoff t = review có date trong (cutoff_trước, t].
   min_history_days: 0      # bỏ qua các mốc cắt quá sớm nếu cần

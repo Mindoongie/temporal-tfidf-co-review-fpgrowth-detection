@@ -96,6 +96,23 @@ class TestMetrics(unittest.TestCase):
         self.assertTrue(np.isnan(metrics['precision@10']))
         self.assertIn('best_threshold', metrics)
 
+    def test_ties_do_not_depend_on_row_order(self):
+        y, s = np.r_[np.ones(10), np.zeros(90)], np.full(100, 0.5)      # mọi điểm bằng nhau = đoán bừa
+        for label in (y, y[::-1]):
+            p, r = precision_recall_at_k(label, s, k=20)
+            self.assertAlmostEqual(p, 0.1)
+            self.assertAlmostEqual(r, 0.2)
+        # 1 review đứng đầu chắc chắn, 1 suất còn lại chia cho 4 review bằng điểm (1 bị lọc)
+        p, _ = precision_recall_at_k(np.array([0, 1, 0, 1, 0, 0]), np.array([.5, .9, .5, .5, .5, .1]), k=2)
+        self.assertAlmostEqual(p, (1 + 1 / 4) / 2)
+
+    def test_threshold_must_be_asked_for(self):
+        y, s = np.array([1, 0, 1, 0]), np.array([0.9, 0.4, 0.6, 0.1])
+        m = compute_all_metrics(y, s, k_values=[2])
+        self.assertFalse({"best_threshold", "f1_binary"} & set(m))
+        with self.assertRaises(ValueError):
+            compute_all_metrics(y, s, k_values=[2], threshold=0.5, tune_threshold=True)
+
     def test_no_threshold_tuning_on_test(self):
         y_true = np.array([1, 0, 1, 0])
         y_prob = np.array([0.9, 0.4, 0.6, 0.1])
@@ -132,6 +149,11 @@ class TestBootstrap(unittest.TestCase):
         self.assertTrue((t["ap_lo"] < t["ap"]).all() and (t["ap"] < t["ap_hi"]).all())
         self.assertGreater(t.loc["good", "dap_lo"], 0)
         self.assertEqual(tuple(t.loc["same", ["dap", "dap_lo", "dap_hi"]]), (0, 0, 0))
+
+        u = bootstrap_compare(y, {"noise": noise, "good": good}, groups=np.arange(3000), n_boot=50,
+                              baseline={"noise": "good"}).set_index("model")     # mốc so sánh riêng từng mô hình
+        self.assertLess(u.loc["noise", "dap"], 0)
+        self.assertTrue(np.isnan(u.loc["good", "dap"]))
 
 
 def _brute_force(r):

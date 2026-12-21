@@ -16,7 +16,7 @@ Có thể giảm số nhóm cần xem xét và tăng precision mà vẫn tìm l�
 Giữ [P5 theo sao và lọc mật độ](restaurant_group_recovery.md) làm mốc.
 Cả năm cách nhận cùng tập ứng viên trong cửa sổ 30 ngày kết thúc vào Chủ nhật.
 
-- **P5 cũ** giữ toàn bộ ứng viên.
+- **Giữ toàn bộ** không lọc ứng viên nào, dùng làm mốc so sánh.
 - **Quay lại** giữ nhóm có ít nhất hai thành viên hoạt động ở cả tuần hiện tại
   và phần trước của cửa sổ.
 - **Cosine** hiệu chỉnh số người chung theo độ phổ biến của hai nhà hàng.
@@ -40,11 +40,11 @@ bằng số nhóm khớp chia tổng nhóm bơm. F1 là trung bình điều hòa
 
 Trên 6 seed phát triển 2045–2050, mỗi phương pháp thử 12 ngưỡng đã định.
 Chọn F1 trung bình cao nhất trong hai kịch bản với recall ít nhất 80% ở từng
-kịch bản. Hai mốc so sánh giữ nguyên quy tắc cũ.
+kịch bản. Hai cách đầu không có ngưỡng để chọn.
 
 | Phương pháp | Ngưỡng | F1 thông thường | F1 đối chứng toàn 5 sao | F1 trung bình |
 |---|---:|---:|---:|---:|
-| P5 cũ | — | 50,3% | 47,4% | 48,8% |
+| Giữ toàn bộ | — | 50,3% | 47,4% | 48,8% |
 | Quay lại | — | 64,6% | 62,5% | 63,5% |
 | Cosine | 0,20 | 77,1% | 71,3% | 74,2% |
 | Đồ thị ngẫu nhiên | 25 | 66,7% | 62,1% | 64,4% |
@@ -61,7 +61,7 @@ Validation gốc, tổng cộng 160 nhóm bơm và 40 đối chứng mỗi kịc
 
 | Phương pháp | Khớp / ứng viên | Precision | Recall | F1 | Báo nhầm / 40 |
 |---|---:|---:|---:|---:|---:|
-| P5 cũ | 139/378 | 36,8% | 86,9% | 51,7% | 7 |
+| Giữ toàn bộ | 139/378 | 36,8% | 86,9% | 51,7% | 7 |
 | Quay lại | 135/253 | 53,4% | 84,4% | 65,4% | 4 |
 | Cosine | 125/175 | 71,4% | 78,1% | 74,6% | 7 |
 | Đồ thị ngẫu nhiên | 138/241 | 57,3% | 86,3% | 68,8% | 6 |
@@ -74,7 +74,7 @@ kết quả. Mức cải thiện precision đi kèm với việc giảm từ 378
 
 Độ phủ review bơm ngay trong tuần giảm từ 47,9% xuống 39,1%. Recall nhà hàng
 mục tiêu trung bình theo seed giảm từ 80,8% xuống 76,2%. Nếu chỉ đủ thời gian
-xem 10 ứng viên trong mỗi lần mô phỏng, tỷ lệ nhóm tìm lại được của P5 cũ
+xem 10 ứng viên trong mỗi lần mô phỏng, tỷ lệ nhóm tìm lại được khi giữ toàn bộ
 là 75,0%, điểm kết hợp là 78,8% và đồ thị ngẫu nhiên là 81,9%. Đây là thứ
 hạng tổng hợp sau khi chấm các tuần. Bảng dùng để kiểm tra từng tuần chỉ
 xếp các cảnh báo đã có vào cuối tuần đó.
@@ -87,7 +87,7 @@ thời gian 3–7 ngày. Kịch bản thứ hai cho đối chứng toàn 5 sao k
 
 | Phương pháp | F1 đợt ngắn | Báo nhầm / 40 | F1 đợt dài | Báo nhầm / 40 |
 |---|---:|---:|---:|---:|
-| P5 cũ | 48,6% | 35 | 48,0% | 36 |
+| Giữ toàn bộ | 48,6% | 35 | 48,0% | 36 |
 | Quay lại | 62,0% | 23 | 59,3% | 34 |
 | Cosine | 68,9% | 35 | 67,4% | 35 |
 | Đồ thị ngẫu nhiên | 63,4% | 35 | 62,3% | 36 |
@@ -103,7 +103,7 @@ chưa đủ để phân biệt động cơ của họ.
 
 Lấy mẫu lại 20 seed có hoàn lại 10.000 lần. Mỗi lần dùng cùng danh sách
 seed cho cả hai phương pháp rồi tính lại các chỉ số gộp. Trong kịch bản
-thông thường, chênh lệch của điểm kết hợp so với P5 cũ, tính bằng điểm
+thông thường, chênh lệch của điểm kết hợp so với giữ toàn bộ, tính bằng điểm
 phần trăm, có khoảng bootstrap 95% như sau.
 
 | Chỉ số | Chênh lệch | Khoảng 95% |
@@ -116,7 +116,7 @@ Các seed dùng chung nền YelpNYC. Khoảng này chỉ phản ánh biến đ�
 bơm nhóm trên nền đó. Cụm được phát hiện trước khi tính xác suất đuôi nên
 điểm đồ thị ngẫu nhiên không phải xác suất nhóm đang cấu kết. Trên Validation
 gốc, điểm kết hợp cao nhất là 19,93. Bảng `weekly_scores.csv` giữ cả 9 cụm
-để đối chiếu, không gán nhãn cho nhà hàng. Chưa mở nhãn Test.
+để đối chiếu, không gán nhãn cho nhà hàng. Phần này không dùng Test.
 
 ### Bảng số liệu
 

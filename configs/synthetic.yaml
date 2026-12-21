@@ -35,9 +35,6 @@ evaluation:
   calibration_seeds: [2026, 2027, 2028]
   confirmation_seeds: [2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036]
   priority_seeds: [2037, 2038, 2039, 2040, 2041, 2042, 2043, 2044]
-  # Ngưỡng Jaccard thành viên từng chốt trên bộ 67k cũ; phải chọn lại trên YelpNYC
-  # (scripts/evaluate_group_recovery.py).
-  tau: 0.25
   # Lưới ngưỡng quét để chọn τ; ghép 1–1 tại từng ngưỡng.
   tau_grid: [0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90]
   # Tiêu chí chốt τ: tối đa micro-F1 thành viên, với ràng buộc Candidate Recall tối thiểu.

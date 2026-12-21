@@ -1,7 +1,7 @@
 # P3: Luật kết hợp và tập phổ biến
 
 Số liệu tính trên YelpNYC. Luật và tổ hợp phổ biến tìm trên Train (247.270 review, 10,5% bị lọc), kiểm lại trên Validation
-(54.786 review, 9,58% bị lọc). Chưa dùng Test. Tạo lại: `python scripts/make_features.py behavior`,
+(54.786 review, 9,58% bị lọc). Phần này không dùng Test. Tạo lại: `python scripts/make_features.py behavior`,
 `python scripts/make_features.py patterns`, rồi `python scripts/analyze_patterns.py`. Bảng đầy đủ: `results/patterns_*.csv`.
 
 ## Câu hỏi
@@ -53,7 +53,8 @@ hơn nữa (43% và 43%), và trên Validation còn thấp hơn (22% và 16%, so
 **4. Có một kiểu luật không yếu đi: user mới viết rất ngắn cho nhà hàng rất đông.** "User trong ngày đầu + tới 25 từ + nhà hàng trên
 1.000 review" bị lọc 29% trên Train và 31% trên Validation (1.582 review, 61 nhà hàng, nhà hàng nhiều nhất chỉ chiếm 14%). Luật này
 không cần số sao. Trong các luật khớp từ 100 review Validation trở lên, tám luật mạnh nhất đều là biến thể của nó. Đây là điều nhận
-ra sau khi xem Validation, nên cần Test xác nhận.
+ra sau khi xem Validation, nên chỉ là gợi ý. Bước 6 chỉ chấm mô hình,
+không kiểm luật trên Test.
 
 **5. Chiều ngược lại rất chắc chắn.** User có từ 10 review và hoạt động trên 1 năm được hiển thị 99,7% trên Train và 99,4% trên
 Validation. Riêng "tuổi user trên 1 năm" đã đạt 99,0% và 98,7%.
@@ -100,7 +101,8 @@ cao hơn user cùng mức hoạt động từ 1,5 đến 3,7 lần. Cách dùng 
 - **Để đối chiếu,** chấm mỗi review bằng confidence của luật mạnh nhất mà nó khớp đạt AP 0,162, gần bằng LR của P1 (0,166). Luật dễ
   đọc hơn mô hình mà không thua LR nhiều.
 
-Đóng góp của P3 khi đã có cả văn bản là việc của bước 5 (M3 so với M2).
+Khi đã có cả văn bản, P3 cũng không giúp LightGBM: M3 so với M2 chênh −0,0014 AP trên Validation và +0,0005 trên Test, khoảng tin cậy đều
+chứa 0 ([models.md](models.md), [test.md](test.md)).
 
 ## Giới hạn
 
@@ -110,4 +112,4 @@ cao hơn user cùng mức hoạt động từ 1,5 đến 3,7 lần. Cách dùng 
 - Mốc chia khoảng do người chọn. Chia khác đi thì con số từng luật sẽ khác.
 - Cửa sổ 28 ngày cố định: hai user review cách nhau vài ngày nhưng rơi vào hai cửa sổ liền nhau thì không được tính là cùng lúc.
 - Hai người cùng thích những nhà hàng nổi tiếng cũng tạo thành nhóm. P5 kiểm phần này bằng nhóm giả lập.
-- Vì tỷ lệ bị lọc của review 1 sao còn đang giảm, luật có "1 sao" nhiều khả năng yếu hơn nữa trên Test.
+- Vì tỷ lệ bị lọc của review 1 sao còn đang giảm, luật có "1 sao" có thể còn yếu hơn ở dữ liệu mới hơn. Chưa kiểm trên Test.

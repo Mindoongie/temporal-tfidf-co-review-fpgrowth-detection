@@ -31,3 +31,22 @@ review bị chấm ở mốc muộn hơn lô của nó; hoặc một review bị
 
 **Hiệu năng**: tính lại từ đầu ở mỗi mốc tuần tốn O(n × số mốc). Với YelpNYC (~354k review) nên tính tăng dần (cộng dồn thống kê theo lô), nhưng hàm đặc trưng vẫn phải qua `check_future_invariance`.
 Kiểm rò rỉ cho bảng đặc trưng bất kỳ: `src/data/leakcheck.py`.
+
+## Test bắt buộc cho hàm đặc trưng mới
+
+Mốc cắt phải là Chủ nhật. Cắt giữa tuần sẽ báo lỗi oan.
+
+```python
+import pandas as pd
+from src.data.leakcheck import check_future_invariance, check_label_invariance, check_order_invariance
+from src.data.mock import make_mock
+
+def test_my_features_no_leak():
+    r = make_mock(seed=1)["reviews"]
+    sundays = pd.date_range(r["timestamp"].min(), r["timestamp"].max(), freq="W-SUN")
+    check_future_invariance(my_features, r, [sundays[len(sundays) // 2], sundays[-5]])
+    check_label_invariance(my_features, r)
+    check_order_invariance(my_features, r)      # review_id chứa nhãn, xem data.md
+```
+
+Thứ cần fit (TF-IDF, Isolation Forest...) thì fit trước trên Train rồi truyền vào hàm, không fit bên trong.

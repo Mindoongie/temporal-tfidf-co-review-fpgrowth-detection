@@ -1,6 +1,6 @@
 # P1: Hành vi
 
-Số liệu tính trên YelpNYC, train trên Train, chấm trên Validation (54.786 review, 9,58% bị lọc). Chưa dùng Test.
+Số liệu tính trên YelpNYC, train trên Train, chấm trên Validation (54.786 review, 9,58% bị lọc). Phần này không dùng Test.
 Tạo lại: `python scripts/make_features.py behavior` rồi `python scripts/analyze_behavior.py`. Bảng đầy đủ: `results/behavior_*.csv`.
 
 ## Câu hỏi
@@ -64,5 +64,6 @@ AP cao của nhóm cuối chỉ dựa trên 63 tài khoản có review bị lọ
 - Nhãn là quyết định của bộ lọc Yelp, không phải bằng chứng review giả.
 - Nhãn phản ánh trạng thái lúc dữ liệu được thu thập (đầu 2015), còn đặc trưng chỉ nhìn tới tuần viết review. User mới lúc viết
   nhưng sau đó hoạt động đều có thể đã được hiển thị lại. Đây có thể là một lý do mô hình yếu dần, nhưng chưa kiểm chứng được.
-- Vì mục 6, kết quả trên Test (giữa 2014 đến đầu 2015) **nhiều khả năng thấp hơn Validation**. Không nên coi đó là lỗi.
+- Vì mục 6, báo cáo này dự đoán hành vi sẽ yếu hơn trên Test. Bước 6 cho thấy đúng như vậy: AUC của LightGBM giảm từ 0,723 xuống 0,699,
+  AP từ 0,188 xuống 0,182 ([test.md](test.md)).
 - Các cột đo lịch sử user có liên quan chặt với nhau, nên xáo từng cột đánh giá thấp vai trò của mỗi cột. Nên đọc theo nhóm.

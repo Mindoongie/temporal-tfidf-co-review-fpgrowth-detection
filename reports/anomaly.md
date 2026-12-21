@@ -1,6 +1,6 @@
 # P4: Bất thường và thời gian
 
-Số liệu tính trên YelpNYC, fit/train trên Train (247.270 review, 10,48% bị lọc), chấm trên Validation (54.786 review, 9,58% bị lọc). Chưa dùng Test.
+Số liệu tính trên YelpNYC, fit/train trên Train (247.270 review, 10,48% bị lọc), chấm trên Validation (54.786 review, 9,58% bị lọc). Phần này không dùng Test.
 Tạo lại: `python scripts/make_features.py behavior`, `python scripts/make_features.py anomaly`, rồi `python scripts/analyze_anomaly.py`.
 Bảng đầy đủ: `results/anomaly_*.csv`. Biểu đồ: `reports/figures/anomaly_*.png`.
 
@@ -15,7 +15,7 @@ Các đợt tăng review đột ngột theo nhà hàng có chứa nhiều review
   - **Tốc độ thời gian của user (`tmp_usr_*`, 4 cột):** số review trong 7 ngày/30 ngày, tỷ trọng review trong 30 ngày gần nhất, tỷ lệ tăng tốc độ 30 ngày so với nền 90 ngày trước.
   - **Điểm bất thường không nhãn (`ano_*`, 4 cột):** điểm percentile trong `[0, 1]` của Isolation Forest trên toàn bộ 20 cột `tmp_*`, Isolation Forest trên 16 cột `tmp_prd_*`, LOF (`novelty=True`, `algorithm="brute"`, lấy mẫu con cố định 10.000 dòng Train và hiệu chuẩn trên 20.000 dòng Train rời) trên 20 cột `tmp_*`, và trung bình IF + LOF.
 - **Chống rò rỉ:** toàn bộ thống kê đều chỉ nhìn dữ liệu tới hết Chủ nhật của tuần chứa review (`docs/snapshot.md`), không phá hòa theo `review_id` hay thứ tự dòng (`docs/data.md`). Các bộ dò bất thường, phép điền trung vị và `StandardScaler` chỉ fit trên Train (nén đuôi `sign(x)·log1p(|x|)` trước khi chuẩn hóa). Chưa đủ lịch sử nền thì để NaN.
-- **Đánh giá:** AP là metric chính (đoán bừa trên Validation có AP = 0,0958), kèm AUC và khoảng tin cậy 95% bootstrap theo cụm `user_id` (`bootstrap_compare`, 1.000 lần lặp). Phần mã Node.js cũ (`temporal.mjs`) đã được thay thế hoàn toàn bằng Python (`src/anomaly/temporal.py`).
+- **Đánh giá:** AP là metric chính (đoán bừa trên Validation có AP = 0,0958), kèm AUC và khoảng tin cậy 95% bootstrap theo cụm `user_id` (`bootstrap_compare`, 1.000 lần lặp).
 
 ## Kết quả
 
@@ -75,23 +75,23 @@ Tỷ lệ bị bộ lọc Yelp ẩn trong và ngoài đợt đột biến (`resu
 | LR chỉ P4 | Có giám sát | 0,1507 (0,1448–0,1570) | 0,6654 (0,6493–0,6818) | −0,0371 (−0,0435 đến −0,0310) |
 | LightGBM chỉ P4 | Có giám sát | 0,1538 (0,1476–0,1604) | 0,6733 (0,6586–0,6880) | −0,0340 (−0,0405 đến −0,0279) |
 | LR đủ P1 | Có giám sát | 0,1664 (0,1594–0,1735) | 0,6877 (0,6731–0,7023) | −0,0214 (−0,0259 đến −0,0172) |
-| LR P1 + P4 | Có giám sát | 0,1696 (0,1626–0,1768) | 0,6920 (0,6783–0,7063) | −0,0181 (−0,0226 đến −0,0137) |
+| LR P1 + P4 | Có giám sát | 0,1697 (0,1625–0,1769) | 0,6920 (0,6784–0,7062) | −0,0181 (−0,0225 đến −0,0137) |
 | LightGBM đủ P1 | Có giám sát | 0,1878 (0,1801–0,1961) | 0,7226 (0,7116–0,7338) | 0,0000 |
 | LightGBM P1 + P4 | Có giám sát | 0,1861 (0,1783–0,1942) | 0,7193 (0,7083–0,7308) | −0,0017 (−0,0034 đến +0,0001) |
 
 - **Vì sao khoảng cách giữa không nhãn và P1 lớn đến vậy?** Ngay cả khi cấp đầy đủ toàn bộ đặc trưng `P1+P4` cho Isolation Forest và LOF không nhãn, AP vẫn chỉ đạt 0,1044 và 0,1187 (thấp hơn `LightGBM đủ P1` tới ~0,07–0,08). Điều này cho thấy nút thắt chính nằm ở việc **bộ lọc Yelp ưu tiên nhắm vào tài khoản mới/ít review (là trạng thái phổ biến nhất trên Yelp, không phải "ngoại lệ hiếm")**, còn thuật toán không nhãn chỉ tìm điểm khác biệt/hiếm nói chung trong không gian đặc trưng.
-- **Ở nhóm đầu bảng (`results/anomaly_operating_point.csv`):** xếp hạng theo điểm đột biến `z_30d` vẫn có ích hơn hẳn đoán bừa ở Top-500 (`Precision@500 = 0,196` so với nền 0,096; `LOF P1+P4` đạt 0,210), nhưng còn thấp hơn `LightGBM đủ P1` (`0,252`) và `LR P1+P4` (`0,266`).
+- **Ở nhóm đầu bảng (`results/anomaly_operating_point.csv`):** xếp hạng theo điểm đột biến `z_30d` vẫn có ích hơn hẳn đoán bừa ở Top-500 (`Precision@500 = 0,196` so với nền 0,096; `LOF P1+P4` đạt 0,210), nhưng còn thấp hơn `LightGBM đủ P1` (`0,252`) và `LR P1+P4` (`0,264`).
 
 ### 3. P4 có giám sát và khi ghép với P1
 
-- **Khi ghép cả 24 cột P4 vào P1:** `LightGBM P1+P4` đạt AP 0,1861 (giảm nhẹ −0,0017, CI −0,0034 đến +0,0001, chưa có ý nghĩa thống kê); `LR P1+P4` tăng nhẹ lên 0,1696 (so với 0,1664 của `LR đủ P1`).
+- **Khi ghép cả 24 cột P4 vào P1:** `LightGBM P1+P4` đạt AP 0,1861 (giảm nhẹ −0,0017, CI −0,0034 đến +0,0001, chưa có ý nghĩa thống kê); `LR P1+P4` tăng nhẹ lên 0,1697 (so với 0,1664 của `LR đủ P1`).
 - **Tách từng nhóm con của P4 (`results/anomaly_models.csv`):**
   - `LightGBM P4 chỉ đột biến nhà hàng`: AP **0,1115**, AUC 0,5405; ghép vào P1 còn giảm nhẹ AP xuống 0,1849 (ΔAP −0,0029, CI −0,0047 đến −0,0011).
   - `LightGBM P4 chỉ tốc độ user`: AP **0,1428**, AUC 0,6626; ghép vào P1 đạt 0,1889 (ΔAP +0,0011, CI 0,0000 đến +0,0024).
   - `LightGBM P4 chỉ điểm bất thường`: AP **0,1315**, AUC 0,6163; ghép vào P1 đạt **0,1903** (ΔAP **+0,0026**, CI +0,0008 đến +0,0042).
 - **Độ quan trọng đặc trưng (`results/anomaly_importance.csv`):** trong `LightGBM chỉ P4`, ba cột tốc độ user (`tmp_usr_share_30d`, `tmp_usr_cnt_30d`, `tmp_usr_burst_ratio_30d`) chiếm khoảng **83% tổng gain** (riêng `tmp_usr_share_30d` chiếm 57,9%, `ap_drop = 0,0270`) vì gián tiếp phản ánh user mới/ít hoạt động. Các cột đột biến nhà hàng có đóng góp rất nhỏ (`tmp_prd_extreme_shift_30d`: 0,0035; `tmp_prd_rel_burst_30d`: 0,0032; `tmp_prd_share_30d`: 0,0025; `ano_iforest_burst`: 0,0023).
 - **Theo nhóm user (`results/anomaly_segments.csv`):** ở nhóm khó nhất (user 1 review, 22.151 review, tỷ lệ bị lọc 14,7%), `Isolation Forest (tmp_*)` đạt AP 0,1862 (AUC 0,5510), gần tiệm cận `LightGBM đủ P1` (AP 0,1958, AUC 0,5943), nhưng trên user có từ 2 review trở lên thì điểm bất thường không nhãn gần như đoán bừa (AUC 0,52–0,53).
-- Các mức tăng nhỏ của `P1 + điểm bất thường` (+0,0026 trên LightGBM) chỉ là tín hiệu thăm dò trên Validation; quyết định giữ/bỏ nhánh P4 sẽ được kiểm chứng chính thức ở bước 5 trên cả LR và LightGBM (cùng với P2, P3, P5).
+- Các mức tăng nhỏ của `P1 + điểm bất thường` (+0,0026 trên LightGBM) chỉ là tín hiệu thăm dò trên Validation. Khi ghép đủ các nhánh, P4 giúp LR khoảng +0,003 đến +0,004 AP trên cả ba tập. Với LightGBM, mức +0,005 trên Test NYC không lặp lại trên Validation và vùng ngoài NYC, nên không coi là đóng góp (`reports/models.md`, `reports/test.md`, `reports/other_region.md`).
 
 ## Giới hạn
 

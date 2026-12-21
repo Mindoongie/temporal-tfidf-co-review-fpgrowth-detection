@@ -61,16 +61,3 @@ def test_output_is_deterministic():
     a, _ = mine_itemsets(tx, MinerConfig(min_support=3))
     b, _ = mine_itemsets(list(reversed(tx)), MinerConfig(min_support=3))
     assert [g["items"] for g in a] == [g["items"] for g in b]
-
-
-def test_pair_jaccard_requires_another_common_product():
-    from src.graph.pairs import pair_features
-    ts = pd.to_datetime(["2024-01-01"] * 6)
-    r = pd.DataFrame({"review_id": list("abcdef"), "user_id": ["u", "v", "s", "t", "s", "t"],
-                      "product_id": ["p", "p", "p", "p", "q", "q"], "timestamp": ts})
-    f = pair_features(r, "W").set_index("review_id")
-    # u, v chỉ chung đúng p (mỗi người 1 review) -> không phải bằng chứng đồng đánh giá
-    assert f.loc["a", "pair_n_coreviewers"] == 3 and f.loc["a", "pair_max_jaccard"] == 0
-    # s, t cùng review p và q -> common = 2, Jaccard = 2 / 2 = 1
-    assert f.loc["c", "pair_max_jaccard"] == 1 and f.loc["c", "pair_n_common_ge2"] == 1
-    assert f.loc["c", "pair_max_common_other"] == 1

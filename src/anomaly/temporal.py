@@ -302,7 +302,7 @@ def temporal_features(reviews: pd.DataFrame) -> pd.DataFrame:
 
 
 def temporal_eda(reviews: pd.DataFrame, cutoff=None) -> dict[str, pd.DataFrame]:
-    """Phân tích mô tả chuỗi thời gian (thay thế `temporal.mjs`), bỏ nhãn và không nhìn sau `cutoff`.
+    """Phân tích mô tả chuỗi thời gian, bỏ nhãn và không nhìn sau `cutoff`.
 
     Trả về dict gồm 4 DataFrame:
       * `daily`: đủ từng ngày từ ngày đầu tiên đến `cutoff` (ngày thiếu điền 0).

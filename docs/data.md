@@ -8,6 +8,8 @@
 - **Nơi tải:** *chưa ghi, P1 bổ sung đường link.*
 - **Ngày tải:** *P1 xác nhận.* File trên máy P1 có ngày tạo 05/12/2026.
 - **Trích dẫn:** S. Rayana, L. Akoglu. *Collective Opinion Spam Detection: Bridging Review Networks and Metadata.* KDD 2015.
+- **Trang của bản chính thức:** [YelpNYC](https://odds.cs.stonybrook.edu/?p=552), [YelpZip](https://odds.cs.stonybrook.edu/?p=562).
+  Bản chính thức phát hành dạng file `metadata` và `reviewContent`; nhóm dùng bản đóng gói lại thành một file CSV, chưa rõ ai đóng gói.
 - **Đối chiếu với bản chính thức:** `yelpzip.csv` có 608.458 review (chính thức 608.598, thiếu 140, chưa rõ lý do). Phần NYC
   có tỷ lệ bị lọc 10,27%, khớp bản chính thức.
 
@@ -37,7 +39,7 @@ Nằm trong `data/interim/`, không commit.
 |---|---|---|---|---|---|
 | `yelpnyc` | Bộ chính, đủ Train / Validation / Test | 354.363 | 914 | 158.982 | Chạy chính thức |
 | `yelpnyc_dev` | 80 nhà hàng NYC chọn ngẫu nhiên, chỉ Train + Validation | 34.841 | 80 | 26.652 | Viết code, thử nhanh |
-| `yelpzip_other` | Phần YelpZip ngoài NYC | 254.095 | 4.130 | 115.502 | Chỉ ở bước 6, chưa ai mở |
+| `yelpzip_other` | Phần YelpZip ngoài NYC | 254.095 | 4.130 | 115.502 | Đã chấm một lần ở bước 6 |
 
 - Nhà hàng NYC được nhận ra bằng dấu vân tay (ngày, số sao) vì hai bộ dùng mã khác nhau: ghép được 914/923 (904 khớp chính xác,
   10 trùng trên 90%). 9 nhà hàng còn lại không có trong YelpZip, nên `yelpzip_other` không phải loại thêm nhà hàng nào.
@@ -61,6 +63,7 @@ Chia theo thời gian 70/15/15, cắt ở ranh giới tuần nên không tuần 
 ```bash
 python scripts/make_yelpnyc.py --zip "đường/dẫn/Yelp-Dataset.zip"   # bước 1: yelpnyc, yelpzip_other
 python scripts/make_split.py                                        # bước 2: split.parquet, yelpnyc_dev
+python scripts/make_split.py --other                                # gắn tuần cho yelpzip_other, cả bộ là "test"
 ```
 
 Không có file zip thì chép nguyên thư mục `data/interim/` từ máy P1. Hai máy giống nhau khi các mã băm khớp:
@@ -77,15 +80,17 @@ Hai mã cuối được khóa trong `configs/default.yaml`; `make_split.py` dừ
 ## Cách đọc (P1–P5)
 
 ```python
-from src.data.dataset import load_labels, load_reviews, save_features
+from src.data.dataset import load_features, load_labels, load_reviews, save_features
 
 r = load_reviews("yelpnyc_dev")   # thử nhanh
 r = load_reviews()                # bộ chính: review + split + snapshot_id, không có nhãn
 y = load_labels()                 # review_id, split, label của Train + Validation, để train và đối chiếu
+x = load_features()               # ghép 5 file đặc trưng theo review_id, Train + Validation
 save_features(df, "graph")        # ghi feat_graph.parquet, quy ước ở schema.md
 ```
 
 - Ngày của review nằm ở cột `timestamp` (00:00, không có giờ).
 - Đặc trưng tính cho **mọi** review, kể cả Test, và chỉ từ dữ liệu tới hết tuần của review ([snapshot.md](snapshot.md)).
 - Thứ gì cần fit (TF-IDF, Isolation Forest...) thì chỉ fit trên Train.
-- `load_labels` từ chối trả nhãn Test trước bước 6. Đừng đọc thẳng `reviews.parquet` để lấy nhãn.
+- `load_labels` từ chối trả nhãn Test, trừ khi gọi với `final_test=True`. Chỉ hai script của bước 6 được làm vậy. Toàn bộ
+  `yelpzip_other` cũng tính là Test. Đừng đọc thẳng `reviews.parquet` để lấy nhãn.

@@ -1,6 +1,6 @@
 """Đọc/ghi bảng trung gian theo schema chung (Parquet mặc định, CSV dự phòng).
 
-Quy ước tên file trong một thư mục dữ liệu (vd data/interim/yelpchi/):
+Quy ước tên file trong một thư mục dữ liệu (vd data/interim/yelpnyc/):
     reviews.parquet, snapshots.parquet,
     groups.parquet, group_members.parquet, group_products.parquet, group_reviews.parquet,
     split.parquet, feat_<nhánh>.parquet   (ghi bằng src.data.dataset.save_features)

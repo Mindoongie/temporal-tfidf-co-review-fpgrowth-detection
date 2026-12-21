@@ -10,12 +10,13 @@ Thước đo chuẩn:
   5. Recall@K           — Phần review bị lọc tìm được trong K review có điểm cao nhất
 
 Quy tắc chống rò rỉ ngưỡng:
-  - Trên Validation (tune_threshold=True): tìm ngưỡng tối ưu F1 bằng Precision-Recall curve.
-  - Trên Test cuối (tune_threshold=False): PHẢI áp dụng ngưỡng đã chốt từ Validation, tuyệt đối không dò lại ngưỡng trên Test.
+  - Mặc định chỉ tính metric xếp hạng (AP, AUC, Precision@K, Recall@K), không tính F1.
+  - Trên Validation: tune_threshold=True để tìm ngưỡng có F1 tốt nhất.
+  - Trên Test cuối: truyền threshold=<ngưỡng đã chốt từ Validation>, không dò lại ngưỡng trên Test.
 """
 
 import warnings
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 from sklearn.metrics import (
@@ -32,8 +33,8 @@ def compute_all_metrics(
     y_true: np.ndarray,
     y_prob: np.ndarray,
     k_values: Optional[List[int]] = None,
-    threshold: float = 0.5,
-    tune_threshold: bool = True,
+    threshold: Optional[float] = None,
+    tune_threshold: bool = False,
 ) -> Dict[str, float]:
     """
     Tính toàn bộ thước đo chuẩn.
@@ -43,15 +44,16 @@ def compute_all_metrics(
     y_true : array-like — nhãn (1 = bị bộ lọc Yelp ẩn)
     y_prob : array-like — điểm dự đoán lớp 1
     k_values : list[int] — danh sách giá trị K cho Precision@K và Recall@K
-    threshold : float — ngưỡng phân loại nhị phân (mặc định 0.5 hoặc ngưỡng chốt từ Val)
-    tune_threshold : bool — True trên Validation để tìm best_threshold; False trên Test cuối
+    threshold : float — ngưỡng đã chốt từ Validation, dùng trên Test. Không truyền thì không tính F1
+    tune_threshold : bool — chỉ bật trên Validation, để tìm best_threshold
     """
+    if threshold is not None and tune_threshold:
+        raise ValueError("Chỉ chọn một: dò ngưỡng (Validation) hoặc áp ngưỡng đã chốt (Test).")
     if k_values is None:
         k_values = [100, 500, 1000]
 
     y_true = np.asarray(y_true).astype(int)
     y_prob = np.asarray(y_prob, dtype=float)
-    y_pred = (y_prob >= threshold).astype(int)
 
     results: Dict[str, float] = {}
 
@@ -63,10 +65,12 @@ def compute_all_metrics(
         results['auc_roc'] = float(roc_auc_score(y_true, y_prob))
         results['average_precision'] = float(average_precision_score(y_true, y_prob))
 
-    results['threshold_used'] = float(threshold)
-    results['f1_binary'] = float(f1_score(y_true, y_pred, zero_division=0))
-    results['precision_binary'] = float(precision_score(y_true, y_pred, zero_division=0))
-    results['recall_binary'] = float(recall_score(y_true, y_pred, zero_division=0))
+    if threshold is not None:
+        y_pred = (y_prob >= threshold).astype(int)
+        results['threshold_used'] = float(threshold)
+        results['f1_binary'] = float(f1_score(y_true, y_pred, zero_division=0))
+        results['precision_binary'] = float(precision_score(y_true, y_pred, zero_division=0))
+        results['recall_binary'] = float(recall_score(y_true, y_pred, zero_division=0))
 
     n = len(y_true)
     for k in k_values:
@@ -101,6 +105,9 @@ def precision_recall_at_k(
 ) -> Tuple[float, float]:
     """
     Tính Precision@K và Recall@K theo thứ tự điểm giảm dần.
+
+    Các review bằng điểm nhau ở vị trí K được tính bằng giá trị kỳ vọng khi chọn ngẫu nhiên trong số đó. Không lấy
+    theo thứ tự dòng, vì file nguồn xếp review bị lọc trước (docs/data.md) nên thứ tự dòng chứa nhãn.
     Nếu k <= 0 hoặc k > len(y_true), trả về (nan, nan) để tránh báo cáo sai lệch.
     """
     y_true = np.asarray(y_true).astype(int)
@@ -110,8 +117,9 @@ def precision_recall_at_k(
     if k <= 0 or k > n or n == 0:
         return float('nan'), float('nan')
 
-    top_k_idx = np.argsort(-y_prob, kind='mergesort')[:k]
-    n_pos_in_top_k = int(y_true[top_k_idx].sum())
+    cut = np.partition(y_prob, n - k)[n - k]            # điểm của review đứng thứ K
+    above, tied = y_prob > cut, y_prob == cut
+    n_pos_in_top_k = y_true[above].sum() + (k - above.sum()) * y_true[tied].mean()
     total_pos = int(y_true.sum())
 
     precision_at_k = n_pos_in_top_k / float(k)
@@ -244,7 +252,7 @@ def bootstrap_compare(
     y_true: np.ndarray,
     scores: Dict[str, np.ndarray],
     groups: Optional[np.ndarray] = None,
-    baseline: Optional[str] = None,
+    baseline: Union[str, Dict[str, str], None] = None,
     n_boot: int = 1000,
     seed: int = 42,
 ) -> pd.DataFrame:
@@ -252,7 +260,9 @@ def bootstrap_compare(
 
     groups: lấy mẫu lại theo cụm (truyền user_id). Nhãn của các review cùng user rất giống nhau, lấy mẫu từng review
     sẽ cho khoảng tin cậy hẹp giả tạo. Mọi mô hình dùng chung các lần lấy mẫu nên chênh lệch là so sánh theo cặp.
+    baseline: một tên dùng chung cho mọi mô hình, hoặc dict {mô hình: mốc so sánh riêng}.
     """
+    base = baseline if isinstance(baseline, dict) else dict.fromkeys(scores, baseline)
     y = np.asarray(y_true).astype(int)
     codes = np.arange(len(y)) if groups is None else pd.factorize(np.asarray(groups))[0]
     G = int(codes.max()) + 1
@@ -269,8 +279,8 @@ def bootstrap_compare(
         ap, auc = f(one)
         row = {"model": k, "ap": ap, "ap_lo": ci(boot[k][:, 0])[0], "ap_hi": ci(boot[k][:, 0])[1],
                "auc": auc, "auc_lo": ci(boot[k][:, 1])[0], "auc_hi": ci(boot[k][:, 1])[1]}
-        if baseline is not None:
-            d = boot[k][:, 0] - boot[baseline][:, 0]
-            row |= {"dap": ap - ranked[baseline](one)[0], "dap_lo": ci(d)[0], "dap_hi": ci(d)[1]}
+        if base.get(k) is not None:
+            d = boot[k][:, 0] - boot[base[k]][:, 0]
+            row |= {"dap": ap - ranked[base[k]](one)[0], "dap_lo": ci(d)[0], "dap_hi": ci(d)[1]}
         rows.append(row)
     return pd.DataFrame(rows)

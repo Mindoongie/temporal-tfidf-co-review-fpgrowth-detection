@@ -5,6 +5,7 @@
     r = load_reviews()                   # bộ chính, đủ 3 tập, có cột split và snapshot_id, KHÔNG có nhãn
     y = load_labels()                    # review_id, split, label của Train + Validation
     save_features(df, "text")            # -> data/interim/yelpnyc/feat_text.parquet, tự kiểm quy ước
+    X = load_features()                  # bước 5: ghép 5 nhánh theo review_id, chỉ Train + Validation
 
 Đặc trưng vẫn phải tính cho cả review thuộc Test (không cần nhãn). Nhãn Test chỉ mở ở bước 6.
 """
@@ -72,6 +73,35 @@ def load_labels(name: str = "yelpnyc", splits: tuple[str, ...] = ("train", "val"
     if not out["label"].isin([0, 1]).all():
         raise SchemaError("Thiếu nhãn hoặc nhãn ngoài {0,1} trong tập được chọn")
     return out.astype({"label": "Int8"})
+
+
+def load_features(name: str = "yelpnyc", branches: tuple[str, ...] = tuple(FEATURE_PREFIXES),
+                  splits: tuple[str, ...] = ("train", "val"), root: str | Path | None = None) -> pd.DataFrame:
+    """Ghép `feat_<nhánh>.parquet` theo `review_id`: review_id, split + mọi cột đặc trưng (float32), không có nhãn.
+
+    Thứ tự dòng giống `load_labels` cùng `splits`. File nào thiếu, thừa hoặc trùng review thì báo lỗi, không ghép ngầm.
+    """
+    d = Path(root or INTERIM) / name
+    path = d / "reviews.parquet"
+    ids = (pd.read_parquet(path, columns=["review_id"]) if path.exists()
+           else pd.read_csv(d / "reviews.csv", usecols=["review_id"], dtype="string"))
+    index = _attach_split(d, ids.astype("string"))
+    keep = index.loc[index["split"].isin(splits), ["review_id", "split"]].reset_index(drop=True)
+    parts = [keep]
+    for b in branches:
+        f = d / f"feat_{b}.parquet"
+        if not f.exists():
+            raise FileNotFoundError(f"{f}: chưa có, chạy bước 3 của nhánh này trước (xem README)")
+        t = pd.read_parquet(f)
+        key = pd.Index(t.pop("review_id").astype("string"))
+        if not key.is_unique or len(key) != len(index) or not key.isin(index["review_id"]).all():
+            raise SchemaError(f"[feat_{b}] không khớp reviews.parquet của {name}, chạy lại bước 3 của nhánh này")
+        bad = [c for c in t if not c.startswith(FEATURE_PREFIXES[b])]
+        if bad:
+            raise SchemaError(f"[feat_{b}] cột sai tiền tố {bad[:5]}")
+        rows = key.get_indexer(keep["review_id"])
+        parts.append(t.astype("float32").iloc[rows].reset_index(drop=True))
+    return pd.concat(parts, axis=1)
 
 
 def save_features(df: pd.DataFrame, branch: str, name: str = "yelpnyc", root: str | Path | None = None) -> Path:

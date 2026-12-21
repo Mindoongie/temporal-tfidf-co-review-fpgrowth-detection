@@ -1,6 +1,6 @@
 # P2: Văn bản
 
-Số liệu tính trên YelpNYC, train trên Train, chấm trên Validation (54.786 review, 9,58% bị lọc). Chưa dùng Test.
+Số liệu tính trên YelpNYC, train trên Train, chấm trên Validation (54.786 review, 9,58% bị lọc). Phần này không dùng Test.
 Tạo lại: `python scripts/make_features.py behavior`, `python scripts/make_features.py text`, rồi `python scripts/analyze_text.py`.
 Bảng đầy đủ: `results/text_*.csv`.
 
@@ -95,4 +95,5 @@ Lấy số review bị gắn cờ bằng đúng số review bị lọc trên Val
   tài khoản khác.
 - 100 chiều SVD không đọc được ý nghĩa từng chiều. Bảng từ ngữ ở trên lấy từ một mô hình LR riêng trên TF-IDF.
 - LSH có thể sót khoảng 13% số cặp có độ giống sát 0,5. Từ 0,7 trở lên gần như không sót.
-- Mô hình yếu dần theo thời gian (xem `reports/behavior.md`), nên kết quả trên Test nhiều khả năng thấp hơn Validation.
+- Mô hình yếu dần theo thời gian ([behavior.md](behavior.md)). Trên Test, AUC của P1 + P2 giảm nhẹ (0,757 xuống 0,752), còn mức tăng nhờ
+  văn bản vẫn giữ được (+0,069 AP, [test.md](test.md)).

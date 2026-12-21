@@ -1,6 +1,6 @@
 """Sinh dữ liệu mẫu giả (mock) đúng schema để các nhánh P1–P5 viết test và code khi chưa có dữ liệu thật.
 
-Dữ liệu mock mô phỏng các tính chất chính của YelpChi:
+Dữ liệu mock mô phỏng các tính chất chính của dữ liệu Yelp:
   * bậc user đuôi dài (đa số user < 3 review), sản phẩm có vài "điểm nóng";
   * tỷ lệ bị lọc ~13%, cao hơn ở user ít hoạt động (giống hành vi bộ lọc Yelp);
   * đợt tăng review HỢP LỆ (khuyến mãi) làm đối chứng cho phát hiện burst;

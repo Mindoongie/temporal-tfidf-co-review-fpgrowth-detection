@@ -156,9 +156,9 @@ ALL_SCHEMAS: dict[str, TableSchema] = {
 FEATURE_PREFIXES: dict[str, tuple[str, ...]] = {
     "behavior": ("beh_", "raw_", "prd_"),   # P1: hành vi user, số sao của review, thống kê nhà hàng
     "text": ("txt_",),                      # P2: TF-IDF, phong cách, độ giống review trước
-    "patterns": ("pat_", "fpg_", "gcs_"),   # P3: tổ hợp thuộc tính phổ biến, nhóm user
+    "patterns": ("pat_", "fpg_"),           # P3: tổ hợp thuộc tính phổ biến, nhóm user
     "anomaly": ("tmp_", "ano_"),            # P4: đột biến theo thời gian, điểm bất thường
-    "graph": ("gra_", "pair_"),             # P5: quan hệ nhìn từ nhà hàng, đồng đánh giá theo cặp
+    "graph": ("gra_",),                      # P5: quan hệ nhìn từ nhà hàng
 }
 
 # Cột tuyệt đối KHÔNG được xuất hiện trong bảng đặc trưng (chống rò rỉ nhãn)

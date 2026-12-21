@@ -63,7 +63,7 @@ Cờ `recurring` đánh dấu cụm đã qua lọc theo sao và mật độ, có
 thành viên đánh giá các nhà hàng trong cụm ở cả tuần hiện tại lẫn phần trước
 của cửa sổ 30 ngày. Cờ này giúp ưu tiên xem xét và không loại cảnh báo khác.
 
-Các bảng CSV, trừ `by_group.csv`, được chép vào `results/` với tiền tố `graph_recovery_`.
+Các bảng CSV, trừ `by_group.csv`, được chép tay vào `results/` với tiền tố `graph_recovery_`.
 
 | File | Nội dung |
 |---|---|
@@ -117,4 +117,4 @@ mọi cụm trên Validation gốc, xếp theo điểm kết hợp trong từng 
 `pass_*` đánh dấu cụm đạt từng ngưỡng. Script không thay đổi `feat_graph.parquet`.
 `development.csv` và `selection.json` lưu lưới điểm và ngưỡng đã chọn trước khi
 chấm 20 seed mới. `by_seed.csv`, `summary.csv` và `intervals.csv` lưu kết quả
-từng seed, số liệu gộp và khoảng bootstrap cho chênh lệch so với P5 cũ.
+từng seed, số liệu gộp và khoảng bootstrap cho chênh lệch so với cách giữ toàn bộ ứng viên.

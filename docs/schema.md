@@ -9,7 +9,7 @@
 |---|---|---|
 | `review_id` | string | khóa chính review. Bộ metadata (YelpNYC/Zip) không có id gốc nên sinh `<dataset>_<số thứ tự>` |
 | `user_id` | string | |
-| `product_id` | string | YelpChi gộp nhà hàng và khách sạn nên có tiền tố `res_` / `hotel_` |
+| `product_id` | string | mã nhà hàng trong `yelpzip.csv` |
 | `snapshot_id` | string | `YYYY-MM-DD` của ngày cutoff |
 | `group_id` | string | duy nhất toàn dự án, nên đặt `<method>_<snapshot_id>_<stt>`, vd `fpg_2011-06-05_00017` |
 
@@ -40,7 +40,7 @@ Nhóm tính tại snapshot nào thì chỉ được dùng dữ liệu `<=` cutof
 phần trước dấu `@`, lấy phiên bản mới nhất có `snapshot_id <= T`, rồi bỏ những dòng `support = 0` (nhóm đã rút).
 
 **Đặc trưng**: mỗi nhánh một file `feat_<nhánh>.parquet`, khóa `review_id`, nằm cạnh `reviews.parquet` của bộ tương ứng
-(`data/interim/yelpnyc/` hoặc `data/interim/yelpnyc_dev/`). Luôn lưu bằng `save_features`, hàm này kiểm mọi quy ước dưới đây
+(`data/interim/yelpnyc/`, `yelpnyc_dev/` hoặc `yelpzip_other/`). Luôn lưu bằng `save_features`, hàm này kiểm mọi quy ước dưới đây
 và không ghi file nếu sai:
 
 ```python
@@ -56,9 +56,9 @@ save_features(df, "text", "yelpnyc_dev")   # bỏ tên bộ đi là ghi cho bộ
 |---|---|---|
 | `feat_behavior` | P1 | `beh_` hành vi user, `raw_` số sao của review, `prd_` thống kê nhà hàng |
 | `feat_text` | P2 | `txt_` |
-| `feat_patterns` | P3 | `pat_` tổ hợp thuộc tính phổ biến, `fpg_` nhóm user, `gcs_` không còn dùng |
+| `feat_patterns` | P3 | `pat_` tổ hợp thuộc tính phổ biến, `fpg_` nhóm user |
 | `feat_anomaly` | P4 | `tmp_` đột biến theo thời gian, `ano_` điểm bất thường |
-| `feat_graph` | P5 | `gra_` quan hệ nhìn từ nhà hàng, `pair_` đồng đánh giá theo cặp |
+| `feat_graph` | P5 | `gra_` quan hệ nhìn từ nhà hàng |
 
 Review không thuộc nhóm nào:
 để giá trị đặc trưng nhóm là NaN/0 **kèm cờ** `<prefix>has_group = 0` ("không có bằng chứng nhóm").

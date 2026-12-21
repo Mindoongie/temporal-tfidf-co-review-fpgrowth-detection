@@ -94,18 +94,7 @@ def test_group_versions_evidence(data):
         check_group_versions([bad], r)
 
 
-# ---------------------------------------------------------------- đặc trưng cặp và nhóm
-def test_pairs_causal(data, cutoffs):
-    from src.graph.pairs import PAIR_COLUMNS, pair_features
-    reviews = data["reviews"]
-    f = pair_features(reviews, "W")
-    assert list(f.columns) == ["review_id"] + PAIR_COLUMNS and len(f) == len(reviews)
-    check_feature_table(f, reviews, require_all=True)
-    check_future_invariance(pair_features, reviews, cutoffs, "pairs", full=f)
-    check_label_invariance(pair_features, reviews, "pairs", full=f)
-    check_order_invariance(pair_features, reviews, "pairs", full=f)
-
-
+# ---------------------------------------------------------------- đặc trưng nhóm
 @pytest.fixture(scope="module")
 def mined(reviews):
     from src.patterns.groups import MiningConfig, mine_group_versions

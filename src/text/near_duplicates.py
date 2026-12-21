@@ -1,7 +1,6 @@
 """P2: tìm review gần trùng trên toàn bộ YelpNYC bằng MinHash/LSH, và đặc trưng "đã có review nào giống chưa".
 
-Cùng ý tưởng với lsh_similarity.py nhưng giữ shingle dạng số nguyên trong một mảng phẳng (354k review ≈ 42 triệu
-shingle), nên chạy được trên máy ít RAM. Khác biệt quan trọng: khi một xô LSH quá lớn, mỗi review chỉ so với
+Shingle giữ dạng số nguyên trong một mảng phẳng (354k review ≈ 42 triệu shingle) nên chạy được trên máy ít RAM. Khi một xô LSH quá lớn, mỗi review chỉ so với
 `max_back` review gần nhất TRƯỚC nó, thay vì bỏ cả xô. Bỏ cả xô là rò rỉ: review tương lai làm xô vượt ngưỡng
 thì đặc trưng của review cũ đổi theo.
 

@@ -2,7 +2,7 @@
 import pandas as pd
 import pytest
 
-from src.data.dataset import load_labels, load_reviews, save_features
+from src.data.dataset import load_features, load_labels, load_reviews, save_features
 from src.data.io import read_table, write_table
 from src.data.mock import make_mock
 from src.data.schema import FEATURE_PREFIXES, SPLIT, SchemaError, validate
@@ -158,3 +158,26 @@ def test_save_features_rejects_and_writes_nothing(root, change, msg):
 def test_save_features_rejects_unknown_branch(root):
     with pytest.raises(SchemaError, match="nhánh"):
         save_features(pd.DataFrame({"review_id": []}), "p1", "mini", root)
+
+
+def test_load_features_joins_by_review_id(root):
+    r = load_reviews("mini", root)
+    value = pd.Series(range(len(r)), index=r["review_id"], dtype="float32")
+    f = pd.DataFrame({"review_id": r["review_id"], "beh_n": value.to_numpy()})
+    save_features(f, "behavior", "mini", root)
+    # file của nhánh khác nằm theo thứ tự khác vẫn phải ghép đúng review
+    g = f.rename(columns={"beh_n": "txt_n"}).sample(frac=1, random_state=0)
+    g.to_parquet(root / "mini" / "feat_text.parquet", index=False)
+
+    x = load_features("mini", ("behavior", "text"), root=root)
+    y = load_labels("mini", root=root)
+    assert list(x.columns) == ["review_id", "split", "beh_n", "txt_n"]
+    assert list(x["review_id"]) == list(y["review_id"]) and list(x["split"]) == list(y["split"])   # không có Test
+    assert (x["beh_n"].to_numpy() == value.loc[x["review_id"]].to_numpy()).all() and (x["beh_n"] == x["txt_n"]).all()
+
+    with pytest.raises(FileNotFoundError, match="feat_graph"):
+        load_features("mini", ("graph",), root=root)
+    for bad in (g.iloc[1:], pd.concat([g.iloc[1:], g.iloc[[1]]])):       # thiếu một review, trùng một review
+        bad.to_parquet(root / "mini" / "feat_text.parquet", index=False)
+        with pytest.raises(SchemaError, match="feat_text"):
+            load_features("mini", ("behavior", "text"), root=root)

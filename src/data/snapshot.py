@@ -53,7 +53,7 @@ class Snapshot:
 
 def assert_date_only(timestamps: pd.Series) -> None:
     """Giao thức theo lô giả định timestamp chỉ có NGÀY (Yelp). Các module biểu diễn mốc T_k khác nhau
-    (snapshot và lsh_similarity: Chủ nhật 00:00; temporal_split: Chủ nhật 23:59:59): với dữ liệu chỉ có ngày thì
+    (snapshot: Chủ nhật 00:00; temporal_split: Chủ nhật 23:59:59): với dữ liệu chỉ có ngày thì
     tương đương, còn có giờ trong ngày thì một review Chủ nhật buổi chiều bị xếp vào hai lô khác nhau."""
     ts = pd.to_datetime(timestamps)
     if ts.dt.tz is not None:
