@@ -5,7 +5,7 @@
 - **Tên gọi trong báo cáo:** YelpNYC / YelpZip (bản phân phối lại). Không gọi là YelpChi.
 - **File gốc:** `Yelp-Dataset.zip`, 278.172.198 byte,
   SHA-256 `65f9ca0fc9f2937a0d419f2c6c771a7eec52d15e5ec96381812b09911b0102a7`.
-- **Nơi tải:** *chưa ghi, P1 bổ sung đường link.*
+- **Nơi tải:** [Science Data Bank](https://www.scidb.cn/en/detail?dataSetId=76673646fb7241f58aada7b9f24b25fe).
 - **Ngày tải:** *P1 xác nhận.* File trên máy P1 có ngày tạo 05/12/2026.
 - **Trích dẫn:** S. Rayana, L. Akoglu. *Collective Opinion Spam Detection: Bridging Review Networks and Metadata.* KDD 2015.
 - **Trang của bản chính thức:** [YelpNYC](https://odds.cs.stonybrook.edu/?p=552), [YelpZip](https://odds.cs.stonybrook.edu/?p=562).
