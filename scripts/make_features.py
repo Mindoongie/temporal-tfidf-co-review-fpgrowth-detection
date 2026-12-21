@@ -1,6 +1,7 @@
-"""Bước 3 cho P1 và P2: tính đặc trưng, ghi feat_behavior.parquet hoặc feat_text.parquet. Không đọc nhãn.
+"""Bước 3 cho P1, P2, P3: tính đặc trưng, ghi feat_<nhánh>.parquet. Không đọc nhãn.
 
     python scripts/make_features.py behavior                       # bộ chính
+    python scripts/make_features.py patterns                       # kèm 4 bảng nhóm: groups, group_members...
     python scripts/make_features.py text --dataset yelpnyc_dev     # bộ phát triển
 """
 import argparse
@@ -9,8 +10,12 @@ import time
 import _bootstrap  # noqa: F401
 
 from src.behavior import behavior_features
-from src.data.config import PROJECT_ROOT
-from src.data.dataset import load_reviews, save_features
+from src.data.config import PROJECT_ROOT, load_config
+from src.data.dataset import INTERIM, load_reviews, save_features
+from src.data.io import write_table
+from src.patterns.group_features import group_features
+from src.patterns.groups import MiningConfig, mine_group_versions, versions_to_tables
+from src.patterns.itemsets import PatternExtractor
 from src.text.near_duplicates import near_duplicate_pairs
 from src.text.preprocess import clean_text
 from src.text.text_features import TextFeatureExtractor
@@ -29,12 +34,22 @@ def text_features(r, dataset):
     return ext.transform(r, clean, pairs)
 
 
+def pattern_features(r, dataset):
+    pat = PatternExtractor().fit(r[r["split"] == "train"]).transform(r)
+    versions = mine_group_versions(r, MiningConfig(tx=load_config()["mining"]))
+    for name, table in versions_to_tables(versions, r).items():
+        write_table(table, INTERIM / dataset, name)
+        print(f"{name}: {len(table):,} dòng", flush=True)
+    return pat.merge(group_features(r, versions), on="review_id", validate="1:1")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("branch", choices=["behavior", "text"])
+    ap.add_argument("branch", choices=["behavior", "text", "patterns"])
     ap.add_argument("--dataset", default="yelpnyc", choices=["yelpnyc", "yelpnyc_dev"])
     a = ap.parse_args()
     t0, r = time.time(), load_reviews(a.dataset)
-    df = behavior_features(r) if a.branch == "behavior" else text_features(r, a.dataset)
+    make = {"behavior": lambda r, _: behavior_features(r), "text": text_features, "patterns": pattern_features}
+    df = make[a.branch](r, a.dataset)
     save_features(df, a.branch, a.dataset)
     print(f"xong sau {time.time() - t0:.0f} giây")

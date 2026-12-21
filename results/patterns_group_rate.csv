@@ -1,0 +1,7 @@
+how,split,coverage,n_reviews,n_users,n_clusters,rate_in,rate_in_lo,rate_in_hi,rate_out,rate_out_same_activity
+chấm ngay cuối tuần,train,0.0078,1919,758,254,0.0464,0.0323,0.0759,0.1052,0.0211
+chấm ngay cuối tuần,val,0.0067,369,172,68,0.1734,0.1078,0.2386,0.0953,0.0435
+chấm ngay cuối tuần,cả hai,0.0076,2288,892,305,0.0669,0.0525,0.0941,0.1034,0.0252
+nhìn lại cuối Validation,train,0.0189,4684,1069,264,0.0406,0.0311,0.0613,0.1060,0.0173
+nhìn lại cuối Validation,val,0.0131,717,236,68,0.1771,0.1144,0.2310,0.0948,0.0460
+nhìn lại cuối Validation,cả hai,0.0179,5401,1196,305,0.0587,0.0482,0.0810,0.1040,0.0212

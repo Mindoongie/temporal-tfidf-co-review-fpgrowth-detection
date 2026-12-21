@@ -1,0 +1,4 @@
+min_train_lift,n_rules,spearman_conf,share_val_lift_gt1,median_train_lift,median_val_lift
+1,443,0.5797,0.9729,2.6017,1.7057
+2,338,0.4858,0.9941,2.8164,1.7541
+3,116,0.2334,1.0000,3.1726,2.0042

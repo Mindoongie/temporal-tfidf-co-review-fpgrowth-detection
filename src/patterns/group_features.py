@@ -1,89 +1,50 @@
-"""P3: gộp bằng chứng nhóm về cấp review: thành viên nhóm (fpg_) và tương đồng nội dung nhóm (gcs_).
+"""P3: đưa bằng chứng nhóm về cấp review (cột fpg_*). Không dùng nhãn, không dùng văn bản.
 
-Phần GCS sử dụng module văn bản (`src.text.lsh_similarity.compute_official_gcs_features`):
-  - Làm sạch văn bản bằng `src.text.preprocess.clean_text` (giữ nguyên dấu phủ định).
-  - Tính cả TF-IDF Cosine (fit-free HashingVectorizer chống rò rỉ) lẫn Shingle Jaccard chính xác
-    giữa các thành viên KHÁC NHAU trong nhóm trên cùng sản phẩm hỗ trợ.
-  - Gắn cờ rõ `gcs_has_group = 0` khi review không có bằng chứng nhóm.
+Review r = (user u, nhà hàng p) thuộc tuần có mốc T. r được gắn với nhóm G khi phiên bản mới nhất của G có
+mined_through <= T chứa u trong thành viên và p trong các nhà hàng chung. Phiên bản khai phá đúng tại T chỉ dùng dữ liệu
+<= T nên được phép chấm review của chính tuần đó.
 
-Quy tắc gắn nhóm (giao thức chấm theo lô, docs/snapshot.md): review r = (u, p, t) thuộc lô có mốc cutoff T_k
-(thời điểm ra quyết định). r được gắn nhóm G khi phiên bản mới nhất của G có mined_through <= T_k chứa u
-trong thành viên và p trong sản phẩm hỗ trợ. Phiên bản khai phá tại đúng T_k chỉ dùng dữ liệu <= T_k nên
-được phép chấm chính lô k.
-Review không gắn nhóm nào: các đặc trưng = 0 và `fpg_has_group = 0`, `gcs_has_group = 0`.
+Nhóm chỉ lộ ra từ lần review chung thứ `min_support`, nên các review chung đầu tiên của nhóm có `fpg_has_group = 0`: lúc
+đó chưa ai biết được. Review không thuộc nhóm nào thì mọi cột bằng 0.
 """
 from __future__ import annotations
-
-import bisect
-from collections import defaultdict
 
 import numpy as np
 import pandas as pd
 
-from src.text.lsh_similarity import (
-    OFFICIAL_GCS_COLUMNS as GCS_COLUMNS,
-    compute_official_gcs_features,
-)
-
 from ..data.snapshot import make_cutoffs
 
-# Gộp nhóm về cấp review: count + max + mean của Group Size, Group Support, số sản phẩm của nhóm.
-FPG_COLUMNS = ["fpg_has_group", "fpg_group_count",
-               "fpg_max_size", "fpg_mean_size", "fpg_max_support", "fpg_mean_support",
-               "fpg_max_n_products", "fpg_mean_n_products"]
-
-
-def _ts(s) -> pd.Timestamp:
-    return pd.Timestamp(s).tz_localize(None) if pd.Timestamp(s).tzinfo else pd.Timestamp(s)
+FEATURES: dict[str, str] = {
+    "fpg_has_group": "Review thuộc ít nhất một nhóm đã lộ ra tới hết tuần",
+    "fpg_group_count": "Số nhóm chứa review",
+    "fpg_max_size": "Số thành viên của nhóm lớn nhất",
+    "fpg_max_support": "Số lần cùng review nhiều nhất của một nhóm",
+    "fpg_max_n_products": "Số nhà hàng chung nhiều nhất của một nhóm",
+}
 
 
 def group_features(reviews: pd.DataFrame, versions: list[dict], freq: str = "W") -> pd.DataFrame:
-    r = reviews[["review_id", "user_id", "product_id", "timestamp", "text"]].sort_values(
-        ["timestamp", "review_id"], kind="mergesort").reset_index(drop=True)
-    r["timestamp"] = pd.to_datetime(r["timestamp"])
-    out = pd.DataFrame(0.0, index=r.index, columns=FPG_COLUMNS, dtype=np.float32)
-    out.insert(0, "review_id", r["review_id"].values)
+    """`review_id` + các cột trong FEATURES, đúng thứ tự dòng của `reviews`."""
+    r = reviews[["review_id", "user_id", "product_id"]].reset_index(drop=True)
+    ts, cut = pd.to_datetime(reviews["timestamp"]).to_numpy(), make_cutoffs(reviews["timestamp"], freq).values
+    r["decision"] = cut[np.searchsorted(cut, ts, side="left")]
+    out = pd.DataFrame(0.0, index=r.index, columns=list(FEATURES), dtype=np.float32)
+    out.insert(0, "review_id", r["review_id"])
     if not versions:
-        for col in GCS_COLUMNS:
-            out[col] = np.float32(0.0)
         return out
-
-    # phiên bản theo group_id, sắp theo mined_through
-    by_gid: dict[str, list] = defaultdict(list)
-    for v in versions:
-        by_gid[v["group_id"]].append((_ts(v["mined_through"]), v))
-    for gid in by_gid:
-        by_gid[gid].sort(key=lambda x: x[0])
-    user_gids: dict[str, set] = defaultdict(set)
-    for gid, vs in by_gid.items():
-        for _, v in vs:
-            for u in v["user_ids"]:
-                user_gids[u].add(gid)
-
-    ts = r["timestamp"].values
-    cutoffs = make_cutoffs(r["timestamp"], freq)
-    decision = cutoffs.values[np.searchsorted(cutoffs.values, ts, side="left")]   # mốc T_k của lô chứa review
-
-    for i in range(len(r)):
-        u, p, t = r.at[i, "user_id"], r.at[i, "product_id"], pd.Timestamp(decision[i])
-        assigned = []
-        for gid in user_gids.get(u, ()):
-            vs = by_gid[gid]
-            k = bisect.bisect_right([m for m, _ in vs], t) - 1     # mined_through <= T_k
-            if k < 0:
-                continue
-            mt, v = vs[k]
-            if p in v["product_ids"]:
-                assigned.append((gid, mt, v))
-        if not assigned:
-            continue
-        size = [len(v["user_ids"]) for *_, v in assigned]
-        sup = [v["support"] for *_, v in assigned]
-        npr = [len(v["product_ids"]) for *_, v in assigned]
-        out.loc[i, FPG_COLUMNS] = [1, len(assigned), max(size), float(np.mean(size)), max(sup), float(np.mean(sup)),
-                                   max(npr), float(np.mean(npr))]
-
-    # Ghép GCS (tính cùng thứ tự review_id, nhân quả theo mốc lô)
-    gcs_df = compute_official_gcs_features(r, versions, freq=freq)
-    out = out.merge(gcs_df, on="review_id", how="left", validate="one_to_one")
+    v = pd.DataFrame(versions)
+    v["start"] = pd.to_datetime(v["mined_through"], utc=True).dt.tz_localize(None)
+    v = v.sort_values(["group_id", "start"])
+    v["end"] = v.groupby("group_id")["start"].shift(-1).fillna(pd.Timestamp.max)      # bị phiên bản sau thay thế
+    v["fpg_max_size"], v["fpg_max_n_products"] = v["user_ids"].map(len), v["product_ids"].map(len)
+    v = v.rename(columns={"support": "fpg_max_support", "user_ids": "user_id", "product_ids": "product_id"})
+    v = v.explode("user_id").explode("product_id").dropna(subset=["product_id"])      # phiên bản rút không có nhà hàng
+    v = v.astype({"user_id": "string", "product_id": "string"})
+    hit = r.reset_index(names="row").astype({"user_id": "string", "product_id": "string"}).merge(
+        v, on=["user_id", "product_id"])
+    hit = hit[(hit["start"] <= hit["decision"]) & (hit["decision"] < hit["end"])]
+    g = hit.groupby("row")
+    agg = g[["fpg_max_size", "fpg_max_support", "fpg_max_n_products"]].max()
+    agg["fpg_group_count"], agg["fpg_has_group"] = g.size(), 1.0
+    out.loc[agg.index, list(FEATURES)] = agg[list(FEATURES)].to_numpy(dtype=np.float32)
     return out
