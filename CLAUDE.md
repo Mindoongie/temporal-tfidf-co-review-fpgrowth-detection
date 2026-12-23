@@ -19,7 +19,7 @@ Khi code, docstring hoặc tài liệu khác mâu thuẫn với kế hoạch th�
 | Bước 5: M1–M5 | `reports/models.md` | `results/models_*.csv` |
 | Bước 6 | `reports/test.md`, `other_region.md` | `results/test_*.csv`, `other_region_*.csv` |
 
-Code trong `src/`: `data/` và `behavior/` (P1), `text/` (P2), `patterns/` (P3), `anomaly/` (P4), `graph/` (P5), `eval/` (dùng chung).
+Code trong `src/`: `data/` và `behavior/` (P1), `text/` (P2), `patterns/` (P3), `anomaly/` (P4), `graph/` (P5), `eval/` (dùng chung), `demo/` (trang Thử viết review).
 
 **Đặt tên theo P1–P5 và theo nội dung.** Không dùng tên người hay "giai đoạn"/"stage" cho file, hàm, cột, tài liệu.
 Thang mô hình là M1–M5. Nhánh git theo phần, ví dụ `part1-behavior`.
@@ -27,7 +27,7 @@ Thang mô hình là M1–M5. Nhánh git theo phần, ví dụ `part1-behavior`.
 ## Lệnh
 
 ```bash
-python -m pytest -q                                   # 167 test, khoảng 3–8 phút
+python -m pytest -q                                   # 191 test, khoảng 3–8 phút
 python -m pytest -q tests/test_patterns_mining.py     # một file
 python scripts/make_yelpnyc.py --zip <Yelp-Dataset.zip>   # bước 1: tạo lại yelpnyc, yelpzip_other
 python scripts/make_split.py                          # bước 2: split.parquet, yelpnyc_dev; --other gắn tuần cho yelpzip_other
@@ -41,6 +41,7 @@ python scripts/compare_models.py                      # bước 5: 28 mô hình;
 python scripts/save_final_model.py                    # lưu LightGBM M2 vào outputs/models/, nạp lên dùng không cần train
 python frontend/build.py                              # giao diện: xuất results/ ra frontend/web/data.js, rồi mở frontend/web/index.html; đặc tả ở docs/ui.md
 python scripts/make_ui_data.py                         # gói dữ liệu cho trang tra cứu, ghi outputs/ui/ (~250 MB, có nguyên văn review), chỉ Train và Validation
+python scripts/make_demo.py                            # trang Thử viết review: chuẩn bị outputs/demo/ (một lần); rồi python scripts/run_demo.py để mở
 python scripts/evaluate_test.py --reuse               # bước 6: lập lại bảng từ điểm đã lưu; evaluate_other_region.py --reuse cho vùng ngoài NYC
 ```
 
@@ -61,7 +62,7 @@ python scripts/evaluate_test.py --reuse               # bước 6: lập lại b
   lên có mọi review cùng nhãn, nên lấy mẫu theo review sẽ cho khoảng hẹp giả tạo.
 - Nhánh P4 lo chiều thời gian, P5 lo chiều quan hệ; mỗi nhánh không phụ thuộc kết quả của nhánh khác.
 - Code viết bằng Python. Riêng `frontend/web/` dùng HTML, CSS, JavaScript thuần: không Node.js, không thư viện, không gọi mạng, phải mở được bằng
-  cách bấm đúp `index.html`. Số trên trang lấy từ `data.js` hoặc gói `outputs/ui/`, không gõ tay.
+  cách bấm đúp `index.html`. Ngoại lệ: trang Thử viết review (`pages/try.js`) gọi server Python trên chính máy này (`scripts/run_demo.py`). Số trên trang lấy từ `data.js` hoặc gói `outputs/ui/`, không gõ tay.
 - Không commit hay push khi chưa được yêu cầu. Không commit gì trong `data/` và `outputs/`.
 - Sửa số trong báo cáo thì đối chiếu với bảng trong `results/`. Đổi kết quả thì sửa cả báo cáo, README và bảng.
 

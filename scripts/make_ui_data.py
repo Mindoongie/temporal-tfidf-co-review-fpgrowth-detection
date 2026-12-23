@@ -21,28 +21,21 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.behavior.behavior_features import FEATURES as BEHAVIOR
 from src.data.config import PROJECT_ROOT
 from src.data.dataset import INTERIM, load_features, load_labels, load_reviews
 from src.eval.baseline import predict_baseline
+from src.eval.explain import CONTENT, NAMED, value_kind
 from src.eval.graph_recovery import weekly_alerts
 from src.eval.metrics import compute_all_metrics
 from src.patterns.attributes import BINS, review_items
 from src.patterns.itemsets import count, pack
-from src.text.near_duplicates import FEATURES as DUPLICATES
 from src.text.near_duplicates import THRESHOLD
-from src.text.text_features import STYLE
 
 OUT = PROJECT_ROOT / "outputs" / "ui"
 RESULTS = PROJECT_ROOT / "results"
 FORMAT = 1                                  # tăng khi đổi cấu trúc file, cùng với FORMAT trong frontend/web/pages/bundle.js
 EXCERPT, TOP, USER_FILES = 12, 8, 128       # số từ của trích đoạn, số yếu tố hiện cho mỗi review, số file lịch sử user
 TOLERANCE = 5e-4
-# Mô tả gốc của cột gần trùng viết tắt "như trên", đứng một mình thì không đọc được
-NAMED = {**BEHAVIOR, **STYLE, **DUPLICATES, "txt_dup_max_sim": "Độ giống cao nhất với một review đã có",
-         "txt_dup_max_sim_same_user": "Độ giống cao nhất với review khác của chính user",
-         "txt_dup_max_sim_other_user": "Độ giống cao nhất với review của user khác"}
-CONTENT = "Nội dung bài viết (100 chiều SVD của TF-IDF)"
 BURST = {"tmp_prd_burst_z_7d": "z7", "tmp_prd_burst_z_30d": "z30", "tmp_prd_is_burst_7d": "burst7", "tmp_prd_is_burst_30d": "burst30"}
 
 
@@ -217,11 +210,6 @@ def _packed_items(t: pd.DataFrame) -> dict:
     return {"attrs": attrs, "codes": b64(code, "<u4"), "perUser": b64(t.groupby("user_key").size().to_numpy(), "<u2")}
 
 
-def _kind(col: str) -> str:
-    """Cách in giá trị: có/không, phần trăm, thứ trong tuần, số."""
-    return "flag" if "_is_" in col else "weekday" if "day_of_week" in col else "percent" if re.search("ratio|pct|max_sim", col) else "number"
-
-
 def write(b: dict, metrics: dict, out: Path = OUT) -> Path:
     """Ghi ra thư mục tạm rồi mới đổi tên, nên không bao giờ có gói nửa cũ nửa mới."""
     t, tmp = b["tables"], out.with_name(out.name + ".tmp")
@@ -296,7 +284,7 @@ def write(b: dict, metrics: dict, out: Path = OUT) -> Path:
     manifest = {"format": FORMAT, "commit": commit, "created": datetime.now().isoformat(timespec="minutes"),
                 "rows": {k: len(d) for k, d in t.items()}, **{k: round(x, 4) for k, x in metrics.items()},
                 "nVal": len(v), "nFlagged": int(v["flagged"].sum()), "minSimilarity": THRESHOLD,
-                "factors": [[CONTENT, "content"] if x == "content" else [NAMED[x], _kind(x)] for x in cols],
+                "factors": [[CONTENT, "content"] if x == "content" else [NAMED[x], value_kind(x)] for x in cols],
                 "places": [[p, *map(int, row)] for p, row in zip(places.index, places.to_numpy())]}
     save("manifest", manifest)
     if out.exists():
