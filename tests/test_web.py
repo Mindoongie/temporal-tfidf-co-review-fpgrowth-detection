@@ -26,7 +26,8 @@ def test_data_matches_results():
     ("tong-quan", ["106 bị ẩn", "39,4%", "0,251", "46,5%", "59/64", "14/16", "354.363"]), ("hanh-vi", ["0,188", "0,594", "91,2%"]),
     ("van-ban", ["0,240", "71,7%", "332"]), ("luat", ["47,5%", "30,3%", "Trong 932 nhóm, 810 nhóm", "431/443"]),
     ("dot-bien", ["13,35%", "9,44%", "64,9%", "5,6%"]), ("quan-he", ["59/64", "3/64", "4/16", "14/16", "81,4%"]),
-    ("mo-hinh", ["0,240", "0,251", "17,3%", "0,513", "0,148", "77,1%"])])
+    ("mo-hinh", ["0,240", "0,251", "17,3%", "0,513", "0,148", "77,1%"]),
+    ("thu-review", ["python scripts/run_demo.py"])])
 def test_page_shows_reported_numbers(page, expected, tmp_path):
     dom = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp_path}", "--virtual-time-budget=3000",
                           "--dump-dom", f"{(WEB / 'index.html').as_uri()}#{page}"], capture_output=True, encoding="utf-8", timeout=60).stdout
@@ -49,10 +50,13 @@ def test_arrow_key_changes_page_after_using_a_toggle(tmp_path):
     assert re.search(r'data-after="([^"]*)"', dom).group(1) == "#mo-hinh"
 
 
+OWN_SERVER = 'fetch("/api/" + path'            # trang thử viết review chỉ gọi server trên chính máy này
+
+
 def test_runs_offline_and_every_file_exists():
     for p in CODE:
         t = p.read_text(encoding="utf-8")
-        assert not re.search(r"(src|href)=[\"']https?:|url\([\"']?https?:|@import|fetch\(|XMLHttpRequest|type=\"module\"", t), p.name
+        assert not re.search(r"(src|href)=[\"']https?:|url\([\"']?https?:|@import|fetch\(|XMLHttpRequest|type=\"module\"", t.replace(OWN_SERVER, "") if p.name == "try.js" else t), p.name
     linked = re.findall(r'(?:src|href)="(?!data:)([^"#]+)"', (WEB / "index.html").read_text(encoding="utf-8"))
     fonts = re.findall(r"url\((fonts/[^)]+)\)", (WEB / "style.css").read_text(encoding="utf-8"))
     assert [f for f in linked + fonts if not (WEB / f).exists()] == []

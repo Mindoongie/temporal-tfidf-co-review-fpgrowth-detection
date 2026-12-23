@@ -17,7 +17,7 @@ function show() {
 }
 addEventListener("hashchange", () => { if (location.hash !== "#main") { show(); main.focus({ preventScroll: true }); } });
 addEventListener("keydown", e => {
-  if (e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft", "ArrowRight"].includes(e.key) || e.target.closest("input, select")) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || !["ArrowLeft", "ArrowRight"].includes(e.key) || e.target.closest("input, select, textarea")) return;
   const i = where() + (e.key === "ArrowRight" ? 1 : -1);
   if (PAGES[i]) location.hash = PAGES[i].id;
 });

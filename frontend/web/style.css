@@ -26,7 +26,7 @@ main:focus { outline: none; }
 .bar { position: sticky; top: 0; z-index: 20; height: var(--bar); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 max(28px, (100vw - 1240px) / 2); background: var(--night); }
 .brand { font: 700 21px/1.4 var(--title); color: #fff; text-decoration: none; white-space: nowrap; }
 .bar nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-.bar nav a { padding: 7px 7.5px; border-radius: 8px; color: #c3d6dc; text-decoration: none; font-size: 14.7px; white-space: nowrap; }
+.bar nav a { padding: 7px 5px; border-radius: 8px; color: #c3d6dc; text-decoration: none; font-size: 14.7px; white-space: nowrap; }
 .bar nav .first { margin-left: 9px; position: relative; } .bar nav .first::before { content: ""; position: absolute; left: -6px; top: 9px; bottom: 9px; width: 1px; background: #3d6b7c; }
 .bar nav a b { margin-right: 5px; font-weight: 600; color: #7fb4c6; }
 .bar nav a:hover { background: var(--night-2); color: #fff; }
@@ -213,3 +213,17 @@ footer { background: var(--night); color: #fff; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 @media (forced-colors: active) { .m, .pt, .hundred i, .d-hidden, .d-model, .d-mute, .d-shown, .cell, .mark, .status, .timeline svg, .brush { forced-color-adjust: none; } }
+
+/* Thử viết review: biểu mẫu bên trái, kết quả bên phải */
+.lookup.try { grid-template-columns: minmax(330px, 5fr) 7fr; }
+.try-form { background: var(--paper); border-radius: 16px; padding: 24px 26px; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.try-form textarea { font: 400 16px/1.5 var(--font); color: var(--ink); width: 100%; padding: 11px 13px; border: 1px solid #b9cdd3; border-radius: 8px; resize: vertical; margin-top: -10px; } .try-form > small { color: var(--soft); margin-top: -10px; }
+.star-pick { display: flex; gap: 2px; } .star-pick label { font-size: 34px; line-height: 1; color: var(--pale); cursor: pointer; padding: 2px; border-radius: 6px; } .star-pick label.on { color: var(--ink); } .star-pick label:focus-within { outline: 3px solid #006fa866; } .star-pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.try-form .toggle button { padding: 6px 9px; font-size: 14.3px; white-space: nowrap; }
+.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14.8px; color: var(--soft); } .samples .action { height: 34px; padding: 0 11px; font-size: 14.3px; }
+.numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; align-items: end; } .numbers input, .numbers select { width: 100%; } .numbers :disabled { opacity: .45; }
+.send { border: 0; border-radius: 9px; height: 48px; background: var(--ink); color: #fff; font-weight: 600; cursor: pointer; } .send:hover:enabled { background: var(--night-2); } .send:disabled { opacity: .6; }
+.answer { padding: 18px 22px; border-radius: 12px; background: var(--wash); margin-bottom: 16px; } .answer.flagged { background: #dcebf1; box-shadow: inset 4px 0 0 var(--model); } .answer h2 { font-size: 29px; line-height: 1.3; } .answer p { margin-top: 6px; font-size: 18px; }
+.lookup.try .note { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #f3ead6; } .try-form .note { margin: 0; }
+.lookup.try .verdicts { grid-template-columns: 1fr 1fr; }
+@media (max-width: 1000px) { .lookup.try { grid-template-columns: minmax(0, 1fr); } }

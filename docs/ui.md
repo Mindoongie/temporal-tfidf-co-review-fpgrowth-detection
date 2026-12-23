@@ -12,8 +12,8 @@ Một trang web mở trên máy cá nhân, dùng khi bảo vệ đề tài và k
 
 **Không làm:**
 
-- **Không có ô "dán review vào để kiểm tra thật giả".** Mô hình cần lịch sử của user và nhà hàng, mà văn bản dán vào không có.
-  Ô đó cũng khiến người xem hiểu nhầm nhãn là "giả/thật".
+- **Không có ô "dán review vào để kiểm tra thật giả".** Trang Thử viết review (mục 4.6) bắt người dùng chọn cả nhà hàng và hồ sơ người viết,
+  vì mô hình cần lịch sử, và chỉ nói mô hình có nghi review **bị bộ lọc Yelp ẩn** hay không.
 - Không đưa lên mạng: phần tra cứu hiện nguyên văn review, còn `data/` không được phát tán.
 - Không có đăng nhập, không sửa dữ liệu, không train mô hình trong giao diện.
 
@@ -55,13 +55,13 @@ frontend/
     field.js          1.000 chấm tự xếp lại ở trang Tổng quan
     app.js            chuyển trang theo #địa-chỉ, phím ← →
     pages/            common, bundle (nạp gói dữ liệu, chế độ chụp ảnh, tên User A, B), overview, behavior, text, patterns,
-                      anomaly, graph, models, review, restaurant; index.js xếp thứ tự menu
+                      anomaly, graph, models, try, review, restaurant; index.js xếp thứ tự menu
     style.css, fonts/ font tiếng Việt kèm giấy phép OFL
 tests/test_web.py
 scripts/make_ui_data.py, tests/test_ui_data.py      (U3)
 ```
 
-- Dùng `<script src>` thường, không dùng `type="module"` hay `fetch`: trình duyệt chặn cả hai khi mở bằng `file://`.
+- Dùng `<script src>` thường, không dùng `type="module"` hay `fetch`: trình duyệt chặn cả hai khi mở bằng `file://`. Ngoại lệ duy nhất là `pages/try.js`, gọi `/api/` của server trên máy này.
 - Sửa số thì sửa ở `results/` rồi chạy `python frontend/build.py`. Câu chữ trong `pages/` lấy số từ `DATA`, không gõ tay.
 - Hàm `pick` báo lỗi khi không khớp đúng một dòng, thay vì lặng lẽ hiện số sai.
 
@@ -204,10 +204,31 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
 - Kéo chọn khoảng thời gian (hoặc nhập hai ô ngày) thì danh sách review bên dưới lọc theo. Khoảng kéo luôn tròn tuần. Địa chỉ `#tra-cuu-nha-hang/3962/2014-05-19/2014-06-22` mở thẳng một đợt.
 - Bộ dữ liệu chỉ có mã, không có tên nhà hàng. Không gọi nhà hàng nào là "gian lận".
 
+### 4.6 Thử viết review
+
+Người xem tự nhập một review và xem mô hình có nghi nó bị bộ lọc Yelp ẩn hay không. Đây là trang duy nhất cần server, vì phải chạy mô hình:
+
+```bash
+python scripts/make_demo.py      # một lần, ghi outputs/demo/
+python scripts/run_demo.py       # mở http://127.0.0.1:8000, dừng bằng Ctrl+C
+```
+
+- **Nhập:** nhà hàng có thật trong dữ liệu, số sao, bài viết tiếng Anh, và người viết (tài khoản mới, thỉnh thoảng viết, viết lâu năm, hoặc tự chỉnh).
+  Hai hồ sơ sau lấy theo trung vị của user Validation có 3–9 review và từ 10 review.
+- **Hiện:** gắn cờ hay không ở ngưỡng đã chốt; bị nghi hơn bao nhiêu phần trăm review Validation; tỷ lệ bị ẩn thật của 1.000 review Validation có điểm gần nhất;
+  cùng bài viết đó với ba hồ sơ mẫu; các yếu tố của mô hình; review gần trùng đã có.
+- **Không hiện điểm như xác suất**, vì mô hình dùng `class_weight=balanced`.
+- **Cách tính:** ghép review của nhà hàng, lịch sử giả định và review mới thành một bảng nhỏ rồi gọi chính hàm đặc trưng của P1 và P2. Ngày viết là ngày cuối của
+  Validation (20/07/2014). Không dùng review Test.
+- **Gần trùng** tính Jaccard chính xác, không qua LSH, nên có thể tìm thêm vài cặp mà bước 3 bỏ sót.
+- `make_demo.py` fit lại TF-IDF và SVD trên Train rồi đối chiếu với `feat_text`, kiểm tra AP Validation, và chấm lại 300 review Validation có thật. Lệch thì dừng.
+- **Server** (`src/demo/server.py`) dùng thư viện chuẩn của Python, chỉ nghe ở `127.0.0.1`, chỉ đưa ra `frontend/web/` và `outputs/ui/`, không lưu review đã nhập.
+  Mở `index.html` bằng cách bấm đúp thì trang này hiện lệnh cần chạy, các trang khác vẫn dùng bình thường.
+
 ## 5. Quy tắc hiển thị
 
 - **Bố cục:** nhận định bên trái, bằng chứng bên phải; bên trái dính lại khi cuộn. Màn hẹp thì xếp thành một cột.
-- **Mạch trang:** Tổng quan → P1 → P2 → P3 → P4 → P5 → Mô hình → Tra cứu review → Tra cứu nhà hàng. Menu xếp theo thứ tự này, cuối trang có hai nút "Trang trước" và "Trang sau" hình mũi tên, phím ← → cũng chuyển trang,
+- **Mạch trang:** Tổng quan → P1 → P2 → P3 → P4 → P5 → Mô hình → Thử viết review → Tra cứu review → Tra cứu nhà hàng. Menu xếp theo thứ tự này, cuối trang có hai nút "Trang trước" và "Trang sau" hình mũi tên, phím ← → cũng chuyển trang,
   nên khi bảo vệ chỉ cần đi thẳng.
 - **Nút, khung, menu dùng màu trung tính** để màu chỉ còn nghĩa của dữ liệu. Nút đang chọn phải nhìn ra ngay. Riêng hai nút chuyển trang ở cuối trang tô xanh biển cho dễ thấy.
 - **Chuyển động chỉ dùng khi có nghĩa:** chấm xếp lại, thanh và chấm trượt tới giá trị mới khi đổi lựa chọn. Tắt hết khi máy đặt giảm chuyển động.
@@ -243,6 +264,7 @@ Không có thanh kéo ngưỡng của mô hình: ngưỡng đã chốt từ Vali
 | Không chạm Test | Test tìm trong `frontend/` và `make_ui_data.py`: không gọi `evaluate_test`, `evaluate_other_region`, `final_test=True`, không đọc `yelpzip_other` |
 | Câu chữ | Test tìm các từ cấm trong `frontend/` |
 | Tốc độ | Trang phân tích dưới 1 giây, tra cứu dưới 2 giây |
+| Thử viết review | `tests/test_demo.py`: điểm trùng với cách tính cả bảng, đầu vào sai bị từ chối, server không đưa ra `data/` |
 | Nhìn thật | Mở ở 1366×768, 1920 và trên máy chiếu, không chữ nào bị cắt hay đè |
 
 Xong toàn bộ khi: clone mới bấm đúp `frontend/web/index.html` là chạy, không cần `data/`; sau khi có gói dữ liệu thì các phần tra cứu và tương tác chạy đủ;
@@ -266,7 +288,7 @@ Xong toàn bộ khi: clone mới bấm đúp `frontend/web/index.html` là chạ
 - Ảnh chụp ở U2 dùng luôn cho báo cáo và slide, là việc còn lại của cả nhóm trong [plan.md](plan.md).
 
 **Kịch bản demo:** Tổng quan → P1 (người mới bị ẩn nhiều) → P2 (văn bản giúp thêm) → một review bắt đúng và một review **báo nhầm** ở trang tra cứu
-→ P4 và nhà hàng `3962` (57 review trong đợt, 64,9% bị ẩn) đặt cạnh `4083` (đợt lớn hơn, 142 review, chỉ 5,6%) → P5 → Mô hình: Test NYC, rồi ngoài NYC.
+→ mời người xem tự viết một review, rồi đổi hồ sơ người viết → P4 và nhà hàng `3962` (57 review trong đợt, 64,9% bị ẩn) đặt cạnh `4083` (đợt lớn hơn, 142 review, chỉ 5,6%) → P5 → Mô hình: Test NYC, rồi ngoài NYC.
 
 Hai review nên dùng, mở thẳng bằng cách thêm vào sau `index.html`:
 

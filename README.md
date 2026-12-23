@@ -77,6 +77,14 @@ Tạo gói cần đặc trưng đã tính và `outputs/models/lightgbm_m2.joblib
 python scripts/make_ui_data.py
 ```
 
+Trang **Thử viết review** cho người xem tự nhập review, chọn người viết, rồi xem mô hình có nghi review đó bị bộ lọc Yelp ẩn hay không và vì sao.
+Trang này chạy mô hình trên máy nên cần mở bằng lệnh, cũng không cần mạng:
+
+```bash
+python scripts/make_demo.py      # một lần, cần đặc trưng và mô hình như trên
+python scripts/run_demo.py       # tự mở trình duyệt, dừng bằng Ctrl+C
+```
+
 Trước khi chụp màn hình cho slide và báo cáo, bật **Chế độ chụp ảnh** trên menu để mọi review chỉ còn trích đoạn 12 từ.
 
 ## Dữ liệu
