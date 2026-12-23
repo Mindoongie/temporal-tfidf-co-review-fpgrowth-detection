@@ -77,13 +77,34 @@ Tạo gói cần đặc trưng đã tính và `outputs/models/lightgbm_m2.joblib
 python scripts/make_ui_data.py
 ```
 
-Trang **Thử viết review** cho người xem tự nhập review, chọn người viết, rồi xem mô hình có nghi review đó bị bộ lọc Yelp ẩn hay không và vì sao.
-Trang này chạy mô hình trên máy nên cần mở bằng lệnh, cũng không cần mạng:
+### Demo: Thử viết review
+
+Người xem tự nhập review, chọn người viết, rồi xem mô hình có nghi review đó bị bộ lọc Yelp ẩn hay không và vì sao, chia theo năm nhánh P1–P5.
+Trang này chạy mô hình trên máy nên phải mở bằng lệnh, từ thư mục gốc của dự án.
+
+**Chuẩn bị một lần**, cần đặc trưng và mô hình như trên. Máy đã có `outputs/demo/` thì bỏ qua:
 
 ```bash
-python scripts/make_demo.py      # một lần, cần đặc trưng và mô hình như trên
-python scripts/run_demo.py       # tự mở trình duyệt, dừng bằng Ctrl+C; --public để mở link tạm thời (docs/ui.md, mục 4.6)
+python scripts/make_demo.py
 ```
+
+**Cách 1: demo trên máy này**, không cần mạng. Trình duyệt tự mở, giữ cửa sổ lệnh trong lúc demo, dừng bằng Ctrl+C:
+
+```bash
+python scripts/run_demo.py                # cổng 8000 bận thì thêm --port 8001
+```
+
+**Cách 2: mở link tạm thời cho người khác thử.** Máy phải bật, có mạng và không Sleep. Cài một lần: `winget install --id Cloudflare.cloudflared`, rồi mở lại cửa sổ lệnh.
+
+```bash
+python scripts/run_demo.py --public                  # cửa sổ thứ nhất
+cloudflared tunnel --url http://127.0.0.1:8000       # cửa sổ thứ hai, in ra link https://....trycloudflare.com
+```
+
+Chế độ `--public` chặn nguyên văn review, nên hai trang tra cứu báo chưa có dữ liệu. Chạy lại `cloudflared` thì link đổi. Nhấn Ctrl+C ở cả hai cửa sổ để đóng link.
+Chi tiết ở [docs/ui.md](docs/ui.md), mục 4.6.
+
+### Chụp màn hình
 
 Trước khi chụp màn hình cho slide và báo cáo, bật **Chế độ chụp ảnh** trên menu để mọi review chỉ còn trích đoạn 12 từ.
 
