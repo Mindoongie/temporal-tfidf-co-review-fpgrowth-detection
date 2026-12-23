@@ -82,7 +82,7 @@ Trang này chạy mô hình trên máy nên cần mở bằng lệnh, cũng khô
 
 ```bash
 python scripts/make_demo.py      # một lần, cần đặc trưng và mô hình như trên
-python scripts/run_demo.py       # tự mở trình duyệt, dừng bằng Ctrl+C
+python scripts/run_demo.py       # tự mở trình duyệt, dừng bằng Ctrl+C; --public để mở link tạm thời (docs/ui.md, mục 4.6)
 ```
 
 Trước khi chụp màn hình cho slide và báo cáo, bật **Chế độ chụp ảnh** trên menu để mọi review chỉ còn trích đoạn 12 từ.

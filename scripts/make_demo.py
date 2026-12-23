@@ -19,7 +19,7 @@ from make_features import check_refit
 
 from src.data.config import PROJECT_ROOT
 from src.data.dataset import load_features, load_labels, load_reviews
-from src.demo.live import DEMO, DuplicateIndex, LiveScorer, behavior_row, text_row
+from src.demo.live import DEMO, DuplicateIndex, LiveScorer, behavior_row, text_row, write_graph
 from src.eval.metrics import compute_all_metrics
 from src.text.near_duplicates import FEATURES as DUPLICATES
 from src.text.preprocess import clean_text
@@ -91,6 +91,7 @@ if __name__ == "__main__":
     joblib.dump({"tfidf": ext.tfidf_, "svd": ext.svd_}, tmp / "text_transform.joblib")
     del ext
     DuplicateIndex.write(tmp, clean)
+    write_graph(tmp, r, r["timestamp"].max())
     r[["product_id", "timestamp", "rating"]].to_parquet(tmp / "history.parquet", index=False)
 
     m = joblib.load(PROJECT_ROOT / "outputs" / "models" / "lightgbm_m2.joblib")

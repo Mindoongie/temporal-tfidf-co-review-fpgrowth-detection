@@ -14,7 +14,7 @@ Một trang web mở trên máy cá nhân, dùng khi bảo vệ đề tài và k
 
 - **Không có ô "dán review vào để kiểm tra thật giả".** Trang Thử viết review (mục 4.6) bắt người dùng chọn cả nhà hàng và hồ sơ người viết,
   vì mô hình cần lịch sử, và chỉ nói mô hình có nghi review **bị bộ lọc Yelp ẩn** hay không.
-- Không đưa lên mạng: phần tra cứu hiện nguyên văn review, còn `data/` không được phát tán.
+- Không đưa nguyên văn review lên mạng: `outputs/ui/` và `data/` không được phát tán. Muốn chia sẻ link thì chỉ dùng chế độ `--public` ở mục 4.6.
 - Không có đăng nhập, không sửa dữ liệu, không train mô hình trong giao diện.
 
 ## 2. Các quyết định chính
@@ -216,7 +216,9 @@ python scripts/run_demo.py       # mở http://127.0.0.1:8000, dừng bằng Ctr
 - **Nhập:** nhà hàng có thật trong dữ liệu, số sao, bài viết tiếng Anh, và người viết (tài khoản mới, thỉnh thoảng viết, viết lâu năm, hoặc tự chỉnh).
   Hai hồ sơ sau lấy theo trung vị của user Validation có 3–9 review và từ 10 review.
 - **Hiện:** gắn cờ hay không ở ngưỡng đã chốt; bị nghi hơn bao nhiêu phần trăm review Validation; tỷ lệ bị ẩn thật của 1.000 review Validation có điểm gần nhất;
-  cùng bài viết đó với ba hồ sơ mẫu; các yếu tố của mô hình; review gần trùng đã có.
+  cùng bài viết đó với ba hồ sơ mẫu; lý do chia theo năm nhánh.
+- **Lý do theo năm nhánh:** P1 và P2 hiện đóng góp vào điểm, chung một thang, vì mô hình M2 chỉ gồm hai nhánh này. P3 (luật mà review khớp), P4 (nhịp review của nhà hàng) và
+  P5 (người viết trong 30 ngày, cảnh báo nhóm) nằm riêng dưới tiêu đề "Không tính vào điểm, chỉ để đối chiếu". Không gán điểm cho ba nhánh này.
 - **Không hiện điểm như xác suất**, vì mô hình dùng `class_weight=balanced`.
 - **Cách tính:** ghép review của nhà hàng, lịch sử giả định và review mới thành một bảng nhỏ rồi gọi chính hàm đặc trưng của P1 và P2. Ngày viết là ngày cuối của
   Validation (20/07/2014). Không dùng review Test.
@@ -224,6 +226,16 @@ python scripts/run_demo.py       # mở http://127.0.0.1:8000, dừng bằng Ctr
 - `make_demo.py` fit lại TF-IDF và SVD trên Train rồi đối chiếu với `feat_text`, kiểm tra AP Validation, và chấm lại 300 review Validation có thật. Lệch thì dừng.
 - **Server** (`src/demo/server.py`) dùng thư viện chuẩn của Python, chỉ nghe ở `127.0.0.1`, chỉ đưa ra `frontend/web/` và `outputs/ui/`, không lưu review đã nhập.
   Mở `index.html` bằng cách bấm đúp thì trang này hiện lệnh cần chạy, các trang khác vẫn dùng bình thường.
+
+**Mở link tạm thời cho người khác thử.** Hai cửa sổ lệnh, máy phải bật và không Sleep:
+
+```bash
+python scripts/run_demo.py --public                      # chặn outputs/ui/, nhận link trycloudflare.com
+cloudflared tunnel --url http://127.0.0.1:8000           # in ra link công khai; cài: winget install --id Cloudflare.cloudflared
+```
+
+Ở chế độ này hai trang tra cứu và phần tương tác ở P3, P5 báo chưa có dữ liệu. Tối đa 4 lượt chấm cùng lúc. Không có `--public` thì server từ chối
+mọi truy cập qua link. Chạy lại `cloudflared` thì link đổi. Nhấn Ctrl+C ở cả hai cửa sổ là đóng.
 
 ## 5. Quy tắc hiển thị
 

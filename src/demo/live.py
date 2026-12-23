@@ -17,16 +17,21 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 
+from src.anomaly import temporal_features
 from src.behavior import behavior_features
 from src.behavior.behavior_features import FEATURES as BEHAVIOR
 from src.data.config import PROJECT_ROOT
 from src.eval.explain import CONTENT, NAMED, value_kind
+from src.graph.features import graph_features
+from src.patterns.attributes import review_items
 from src.text.near_duplicates import THRESHOLD, near_duplicate_features, shingle_matrix
 from src.text.preprocess import clean_text
 from src.text.text_features import style_features
 
 DEMO = PROJECT_ROOT / "outputs" / "demo"
-MAX_CHARS, TOP, NEAR = 5000, 10, 1000        # NEAR: số review Validation có điểm gần nhất dùng để đối chiếu
+RULES = PROJECT_ROOT / "results" / "patterns_rules_filtered.csv"
+ALERTS = PROJECT_ROOT / "results" / "graph_recovery_restaurant_alerts.csv"
+MAX_CHARS, TOP, NEAR = 5000, 5, 1000         # TOP: số yếu tố hiện ở mỗi nhánh. NEAR: số review Validation có điểm gần nhất dùng để đối chiếu
 # Số sao của các review trước đó. "mixed" là một dãy cố định, không lấy ngẫu nhiên để bấm lại vẫn ra cùng kết quả
 HABITS = {"mixed": [4, 5, 3, 4, 5, 2, 4], "five": [5], "one": [1]}
 
@@ -100,6 +105,22 @@ def text_row(text: str, clean: str, transform: dict, day, found: pd.DataFrame) -
                       pd.DataFrame(Z, columns=[f"txt_svd_{k:03d}" for k in range(Z.shape[1])])], axis=1)
 
 
+def write_graph(folder: Path, r: pd.DataFrame, today: pd.Timestamp) -> None:
+    """P5 của từng nhà hàng trong 30 ngày tới `today`. Mỗi nơi thêm một người viết giả để có dòng kết quả, rồi trừ người đó ra."""
+    places = pd.unique(r["product_id"].astype(object))
+    probe = pd.DataFrame({"review_id": places, "user_id": [f"probe {p}" for p in places], "product_id": places, "timestamp": today})
+    rows = pd.concat([r[["review_id", "user_id", "product_id", "timestamp"]].astype({c: object for c in ("review_id", "user_id", "product_id")}), probe], ignore_index=True)
+    g = graph_features(rows).set_index("review_id").loc[places]
+    n = g["gra_reviewers_30d"].astype(int)
+    fresh = (g["gra_new_reviewer_ratio_30d"] * n).round().astype(int) - 1
+    out = {str(p): {"reviewers": int(a) - 1, "fresh": int(b), "shared": int(c)} for p, a, b, c in zip(places, n, fresh, g["gra_max_shared_30d"])}
+    (folder / "graph.json").write_text(json.dumps(out), encoding="utf-8")
+
+
+def _num(v) -> float | None:
+    return None if pd.isna(v) else float(v)
+
+
 class LiveScorer:
     def __init__(self, folder: Path = DEMO):
         self.meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
@@ -111,6 +132,9 @@ class LiveScorer:
         self.places = {str(p): g for p, g in self.history.groupby("product_id")}
         val = np.load(folder / "validation.npz")
         self.val_score, self.val_label = val["score"], val["label"]           # xếp tăng dần theo điểm
+        self.graph = json.loads((folder / "graph.json").read_text(encoding="utf-8"))
+        self.rules = pd.read_csv(RULES).sort_values("train_confidence", ascending=False, kind="stable")
+        self.alerts = pd.read_csv(ALERTS, dtype={"product_id": str}).groupby("product_id")["snapshot_id"].agg(list).to_dict()
         self.words = {w for w in self.transform["tfidf"].vocabulary_ if " " not in w}
 
     def options(self) -> dict:
@@ -128,6 +152,21 @@ class LiveScorer:
         a = min(max(below - k // 2, 0), n - k)
         return {"above": below / n, "flagged": bool(score >= self.threshold),
                 "near": {"n": k, "hidden": float(self.val_label[a:a + k].mean())}}
+
+    def _evidence(self, rows: pd.DataFrame, place: str) -> dict:
+        """P3, P4, P5 nhìn thấy gì ở review cuối bảng `rows`. Không nhánh nào trong ba nhánh này được cộng vào điểm của M2."""
+        rows = rows.assign(review_id=np.arange(len(rows)))
+        items = review_items(rows).iloc[-1]
+        have = {c.replace("=", ": ") for c in items.index[items.to_numpy(dtype=bool)]}
+        hit = self.rules[[set(r.split(" + ")) <= have for r in self.rules["rule"]]]
+        t = temporal_features(rows).iloc[-1]
+        return {
+            "P3": {"matched": len(hit), "total": len(self.rules), "rules": [
+                {"rule": r.rule, "trainRate": r.train_confidence, "rate": _num(r.val_confidence), "lo": _num(r.val_conf_lo), "hi": _num(r.val_conf_hi), "n": int(r.val_n)}
+                for r in hit.head(3).itertuples()]},
+            "P4": {"week": int(t["tmp_prd_cnt_7d"]), "month": int(t["tmp_prd_cnt_30d"]), "z7": _num(t["tmp_prd_burst_z_7d"]), "z30": _num(t["tmp_prd_burst_z_30d"]),
+                   "burst7": bool(t["tmp_prd_is_burst_7d"] == 1), "burst30": bool(t["tmp_prd_is_burst_30d"] == 1), "writer": int(t["tmp_usr_cnt_30d"])},
+            "P5": {**self.graph[place], "alerts": self.alerts.get(place, [])}}
 
     def score(self, text: str, stars: int, place: str, profile: dict) -> dict:
         if not isinstance(text, str) or not text.strip():
@@ -166,9 +205,13 @@ class LiveScorer:
                 for c, v, s in zip(self.names, parts, svd) if not s]
         rows.append({"label": CONTENT, "kind": "content", "branch": "P2", "value": None, "c": float(parts[:-1][svd].sum())})
         rows.sort(key=lambda r: -abs(r["c"]))
+        group = {b: [r for r in rows if r["branch"] == b] for b in ("P1", "P2")}
+        everything = pd.concat([d for d in (shop, pasts[0], pd.DataFrame([target])) if len(d)], ignore_index=True)
+        everything["text"] = [""] * (len(everything) - 1) + [text]
         known = sum(w in self.words for w in words) / len(words)
-        return {**self._place(points[0]), "factors": rows[:TOP], "rest": sum(r["c"] for r in rows[TOP:]),
-                "branches": {b: sum(r["c"] for r in rows if r["branch"] == b) for b in ("P1", "P2")},
+        return {**self._place(points[0]),
+                "branches": {**{b: {"sum": sum(r["c"] for r in g), "factors": g[:TOP], "rest": sum(r["c"] for r in g[TOP:])} for b, g in group.items()},
+                             **self._evidence(everything, place)},
                 "people": [{"name": p["name"], **self._place(s)} for p, s in zip(self.meta["presets"], points[1:])],
                 "duplicates": [{"sim": float(s), "place": str(r.product_id), "day": str(r.timestamp.date())}
                                for s, r in zip(sim[:3], found.head(3).itertuples())], "nDuplicates": len(sim),

@@ -30,16 +30,44 @@ function verdict(a) {
     a.flagged && h("p", { class: "hint" }, `Gắn cờ chưa chắc là bị ẩn: trên Test NYC, ${pct(wrong)} review bị mô hình gắn cờ vẫn được Yelp hiển thị.`),
     a.notEnglish && h("p", { class: "note" }, "Nhiều từ trong review này mô hình chưa từng gặp. Mô hình chỉ học từ review tiếng Anh, nên kết quả này không đáng tin.")];
 }
-function reasons(a) {
-  const bars = [...a.factors.map(f => ({ label: f.label, sub: factorValue(f.value, f.kind), c: f.c })), { label: "Các yếu tố còn lại, cộng gộp", sub: "", c: a.rest }];
-  const reach = Math.max(.5, ...bars.map(b => Math.abs(b.c))) * 1.05;
-  const side = (name, v) => h("div", {}, h("span", {}, name), h("strong", { class: v > 0 ? "model" : "" }, v > 0 ? "Đẩy lên phía bị nghi" : "Kéo ra xa"), h("small", {}, sgn(v, 2)));
-  return h("section", {}, h("h3", {}, "Vì sao mô hình xếp như vậy"), h("p", { class: "hint" }, "Đây là lý do của mô hình, không phải lý do của Yelp. Thanh sang phải đẩy review về phía bị nghi, sang trái kéo ra xa."),
-    h("div", { class: "verdicts" }, side("Người viết, số sao, nhà hàng (P1)", a.branches.P1), side("Văn bản (P2)", a.branches.P2)),
-    rowChart({ rows: bars.map(b => ({ label: b.label, sub: b.sub, marks: [{ t: "bar", from: Math.min(0, b.c), v: Math.max(0, b.c), c: b.c > 0 ? "model" : "mute", tip: `${b.label}${b.sub ? ": " + b.sub : ""}. ${b.c > 0 ? "Đẩy lên" : "Kéo xuống"} ${dec(Math.abs(b.c), 2)}` }, { t: "text", v: Math.max(0, b.c), s: sgn(b.c, 2) }] })), domain: [-reach, reach], ticks: [0], fmt: () => "0", label: 250, pad: 60, dense: true }));
+// Năm nhánh của đề tài. Chỉ P1 và P2 tạo ra điểm của M2; P3, P4, P5 cho thấy nhánh đó nhìn thấy gì, không cộng vào điểm
+const branchBox = (tag, name, result, on, ...body) => h("section", { class: "branch" }, h("header", {}, h("b", {}, tag), h("h4", {}, name), h("strong", { class: on ? "on" : "" }, result)), body.flat(Infinity));
+const fact = (label, value, note) => h("div", {}, h("span", {}, label), h("strong", {}, value), note && h("small", {}, note));
+const zText = z => z == null ? "chưa đủ lịch sử để so" : `z = ${dec(z, 1)}`;
+
+function scored(tag, name, b, reach, ...more) {
+  const bars = [...b.factors.map(f => ({ label: f.label, sub: factorValue(f.value, f.kind), c: f.c })), { label: "Yếu tố khác của nhánh này", sub: "", c: b.rest }];
+  return branchBox(tag, name, `${b.sum > 0 ? "Đẩy lên phía bị nghi" : "Kéo ra xa"} ${sgn(b.sum, 2)}`, b.sum > 0,
+    rowChart({ rows: bars.map(b => ({ label: b.label, sub: b.sub, marks: [{ t: "bar", from: Math.min(0, b.c), v: Math.max(0, b.c), c: b.c > 0 ? "model" : "mute", tip: `${b.label}${b.sub ? ": " + b.sub : ""}. ${b.c > 0 ? "Đẩy lên" : "Kéo xuống"} ${dec(Math.abs(b.c), 2)}` }, { t: "text", v: Math.max(0, b.c), s: sgn(b.c, 2) }] })), domain: [-reach, reach], ticks: [0], fmt: () => "0", label: 250, pad: 60, dense: true }), more);
 }
-const twinsOf = a => a.nDuplicates > 0 && h("section", {}, h("h3", {}, "Đã có review gần trùng"), h("p", { class: "hint" }, `${num(a.nDuplicates)} review trong Train và Validation giống bài này từ 50% trở lên. Giống nhất:`),
-  h("ul", {}, a.duplicates.map(d => h("li", {}, `Giống ${p0(d.sim)}, nhà hàng ${d.place}, ngày ${day(d.day)}`))));
+function ruleBranch(b) {
+  const rate = main2(VAL).filter_rate, top = Math.max(.3, ...b.rules.map(r => r.hi ?? r.rate ?? 0)) * 1.05;
+  return branchBox("P3", "Luật kết hợp", b.matched ? `Khớp ${num(b.matched)}/${num(b.total)} luật` : "Không khớp luật nào", b.matched > 0,
+    b.matched ? [h("p", { class: "hint" }, `${b.rules.length > 1 ? `${b.rules.length} luật mạnh nhất trên Train` : "Luật"} mà review này khớp. Thanh là tỷ lệ bị ẩn của các review Validation cùng khớp luật.`),
+      rowChart({ rows: b.rules.map(r => ({ label: r.rule.replaceAll(" + ", ", "), sub: `Train: ${pct(r.trainRate)}`, marks: r.rate == null ? [{ t: "text", v: 0, s: "không có review" }] : [{ t: "bar", v: r.rate, c: "hidden", tip: `${pct(r.rate)} trong ${num(r.n)} review Validation bị ẩn` }, r.lo != null && { t: "ci", lo: r.lo, hi: r.hi }, { t: "text", v: Math.max(r.rate, r.hi ?? 0), s: `${pct(r.rate)}  ${num(r.n)} review` }].filter(Boolean) })), domain: [0, top], ticks: [0], fmt: p0, ref: { v: rate, label: `chung ${pct(rate)}` }, label: 250, pad: 130, dense: true })]
+      : h("p", { class: "hint" }, `Không có tổ hợp đặc điểm nào của review này nằm trong ${num(b.total)} luật dẫn tới bị ẩn.`));
+}
+function burstBranch(b) {
+  const on = b.burst7 || b.burst30, r = g => pick(D.burst, { split: "val", group: g }).filter_rate;
+  return branchBox("P4", "Đột biến theo thời gian", on ? "Nhà hàng đang có đợt đột biến" : "Không có đợt đột biến", on,
+    h("div", { class: "verdicts" }, fact("Nhà hàng, tuần này", `${num(b.week)} review`, zText(b.z7)), fact("Nhà hàng, 30 ngày", `${num(b.month)} review`, zText(b.z30)), fact("Người viết, 30 ngày", `${num(b.writer)} review`, "kể cả bài này")),
+    h("p", { class: "hint" }, `Điểm z cho biết số review cao hơn mức thường ngày của nhà hàng bao nhiêu, từ 2,5 mới xét là đột biến. Trên Validation, review trong đợt 7 ngày bị ẩn ${pct(r("trong đợt đột biến"))}, ngoài đợt ${pct(r("bình thường"))}.`));
+}
+function graphBranch(b) {
+  const weeks = b.alerts.map(day), on = weeks.length > 0;
+  return branchBox("P5", "Quan hệ user và nhà hàng", on ? "Nhà hàng từng có cảnh báo nhóm" : "Không có cảnh báo nhóm", on,
+    h("div", { class: "verdicts" }, fact("Người viết khác, 30 ngày", num(b.reviewers)), fact("Có review đầu tiên trong 30 ngày này", b.reviewers ? `${num(b.fresh)} người` : "chưa có ai", b.reviewers > 0 && pct(b.fresh / b.reviewers, 0)), fact("Chung nhiều nhất với một nơi khác", `${num(b.shared)} người`)),
+    h("p", { class: "hint" }, `${on ? `Tuần có cảnh báo: ${weeks.join(", ")}. Cảnh báo chỉ là trường hợp nên xem, không phải bằng chứng. ` : ""}Một người viết một bài chưa tạo thành nhóm, nên nhánh này chỉ nhìn được nhà hàng, không đổi theo nội dung bạn viết.`));
+}
+function reasons(a) {
+  const { P1, P2, P3, P4, P5 } = a.branches, reach = Math.max(.5, ...[P1, P2].flatMap(b => [b.rest, ...b.factors.map(f => f.c)]).map(Math.abs)) * 1.05;
+  const twins = a.nDuplicates > 0 && h("div", { class: "twins" }, h("p", { class: "hint" }, `${num(a.nDuplicates)} review trong Train và Validation giống bài này từ 50% trở lên. Giống nhất:`), h("ul", {}, a.duplicates.map(d => h("li", {}, `Giống ${p0(d.sim)}, nhà hàng ${d.place}, ngày ${day(d.day)}`))));
+  return h("section", { class: "reasons" }, h("h3", {}, "Vì sao, nhìn từ năm nhánh phân tích"),
+    h("h4", { class: "part" }, "Tính vào điểm của mô hình"), h("p", { class: "hint" }, "Đây là lý do của mô hình, không phải lý do của Yelp. Thanh sang phải đẩy review về phía bị nghi, sang trái kéo ra xa. Hai nhánh dùng chung một thang."),
+    scored("P1", "Hành vi: người viết, số sao, nhà hàng", P1, reach), scored("P2", "Văn bản", P2, reach, twins),
+    h("h4", { class: "part" }, "Không tính vào điểm, chỉ để đối chiếu"), h("p", { class: "hint" }, "Thêm ba nhánh này không giúp mô hình chính đoán tốt hơn một cách ổn định (", h("a", { href: "#mo-hinh" }, "xem trang Mô hình"), "), nên chúng không làm đổi kết quả ở trên."),
+    ruleBranch(P3), burstBranch(P4), graphBranch(P5));
+}
 const samePost = a => h("section", {}, h("h3", {}, "Cùng review này, nếu người viết khác đi"), h("p", { class: "hint" }, "Giữ nguyên bài viết, số sao và nhà hàng. Thanh là phần review Validation ít bị nghi hơn."),
   rowChart({ rows: a.people.map(p => ({ label: p.name, sub: p.flagged ? "gắn cờ" : "không gắn cờ", marks: [{ t: "bar", v: p.above, c: p.flagged ? "model" : "mute", tip: `${p.name}: bị nghi hơn ${aboveText(p.above)} review Validation, ${p.flagged ? "gắn cờ" : "không gắn cờ"}` }, { t: "text", v: p.above, s: aboveText(p.above) }] })), domain: [0, 1], ticks: [0, .5, 1], fmt: p0, label: 170, pad: 70, dense: true }));
 
@@ -73,7 +101,7 @@ function tryForm(O) {
     e.preventDefault(); error.hidden = true; send.disabled = true; send.textContent = "Đang chấm…";
     try {
       const a = await api("score", { text: draft.text, stars: draft.stars, place: draft.place, profile: draft.profile });
-      panel.replaceChildren(...[verdict(a), samePost(a), reasons(a), twinsOf(a)].flat().filter(Boolean));
+      panel.replaceChildren(...[verdict(a), samePost(a), reasons(a)].flat().filter(Boolean));
       if (panel.getBoundingClientRect().top > innerHeight * .7) panel.scrollIntoView({ block: "start" });
     } catch (err) { error.textContent = err.message; error.hidden = false; }
     send.disabled = false; send.textContent = "Kiểm tra";
@@ -86,7 +114,7 @@ function tryForm(O) {
   return [h("div", { class: "lookup try" }, form, panel),
     limits("Mô hình đoán <b>quyết định của bộ lọc Yelp</b>, không đoán review có trung thực hay không.", "Lịch sử người viết là giả định. Nhà hàng chỉ có mã vì dữ liệu không có tên.",
       `Ngày viết được đặt là ${day(O.today)}, ngày cuối của Validation. Review sau ngày này không được dùng.`, "Mô hình chỉ xếp thứ hạng, điểm của nó không phải xác suất bị ẩn. Hồ sơ mẫu lấy theo trung vị của user Validation có 3–9 review và từ 10 review.",
-      "Mô hình và ngưỡng đã chốt từ trước, trang này không chỉnh gì thêm. Review bạn nhập không được lưu lại.")];
+      "Mô hình và ngưỡng đã chốt từ trước, trang này không chỉnh gì thêm. Review bạn nhập không được lưu lại." + (O.public ? " Trang này mở qua Cloudflare, nên nội dung bạn gửi đi qua dịch vụ đó." : ""))];
 }
 function tryPage() {
   const body = h("div", { class: "bundle full" }, h("p", { class: "hint" }, "Đang kết nối mô hình…"));

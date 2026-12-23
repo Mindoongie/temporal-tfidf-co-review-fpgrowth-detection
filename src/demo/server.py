@@ -1,7 +1,11 @@
-"""Server cho trang "Thử viết review". Chỉ nghe trên máy này, chỉ đưa ra file giao diện và gói tra cứu, không ghi lại review nào."""
+"""Server cho trang "Thử viết review". Chỉ nghe trên máy này, chỉ đưa ra file giao diện và gói tra cứu, không ghi lại review nào.
+
+`public=True` dùng khi mở link qua Cloudflare Tunnel: không đưa ra gói tra cứu, vì gói có nguyên văn review.
+"""
 from __future__ import annotations
 
 import json
+import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -13,13 +17,17 @@ from .live import InputError
 HOME = "/frontend/web/index.html"
 PUBLIC = ("frontend/web", "outputs/ui")             # `data/` và phần còn lại của repo không bao giờ được đưa ra
 MAX_BODY = 64_000
+TUNNEL = ".trycloudflare.com"
+BUSY = 4                                            # số lượt chấm cùng lúc tối đa, để máy không quá tải
 
 
-def make_server(scorer, port: int = 8000, root: Path = PROJECT_ROOT) -> ThreadingHTTPServer:
+def make_server(scorer, port: int = 8000, root: Path = PROJECT_ROOT, public: bool = False) -> ThreadingHTTPServer:
     root = Path(root).resolve()
-    public = [root / p for p in PUBLIC]
+    folders = [root / p for p in (PUBLIC[:1] if public else PUBLIC)]
+    slots = threading.BoundedSemaphore(BUSY)
 
     class Handler(SimpleHTTPRequestHandler):
+        timeout = 30                                # kết nối treo thì bỏ, không giữ luồng mãi
         extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript", ".css": "text/css", ".woff2": "font/woff2"}
 
         def __init__(self, *args, **kwargs):
@@ -36,7 +44,7 @@ def make_server(scorer, port: int = 8000, root: Path = PROJECT_ROOT) -> Threadin
         def _local(self) -> bool:
             """Chặn trang web khác trỏ tên miền của họ về máy này để đọc dữ liệu."""
             name = self.headers.get("Host", "").rsplit(":", 1)[0]
-            if name in ("127.0.0.1", "localhost"):
+            if name in ("127.0.0.1", "localhost") or public and name.endswith(TUNNEL):
                 return True
             self.send_error(403)
             return False
@@ -58,10 +66,10 @@ def make_server(scorer, port: int = 8000, root: Path = PROJECT_ROOT) -> Threadin
                 self.send_header("Location", HOME)
                 self.end_headers()
             elif path == "/api/options":
-                self._json(scorer.options())
+                self._json({**scorer.options(), "public": public})
             else:
                 target = Path(self.translate_path(self.path)).resolve()
-                if target.is_file() and any(target.is_relative_to(p) for p in public):
+                if target.is_file() and any(target.is_relative_to(p) for p in folders):
                     super().do_GET()
                 else:
                     self.send_error(404)
@@ -88,7 +96,12 @@ def make_server(scorer, port: int = 8000, root: Path = PROJECT_ROOT) -> Threadin
                 q = json.loads(self.rfile.read(size))
                 if not isinstance(q, dict):
                     raise InputError("Dữ liệu gửi lên không hợp lệ.")
-                answer = scorer.score(q.get("text"), q.get("stars"), q.get("place"), q.get("profile"))
+                if not slots.acquire(timeout=10):
+                    return self._json({"error": "Đang có nhiều người thử cùng lúc, bạn chờ vài giây rồi bấm lại."}, 503)
+                try:
+                    answer = scorer.score(q.get("text"), q.get("stars"), q.get("place"), q.get("profile"))
+                finally:
+                    slots.release()
             except InputError as err:
                 return self._json({"error": str(err)}, 400)
             except ValueError:
